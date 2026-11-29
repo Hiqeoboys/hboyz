@@ -1,0 +1,479 @@
+'use client';
+
+import React, { useEffect, useMemo, useState, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
+import {
+  AlertCircle,
+  Check,
+  CheckCircle2,
+  ExternalLink,
+  FileText,
+  Loader2,
+  RefreshCw,
+  Search,
+  X,
+} from 'lucide-react';
+import { reviewStudentVerificationAction } from '@/app/admin/(dashboard)/actions';
+import { VerificationStatusBadge } from '@/components/admin/AdminBadges';
+import {
+  formatAdminTimestamp,
+  formatProfileLabel,
+  type ProfileLite,
+  type StudentVerificationRow,
+  type VerificationStatus,
+} from '@/lib/admin/types';
+import { cn } from '@/lib/utils';
+
+const STATUS_FILTERS: Array<{ value: 'all' | VerificationStatus; label: string }> = [
+  { value: 'all', label: 'All' },
+  { value: 'pending', label: 'Pending' },
+  { value: 'approved', label: 'Approved' },
+  { value: 'rejected', label: 'Rejected' },
+];
+
+export function VerificationsManager({
+  verifications,
+  profilesMap,
+  loadError,
+}: {
+  verifications: StudentVerificationRow[];
+  profilesMap: Record<string, ProfileLite>;
+  loadError: string | null;
+}) {
+  const router = useRouter();
+  const [statusFilter, setStatusFilter] = useState<'all' | VerificationStatus>('all');
+  const [query, setQuery] = useState('');
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [rejectionReason, setRejectionReason] = useState('');
+  const [adminNotes, setAdminNotes] = useState('');
+  const [signedUrl, setSignedUrl] = useState<string | null>(null);
+  const [docLoading, setDocLoading] = useState(false);
+  const [docError, setDocError] = useState<string | null>(null);
+  const [imgFailed, setImgFailed] = useState(false);
+  const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+  const [isPending, startTransition] = useTransition();
+
+  const selected = useMemo(
+    () => verifications.find((v) => v.id === selectedId) ?? null,
+    [verifications, selectedId]
+  );
+
+  async function fetchSignedDocument(id: string) {
+    setDocLoading(true);
+    setDocError(null);
+    setImgFailed(false);
+    setSignedUrl(null);
+    try {
+      const res = await fetch(`/api/admin/verifications/${id}/document`, {
+        cache: 'no-store',
+      });
+      const json = (await res.json()) as { signedUrl?: string; error?: string };
+      if (!res.ok || !json.signedUrl) {
+        setDocError(json.error || 'Dokumen verifikasi tidak dapat dimuat.');
+        return;
+      }
+      setSignedUrl(json.signedUrl);
+    } catch {
+      setDocError('Gagal menghubungi server untuk signed URL dokumen.');
+    } finally {
+      setDocLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    if (!selected) return;
+    setRejectionReason(selected.rejection_reason ?? '');
+    setAdminNotes(selected.admin_notes ?? '');
+    setFeedback(null);
+    void fetchSignedDocument(selected.id);
+  }, [selected]);
+
+  useEffect(() => {
+    if (!selected) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSelectedId(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [selected]);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return verifications.filter((row) => {
+      if (statusFilter !== 'all' && row.status !== statusFilter) return false;
+      if (!q) return true;
+      const applicant = formatProfileLabel(profilesMap[row.user_id], row.user_id).toLowerCase();
+      return (
+        row.institution_name.toLowerCase().includes(q) ||
+        (row.full_name ?? '').toLowerCase().includes(q) ||
+        (row.student_id_number ?? '').toLowerCase().includes(q) ||
+        applicant.includes(q) ||
+        row.id.toLowerCase().includes(q)
+      );
+    });
+  }, [verifications, profilesMap, statusFilter, query]);
+
+  function submitDecision(decision: 'approved' | 'rejected') {
+    if (!selected) return;
+    setFeedback(null);
+    startTransition(async () => {
+      const res = await reviewStudentVerificationAction({
+        verificationId: selected.id,
+        decision,
+        rejectionReason,
+        adminNotes,
+      });
+      setFeedback({ ok: res.ok, text: res.message });
+      if (res.ok) {
+        router.refresh();
+      }
+    });
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div>
+          <p className="text-xs font-mono uppercase tracking-[0.16em] text-alpineTeal">
+            Hiqeo Plus Student
+          </p>
+          <h1 className="mt-1 text-2xl sm:text-3xl font-extrabold tracking-tight text-frost">
+            Verifikasi Pelajar &amp; Mahasiswa
+          </h1>
+        </div>
+        <div className="text-xs font-mono text-slateMuted">
+          {filtered.length} / {verifications.length} pengajuan
+        </div>
+      </div>
+
+      {loadError && (
+        <div
+          role="alert"
+          className="rounded-xl bg-sosCrimson/10 border border-sosCrimson/35 p-4 flex items-center gap-3 text-xs text-frost"
+        >
+          <AlertCircle className="w-4 h-4 text-sosCrimson shrink-0" aria-hidden="true" />
+          <span>Gagal memuat tabel student_verifications: {loadError}</span>
+        </div>
+      )}
+
+      {/* Filter & Search */}
+      <div className="rounded-2xl bg-surface border border-white/10 p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          {STATUS_FILTERS.map((f) => (
+            <button
+              key={f.value}
+              type="button"
+              onClick={() => setStatusFilter(f.value)}
+              className={cn(
+                'min-h-[44px] px-3.5 rounded-xl text-xs font-semibold border transition-colors',
+                statusFilter === f.value
+                  ? 'bg-alpineTeal/15 text-alpineTeal border-alpineTeal/35'
+                  : 'bg-obsidian/60 text-slateMuted border-white/10 hover:text-frost'
+              )}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="relative w-full md:w-72">
+          <Search className="w-4 h-4 text-slateMuted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Cari kampus, NIM, username..."
+            aria-label="Cari pengajuan verifikasi"
+            className="w-full min-h-[44px] pl-9 pr-3 rounded-xl bg-obsidian border border-white/15 text-sm text-frost placeholder:text-slateMuted/60 focus:border-alpineTeal"
+          />
+        </div>
+      </div>
+
+      {/* Table */}
+      <div className="rounded-2xl bg-surface border border-white/10 overflow-hidden">
+        {filtered.length === 0 ? (
+          <div className="p-12 text-center text-sm text-slateMuted">
+            Belum ada pengajuan verifikasi pelajar atau mahasiswa yang sesuai filter.
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse min-w-[780px]">
+              <thead>
+                <tr className="border-b border-white/10 text-[11px] font-mono uppercase tracking-[0.1em] text-slateMuted bg-obsidian/40">
+                  <th className="py-3.5 px-4">Diajukan</th>
+                  <th className="py-3.5 px-4">Pengguna</th>
+                  <th className="py-3.5 px-4">Institusi</th>
+                  <th className="py-3.5 px-4">NIM / NISN</th>
+                  <th className="py-3.5 px-4">Status</th>
+                  <th className="py-3.5 px-4">Peninjau</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/10 text-sm">
+                {filtered.map((row) => {
+                  const applicant = profilesMap[row.user_id];
+                  const reviewer = row.reviewed_by ? profilesMap[row.reviewed_by] : null;
+                  const activeRow = selected?.id === row.id;
+                  return (
+                    <tr
+                      key={row.id}
+                      className={cn(
+                        'transition-colors hover:bg-white/[0.04]',
+                        activeRow && 'bg-alpineTeal/[0.07]'
+                      )}
+                    >
+                      <td className="py-3.5 px-4 font-mono text-xs text-slateMuted whitespace-nowrap">
+                        {formatAdminTimestamp(row.created_at)}
+                      </td>
+                      <td className="py-2.5 px-4 whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedId(row.id)}
+                          className="w-full min-h-[44px] text-left rounded-lg py-1 text-xs font-semibold text-frost hover:text-alpineTeal transition-colors"
+                        >
+                          {row.full_name || formatProfileLabel(applicant, row.user_id)}
+                        </button>
+                      </td>
+                      <td className="py-3.5 px-4 text-sm text-frost max-w-xs truncate">
+                        {row.institution_name}
+                      </td>
+                      <td className="py-3.5 px-4 font-mono text-xs text-slateMuted whitespace-nowrap">
+                        {row.student_id_number || '-'}
+                      </td>
+                      <td className="py-3.5 px-4 whitespace-nowrap">
+                        <VerificationStatusBadge status={row.status} />
+                      </td>
+                      <td className="py-3.5 px-4 text-xs text-slateMuted whitespace-nowrap">
+                        {row.reviewed_by
+                          ? formatProfileLabel(reviewer, row.reviewed_by)
+                          : '-'}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* Review Slide-Over */}
+      {selected && (
+        <div
+          className="fixed inset-0 z-50 flex justify-end"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="verif-drawer-title"
+        >
+          <div
+            className="fixed inset-0 bg-black/70"
+            onClick={() => setSelectedId(null)}
+          />
+          <div className="relative z-10 w-full max-w-xl bg-surface border-l border-white/10 h-full overflow-y-auto p-6 space-y-6">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <VerificationStatusBadge status={selected.status} />
+                <h2 id="verif-drawer-title" className="mt-2.5 text-lg font-extrabold text-frost">
+                  Tinjau Dokumen Mahasiswa
+                </h2>
+                <p className="mt-1 text-xs font-mono text-slateMuted">{selected.id}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedId(null)}
+                aria-label="Tutup panel tinjauan verifikasi"
+                className="min-w-[44px] min-h-[44px] -mr-2 rounded-xl flex items-center justify-center text-slateMuted hover:text-frost hover:bg-white/5"
+              >
+                <X className="w-5 h-5" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="rounded-xl bg-obsidian/70 border border-white/10 p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div>
+                <span className="font-mono uppercase text-slateMuted">Nama Dokumen</span>
+                <div className="mt-0.5 text-sm font-semibold text-frost">
+                  {selected.full_name || formatProfileLabel(profilesMap[selected.user_id], selected.user_id)}
+                </div>
+              </div>
+              <div>
+                <span className="font-mono uppercase text-slateMuted">Akun Terkait</span>
+                <div className="mt-0.5 text-sm font-semibold text-frost">
+                  {formatProfileLabel(profilesMap[selected.user_id], selected.user_id)}
+                </div>
+              </div>
+              <div>
+                <span className="font-mono uppercase text-slateMuted">Institusi</span>
+                <div className="mt-0.5 text-sm text-frost">{selected.institution_name}</div>
+              </div>
+              <div>
+                <span className="font-mono uppercase text-slateMuted">NIM / Kartu Pelajar</span>
+                <div className="mt-0.5 font-mono text-sm text-alpineTeal">
+                  {selected.student_id_number || '-'}
+                </div>
+              </div>
+            </div>
+
+            {/* Signed Document Preview */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-mono uppercase tracking-[0.1em] text-slateMuted">
+                  Pratinjau Dokumen (Signed URL 5 Menit)
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void fetchSignedDocument(selected.id)}
+                  disabled={docLoading}
+                  className="min-h-[44px] px-3.5 rounded-lg border border-white/15 text-xs font-semibold text-slateMuted hover:text-frost inline-flex items-center gap-1.5 disabled:opacity-50"
+                >
+                  <RefreshCw className={cn('w-3.5 h-3.5', docLoading && 'animate-spin')} aria-hidden="true" />
+                  <span>Segarkan</span>
+                </button>
+              </div>
+
+              <div className="rounded-xl bg-obsidian border border-white/10 min-h-[220px] flex items-center justify-center p-3 overflow-hidden">
+                {docLoading ? (
+                  <div className="flex items-center gap-2 text-xs text-slateMuted">
+                    <Loader2 className="w-4 h-4 animate-spin text-alpineTeal" aria-hidden="true" />
+                    <span>Membuat tautan terotentikasi...</span>
+                  </div>
+                ) : docError ? (
+                  <div className="text-center space-y-1 px-4">
+                    <p className="text-xs text-sosCrimson">{docError}</p>
+                    <p className="text-[11px] font-mono text-slateMuted break-all">
+                      {selected.document_bucket}/{selected.document_path}
+                    </p>
+                  </div>
+                ) : signedUrl && !imgFailed ? (
+                  <div className="w-full space-y-2">
+                    <div className="relative w-full aspect-[4/3] rounded-lg bg-black/40 overflow-hidden flex items-center justify-center">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={signedUrl}
+                        alt={`Dokumen verifikasi ${selected.institution_name}`}
+                        width={800}
+                        height={600}
+                        onError={() => setImgFailed(true)}
+                        className="w-full h-full object-contain"
+                      />
+                    </div>
+                    <div className="flex justify-end">
+                      <a
+                        href={signedUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="min-h-[44px] px-2 text-xs font-mono text-alpineTeal hover:underline inline-flex items-center gap-1"
+                      >
+                        <span>Buka ukuran penuh</span>
+                        <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                      </a>
+                    </div>
+                  </div>
+                ) : signedUrl ? (
+                  <div className="text-center space-y-3">
+                    <FileText className="w-8 h-8 text-alpineTeal mx-auto" aria-hidden="true" />
+                    <p className="text-xs text-slateMuted">
+                      Berkas bukan pratinjau gambar standar (kemungkinan PDF).
+                    </p>
+                    <a
+                      href={signedUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="min-h-[44px] px-4 rounded-xl bg-alpineTeal/15 border border-alpineTeal/35 text-xs font-bold text-alpineTeal inline-flex items-center gap-2"
+                    >
+                      <span>Buka Dokumen di Tab Baru</span>
+                      <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                    </a>
+                  </div>
+                ) : null}
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              <div>
+                <label
+                  htmlFor="verif-rejection-reason"
+                  className="block text-xs font-mono uppercase tracking-[0.1em] text-slateMuted mb-1.5"
+                >
+                  Alasan Penolakan (Wajib jika Reject)
+                </label>
+                <input
+                  id="verif-rejection-reason"
+                  type="text"
+                  value={rejectionReason}
+                  onChange={(e) => setRejectionReason(e.target.value)}
+                  placeholder="Contoh: Foto KTM buram atau masa berlaku habis"
+                  className="w-full min-h-[44px] rounded-xl bg-obsidian border border-white/15 px-3.5 text-sm text-frost placeholder:text-slateMuted/60 focus:border-alpineTeal"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="verif-admin-notes"
+                  className="block text-xs font-mono uppercase tracking-[0.1em] text-slateMuted mb-1.5"
+                >
+                  Catatan Internal Tim
+                </label>
+                <textarea
+                  id="verif-admin-notes"
+                  rows={3}
+                  value={adminNotes}
+                  onChange={(e) => setAdminNotes(e.target.value)}
+                  placeholder="Catatan verifikasi opsional..."
+                  className="w-full rounded-xl bg-obsidian border border-white/15 p-3 text-sm text-frost placeholder:text-slateMuted/60 focus:border-alpineTeal"
+                />
+              </div>
+            </div>
+
+            {feedback && (
+              <div
+                role="status"
+                className={cn(
+                  'rounded-xl px-4 py-3 text-xs border flex items-center gap-2',
+                  feedback.ok
+                    ? 'bg-emeraldCheck/10 border-emeraldCheck/35 text-emeraldCheck'
+                    : 'bg-sosCrimson/10 border-sosCrimson/35 text-sosCrimson'
+                )}
+              >
+                {feedback.ok ? (
+                  <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                ) : (
+                  <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                )}
+                <span>{feedback.text}</span>
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 gap-3 pt-2 border-t border-white/10">
+              <button
+                type="button"
+                disabled={isPending}
+                onClick={() => submitDecision('approved')}
+                className="min-h-[46px] px-4 rounded-xl bg-emeraldCheck text-ctaInk text-sm font-bold inline-flex items-center justify-center gap-2 hover:bg-emeraldCheck/90 transition-colors disabled:opacity-50"
+              >
+                {isPending ? (
+                  <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Check className="w-4 h-4" aria-hidden="true" />
+                )}
+                <span>Approve</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={isPending}
+                onClick={() => submitDecision('rejected')}
+                className="min-h-[46px] px-4 rounded-xl bg-sosCrimson/15 border border-sosCrimson/40 text-sosCrimson text-sm font-bold inline-flex items-center justify-center gap-2 hover:bg-sosCrimson/25 transition-colors disabled:opacity-50"
+              >
+                {isPending ? (
+                  <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <X className="w-4 h-4" aria-hidden="true" />
+                )}
+                <span>Reject</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

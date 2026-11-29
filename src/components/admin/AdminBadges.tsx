@@ -1,0 +1,122 @@
+import type { ReportCategory, ReportStatus, SosStatus, VerificationStatus } from '@/lib/admin/types';
+import { cn } from '@/lib/utils';
+
+export function ReportStatusBadge({ status }: { status: ReportStatus | string }) {
+  const styles: Record<string, string> = {
+    open: 'bg-sosCrimson/15 text-sosCrimson border-sosCrimson/35',
+    in_review: 'bg-amber-400/15 text-amber-300 border-amber-400/35',
+    resolved: 'bg-emeraldCheck/15 text-emeraldCheck border-emeraldCheck/35',
+    dismissed: 'bg-white/5 text-slateMuted border-white/15',
+  };
+  const labels: Record<string, string> = {
+    open: 'Open',
+    in_review: 'In Review',
+    resolved: 'Resolved',
+    dismissed: 'Dismissed',
+  };
+
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center px-2.5 py-0.5 rounded-md border text-[11px] font-mono uppercase tracking-[0.08em]',
+        styles[status] ?? 'bg-white/5 text-slateMuted border-white/15'
+      )}
+    >
+      {labels[status] ?? status}
+    </span>
+  );
+}
+
+export function ReportCategoryBadge({ category }: { category: ReportCategory | string }) {
+  const styles: Record<string, string> = {
+    account: 'bg-alpineTeal/10 text-alpineTeal border-alpineTeal/25',
+    chat: 'bg-sky-400/10 text-sky-300 border-sky-400/25',
+    bug: 'bg-amber-400/10 text-amber-300 border-amber-400/25',
+  };
+  const labels: Record<string, string> = {
+    account: 'Account',
+    chat: 'Chat',
+    bug: 'Bug',
+  };
+
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center px-2 py-0.5 rounded border text-[11px] font-mono uppercase tracking-[0.06em]',
+        styles[category] ?? 'bg-white/5 text-slateMuted border-white/15'
+      )}
+    >
+      {labels[category] ?? category}
+    </span>
+  );
+}
+
+export function VerificationStatusBadge({ status }: { status: VerificationStatus | string }) {
+  const styles: Record<string, string> = {
+    pending: 'bg-amber-400/15 text-amber-300 border-amber-400/35',
+    approved: 'bg-emeraldCheck/15 text-emeraldCheck border-emeraldCheck/35',
+    rejected: 'bg-sosCrimson/15 text-sosCrimson border-sosCrimson/35',
+  };
+  const labels: Record<string, string> = {
+    pending: 'Pending',
+    approved: 'Approved',
+    rejected: 'Rejected',
+  };
+
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center px-2.5 py-0.5 rounded-md border text-[11px] font-mono uppercase tracking-[0.08em]',
+        styles[status] ?? 'bg-white/5 text-slateMuted border-white/15'
+      )}
+    >
+      {labels[status] ?? status}
+    </span>
+  );
+}
+
+export function SosStatusBadge({ status }: { status: SosStatus | string }) {
+  const styles: Record<string, string> = {
+    active: 'bg-sosCrimson/20 text-sosCrimson border-sosCrimson/45',
+    cancelled: 'bg-white/5 text-slateMuted border-white/15',
+    resolved: 'bg-emeraldCheck/15 text-emeraldCheck border-emeraldCheck/35',
+  };
+  const labels: Record<string, string> = {
+    active: 'Active',
+    cancelled: 'Cancelled',
+    resolved: 'Resolved',
+  };
+
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center px-2.5 py-0.5 rounded-md border text-[11px] font-mono uppercase tracking-[0.08em]',
+        styles[status] ?? 'bg-white/5 text-slateMuted border-white/15'
+      )}
+    >
+      {labels[status] ?? status}
+    </span>
+  );
+}
+
+export function DeliveryStatusBadge({ status }: { status: string }) {
+  const styles: Record<string, string> = {
+    delivered: 'bg-emeraldCheck/15 text-emeraldCheck border-emeraldCheck/35',
+    sent: 'bg-alpineTeal/15 text-alpineTeal border-alpineTeal/30',
+    dispatched: 'bg-alpineTeal/15 text-alpineTeal border-alpineTeal/30',
+    queued: 'bg-amber-400/15 text-amber-300 border-amber-400/35',
+    pending: 'bg-white/5 text-slateMuted border-white/15',
+    failed: 'bg-sosCrimson/15 text-sosCrimson border-sosCrimson/35',
+  };
+
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center px-2 py-0.5 rounded border text-[11px] font-mono uppercase tracking-[0.06em]',
+        styles[status] ?? 'bg-white/5 text-slateMuted border-white/15'
+      )}
+    >
+      {status}
+    </span>
+  );
+}
