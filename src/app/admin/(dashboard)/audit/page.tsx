@@ -1,9 +1,11 @@
-import { loadProfilesMap, requireAdminUser } from '@/lib/admin/auth';
+import { loadProfilesMap, requireAdminPageSession } from '@/lib/admin/auth';
 import type { AdminAuditLogRow } from '@/lib/admin/types';
 import { AuditLogTable } from '@/components/admin/AuditLogTable';
 
 export default async function AdminAuditPage() {
-  const { supabase } = await requireAdminUser();
+  const session = await requireAdminPageSession();
+  if (!session) return null;
+  const { supabase } = session;
 
   const { data, error } = await supabase
     .from('admin_audit_logs')

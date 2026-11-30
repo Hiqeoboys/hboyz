@@ -1,9 +1,11 @@
-import { loadProfilesMap, requireAdminUser } from '@/lib/admin/auth';
+import { loadProfilesMap, requireAdminPageSession } from '@/lib/admin/auth';
 import type { SosAlertRow } from '@/lib/admin/types';
 import { SosAuditTable } from '@/components/admin/SosAuditTable';
 
 export default async function AdminSosPage() {
-  const { supabase } = await requireAdminUser();
+  const session = await requireAdminPageSession();
+  if (!session) return null;
+  const { supabase } = session;
 
   const { data, error } = await supabase
     .from('sos_alerts')

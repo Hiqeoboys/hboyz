@@ -4,6 +4,10 @@ export type ReportCategory = 'account' | 'chat' | 'bug';
 export type ReportStatus = 'open' | 'in_review' | 'resolved' | 'dismissed';
 export type VerificationStatus = 'pending' | 'approved' | 'rejected';
 export type SosStatus = 'active' | 'cancelled' | 'resolved';
+export type TrailStatus = 'open' | 'restricted' | 'closed';
+export type DifficultyLevel = 'pemula' | 'menengah' | 'mahir';
+export type GuidePolicy = 'optional' | 'recommended' | 'mandatory';
+export type BookingType = 'online' | 'onsite' | 'both';
 
 export interface AdminProfile {
   id: string;
@@ -86,6 +90,51 @@ export interface AdminAuditLogRow {
   target_id: string;
   metadata: Record<string, unknown> | null;
   created_at: string;
+}
+
+export interface MountainTrailGuideRow {
+  trail_id: string;
+  mountain_name: string;
+  route_name: string;
+  gpx_filename: string;
+  distance_km: number | null;
+  max_elevation_m: number | null;
+  elevation_gain_m: number | null;
+  estimated_ascent_minutes: number | null;
+  estimated_descent_minutes: number | null;
+  waypoint_names: string[];
+  gpx_synced_at: string;
+  trail_status: TrailStatus;
+  trail_status_note: string | null;
+  difficulty_level: DifficultyLevel | null;
+  beginner_friendly: boolean | null;
+  htm_estimate: string | null;
+  htm_note: string | null;
+  booking_type: BookingType | null;
+  booking_url: string | null;
+  booking_label: string | null;
+  guide_policy: GuidePolicy | null;
+  requirements: string[];
+  water_source_info: string | null;
+  facilities_info: string | null;
+  safety_notes: string | null;
+  verified_at: string | null;
+  updated_at: string;
+}
+
+export function isGuideNeedsCompletion(
+  guide: Pick<MountainTrailGuideRow, 'verified_at' | 'htm_estimate'>
+): boolean {
+  return guide.verified_at === null || !guide.htm_estimate?.trim();
+}
+
+export function formatDurationMinutes(minutes: number | null | undefined): string {
+  if (minutes === null || minutes === undefined || minutes <= 0) return '-';
+  const hours = Math.floor(minutes / 60);
+  const mins = Math.round(minutes % 60);
+  if (hours > 0 && mins > 0) return `${hours} jam ${mins} mnt`;
+  if (hours > 0) return `${hours} jam`;
+  return `${mins} mnt`;
 }
 
 export function formatAdminTimestamp(iso: string | null | undefined): string {

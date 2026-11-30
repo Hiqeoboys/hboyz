@@ -1,4 +1,6 @@
+import { cache } from 'react';
 import type { SupabaseClient, User } from '@supabase/supabase-js';
+import { redirect } from 'next/navigation';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import type { AdminProfile, AdminRole, ProfileLite } from './types';
 
@@ -27,7 +29,7 @@ export function isAdminRole(role: string | null | undefined): role is 'admin' | 
   return role === 'admin' || role === 'moderator';
 }
 
-export async function getAdminAuthState(): Promise<AdminAuthState> {
+export const getAdminAuthState = cache(async (): Promise<AdminAuthState> => {
   const supabase = await createSupabaseServerClient();
   if (!supabase) {
     return { status: 'unconfigured' };
@@ -76,6 +78,25 @@ export async function getAdminAuthState(): Promise<AdminAuthState> {
       avatar_url: (profileRow.avatar_url as string | null) ?? null,
       role: rawRole,
     },
+  };
+});
+
+export async function requireAdminPageSession(): Promise<{
+  supabase: SupabaseClient;
+  user: User;
+  profile: AdminProfile;
+} | null> {
+  const state = await getAdminAuthState();
+  if (state.status === 'unauthenticated') {
+    redirect('/admin/login');
+  }
+  if (state.status !== 'authorized') {
+    return null;
+  }
+  return {
+    supabase: state.supabase,
+    user: state.user,
+    profile: state.profile,
   };
 }
 

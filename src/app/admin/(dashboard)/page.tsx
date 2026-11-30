@@ -10,7 +10,7 @@ import {
   Siren,
   Users,
 } from 'lucide-react';
-import { loadProfilesMap, requireAdminUser } from '@/lib/admin/auth';
+import { loadProfilesMap, requireAdminPageSession } from '@/lib/admin/auth';
 import {
   deriveSupabaseLogsUrl,
   formatAdminTimestamp,
@@ -39,7 +39,9 @@ type RecentEvent =
   };
 
 export default async function AdminOverviewPage() {
-  const { supabase } = await requireAdminUser();
+  const session = await requireAdminPageSession();
+  if (!session) return null;
+  const { supabase } = session;
   const nowIso = new Date().toISOString();
   const last24hIso = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
 

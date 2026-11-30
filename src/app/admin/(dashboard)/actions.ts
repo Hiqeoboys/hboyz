@@ -5,15 +5,52 @@ import { redirect } from 'next/navigation';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { logAdminAudit, requireAdminUser } from '@/lib/admin/auth';
 import { sendAdminAlertWebhook } from '@/lib/admin-webhook';
-import type { ReportStatus } from '@/lib/admin/types';
+import type {
+  BookingType,
+  DifficultyLevel,
+  GuidePolicy,
+  MountainTrailGuideRow,
+  ReportStatus,
+  TrailStatus,
+} from '@/lib/admin/types';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const TRAIL_ID_REGEX = /^[a-z0-9]+(?:_[a-z0-9]+)*$/;
 const ALLOWED_REPORT_STATUSES = new Set<ReportStatus>([
   'open',
   'in_review',
   'resolved',
   'dismissed',
 ]);
+const ALLOWED_TRAIL_STATUSES = new Set<TrailStatus>(['open', 'restricted', 'closed']);
+const ALLOWED_DIFFICULTIES = new Set<DifficultyLevel>(['pemula', 'menengah', 'mahir']);
+const ALLOWED_GUIDE_POLICIES = new Set<GuidePolicy>(['optional', 'recommended', 'mandatory']);
+const ALLOWED_BOOKING_TYPES = new Set<BookingType>(['online', 'onsite', 'both']);
+
+const MOUNTAIN_GUIDE_SELECT =
+  'trail_id, mountain_name, route_name, gpx_filename, distance_km, max_elevation_m, elevation_gain_m, estimated_ascent_minutes, estimated_descent_minutes, waypoint_names, gpx_synced_at, trail_status, trail_status_note, difficulty_level, beginner_friendly, htm_estimate, htm_note, booking_type, booking_url, booking_label, guide_policy, requirements, water_source_info, facilities_info, safety_notes, verified_at, updated_at';
+
+function toNullableText(value: string | null | undefined, maxLength: number): string | null {
+  const trimmed = (value ?? '').trim();
+  return trimmed.length > 0 ? trimmed.slice(0, maxLength) : null;
+}
+
+function normalizeStringArray(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const item of raw) {
+    if (typeof item !== 'string') continue;
+    const clean = item.trim().slice(0, 80);
+    if (!clean) continue;
+    const key = clean.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(clean);
+    if (out.length >= 25) break;
+  }
+  return out;
+}
 
 export interface ActionResult {
   ok: boolean;
@@ -183,6 +220,165 @@ export async function reviewStudentVerificationAction(input: {
     return {
       ok: false,
       message: error instanceof Error ? error.message : 'Gagal memperbarui verifikasi.',
+    };
+  }
+}
+
+export interface UpdateMountainGuideInput {
+  trailId: string;
+  trailStatus: TrailStatus;
+  trailStatusNote: string;
+  difficultyLevel: DifficultyLevel | '';
+  beginnerFriendly: boolean;
+  guidePolicy: GuidePolicy | '';
+  htmEstimate: string;
+  htmNote: string;
+  bookingType: BookingType | '';
+  bookingLabel: string;
+  bookingUrl: string;
+  requirements: string[];
+  waterSourceInfo: string;
+  facilitiesInfo: string;
+  safetyNotes: string;
+  verifyAction: 'draft' | 'verify' | 'unverify';
+}
+
+export interface MountainGuideActionResult extends ActionResult {
+  guide?: MountainTrailGuideRow;
+}
+
+export async function updateMountainGuideAction(
+  input: UpdateMountainGuideInput
+): Promise<MountainGuideActionResult> {
+  try {
+    const { supabase, profile } = await requireAdminUser();
+
+    if (!TRAIL_ID_REGEX.test(input.trailId)) {
+      return { ok: false, message: 'ID jalur gunung tidak valid.' };
+    }
+    if (!ALLOWED_TRAIL_STATUSES.has(input.trailStatus)) {
+      return { ok: false, message: 'Status jalur tidak dikenali.' };
+    }
+
+    const difficultyLevel = input.difficultyLevel || null;
+    if (difficultyLevel !== null && !ALLOWED_DIFFICULTIES.has(difficultyLevel)) {
+      return { ok: false, message: 'Tingkat kesulitan jalur tidak dikenali.' };
+    }
+
+    const guidePolicy = input.guidePolicy || null;
+    if (guidePolicy !== null && !ALLOWED_GUIDE_POLICIES.has(guidePolicy)) {
+      return { ok: false, message: 'Kebijakan pemandu tidak dikenali.' };
+    }
+
+    const bookingType = input.bookingType || null;
+    if (bookingType !== null && !ALLOWED_BOOKING_TYPES.has(bookingType)) {
+      return { ok: false, message: 'Jenis booking tidak dikenali.' };
+    }
+
+    const rawBookingUrl = toNullableText(input.bookingUrl, 500);
+    if (rawBookingUrl !== null) {
+      let validHttps = false;
+      if (/^https:\/\//i.test(rawBookingUrl)) {
+        try {
+          const parsed = new URL(rawBookingUrl);
+          validHttps = parsed.protocol === 'https:';
+        } catch {
+          validHttps = false;
+        }
+      }
+      if (!validHttps) {
+        return {
+          ok: false,
+          message: 'URL booking harus berupa tautan HTTPS yang valid (diawali https://).',
+        };
+      }
+    }
+
+    const cleanRequirements = normalizeStringArray(input.requirements);
+    const nowIso = new Date().toISOString();
+
+    const updatePayload: Record<string, unknown> = {
+      trail_status: input.trailStatus,
+      trail_status_note: toNullableText(input.trailStatusNote, 500),
+      difficulty_level: difficultyLevel,
+      beginner_friendly: input.beginnerFriendly,
+      guide_policy: guidePolicy,
+      htm_estimate: toNullableText(input.htmEstimate, 120),
+      htm_note: toNullableText(input.htmNote, 300),
+      booking_type: bookingType,
+      booking_label: toNullableText(input.bookingLabel, 120),
+      booking_url: rawBookingUrl,
+      requirements: cleanRequirements,
+      water_source_info: toNullableText(input.waterSourceInfo, 1500),
+      facilities_info: toNullableText(input.facilitiesInfo, 1500),
+      safety_notes: toNullableText(input.safetyNotes, 2000),
+      updated_at: nowIso,
+    };
+
+    if (input.verifyAction === 'verify') {
+      updatePayload.verified_at = nowIso;
+    } else if (input.verifyAction === 'unverify') {
+      updatePayload.verified_at = null;
+    }
+
+    const { data, error: updateError } = await supabase
+      .from('mountain_trail_guides')
+      .update(updatePayload)
+      .eq('trail_id', input.trailId)
+      .select(MOUNTAIN_GUIDE_SELECT)
+      .single();
+
+    if (updateError || !data) {
+      return {
+        ok: false,
+        message: `Gagal menyimpan info gunung: ${updateError?.message ?? 'Data tidak ditemukan.'}`,
+      };
+    }
+
+    const rawRow = data as Omit<MountainTrailGuideRow, 'waypoint_names' | 'requirements'> & {
+      waypoint_names: unknown;
+      requirements: unknown;
+    };
+    const updatedGuide: MountainTrailGuideRow = {
+      ...rawRow,
+      waypoint_names: Array.isArray(rawRow.waypoint_names)
+        ? rawRow.waypoint_names.filter((item): item is string => typeof item === 'string')
+        : [],
+      requirements: normalizeStringArray(rawRow.requirements),
+    };
+
+    try {
+      await logAdminAudit(supabase, {
+        adminId: profile.id,
+        action: 'mountain_guide.updated',
+        targetType: 'mountain_trail_guide',
+        targetId: input.trailId,
+        metadata: {
+          trail_status: input.trailStatus,
+          verify_action: input.verifyAction,
+          verified: updatedGuide.verified_at !== null,
+        },
+      });
+    } catch {
+      // Best-effort audit entry so a saved mountain guide update is never masked.
+    }
+
+    revalidatePath('/admin');
+    revalidatePath('/admin/mountains');
+    revalidatePath('/admin/audit');
+
+    return {
+      ok: true,
+      message:
+        input.verifyAction === 'verify'
+          ? 'Info gunung tersimpan dan ditandai terverifikasi.'
+          : 'Draf info gunung tersimpan.',
+      guide: updatedGuide,
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      message: error instanceof Error ? error.message : 'Gagal memperbarui info gunung.',
     };
   }
 }

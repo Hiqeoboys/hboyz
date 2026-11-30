@@ -1,4 +1,11 @@
-import type { ReportCategory, ReportStatus, SosStatus, VerificationStatus } from '@/lib/admin/types';
+import {
+  isGuideNeedsCompletion,
+  type ReportCategory,
+  type ReportStatus,
+  type SosStatus,
+  type TrailStatus,
+  type VerificationStatus,
+} from '@/lib/admin/types';
 import { cn } from '@/lib/utils';
 
 export function ReportStatusBadge({ status }: { status: ReportStatus | string }) {
@@ -117,6 +124,56 @@ export function DeliveryStatusBadge({ status }: { status: string }) {
       )}
     >
       {status}
+    </span>
+  );
+}
+
+export function TrailStatusBadge({ status }: { status: TrailStatus | string }) {
+  const styles: Record<string, string> = {
+    open: 'bg-emeraldCheck/15 text-emeraldCheck border-emeraldCheck/35',
+    restricted: 'bg-amber-400/15 text-amber-300 border-amber-400/35',
+    closed: 'bg-sosCrimson/15 text-sosCrimson border-sosCrimson/35',
+  };
+  const labels: Record<string, string> = {
+    open: 'Buka',
+    restricted: 'Terbatas',
+    closed: 'Tutup',
+  };
+
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center px-2.5 py-0.5 rounded-md border text-[11px] font-mono uppercase tracking-[0.08em]',
+        styles[status] ?? 'bg-white/5 text-slateMuted border-white/15'
+      )}
+    >
+      {labels[status] ?? status}
+    </span>
+  );
+}
+
+export function GuideCompletionBadge({
+  verifiedAt,
+  htmEstimate,
+}: {
+  verifiedAt: string | null | undefined;
+  htmEstimate: string | null | undefined;
+}) {
+  const needsCompletion = isGuideNeedsCompletion({
+    verified_at: verifiedAt ?? null,
+    htm_estimate: htmEstimate ?? null,
+  });
+
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center px-2.5 py-0.5 rounded-md border text-[11px] font-mono uppercase tracking-[0.08em]',
+        needsCompletion
+          ? 'bg-amber-400/15 text-amber-300 border-amber-400/35'
+          : 'bg-emeraldCheck/15 text-emeraldCheck border-emeraldCheck/35'
+      )}
+    >
+      {needsCompletion ? 'Perlu Dilengkapi' : 'Terverifikasi'}
     </span>
   );
 }

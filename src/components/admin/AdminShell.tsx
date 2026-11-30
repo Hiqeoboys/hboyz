@@ -11,6 +11,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  Mountain,
   ScrollText,
   Siren,
   X,
@@ -22,6 +23,7 @@ import { cn } from '@/lib/utils';
 
 const NAV_ITEMS = [
   { href: '/admin', label: 'Overview', icon: LayoutDashboard, exact: true },
+  { href: '/admin/mountains', label: 'Info Gunung', icon: Mountain, exact: false },
   { href: '/admin/reports', label: 'Reports', icon: Flag, exact: false },
   { href: '/admin/verifications', label: 'Verifications', icon: GraduationCap, exact: false },
   { href: '/admin/sos', label: 'SOS Audit Log', icon: Siren, exact: false },

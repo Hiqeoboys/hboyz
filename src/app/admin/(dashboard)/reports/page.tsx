@@ -1,9 +1,11 @@
-import { loadProfilesMap, requireAdminUser } from '@/lib/admin/auth';
+import { loadProfilesMap, requireAdminPageSession } from '@/lib/admin/auth';
 import type { UserReportRow } from '@/lib/admin/types';
 import { ReportsManager } from '@/components/admin/ReportsManager';
 
 export default async function AdminReportsPage() {
-  const { supabase } = await requireAdminUser();
+  const session = await requireAdminPageSession();
+  if (!session) return null;
+  const { supabase } = session;
 
   const { data, error } = await supabase
     .from('user_reports')

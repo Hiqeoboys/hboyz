@@ -1,9 +1,11 @@
-import { loadProfilesMap, requireAdminUser } from '@/lib/admin/auth';
+import { loadProfilesMap, requireAdminPageSession } from '@/lib/admin/auth';
 import type { StudentVerificationRow } from '@/lib/admin/types';
 import { VerificationsManager } from '@/components/admin/VerificationsManager';
 
 export default async function AdminVerificationsPage() {
-  const { supabase } = await requireAdminUser();
+  const session = await requireAdminPageSession();
+  if (!session) return null;
+  const { supabase } = session;
 
   const { data, error } = await supabase
     .from('student_verifications')
