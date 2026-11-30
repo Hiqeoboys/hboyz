@@ -100,7 +100,9 @@ export async function requireAdminPageSession(): Promise<{
   };
 }
 
-export async function requireAdminUser(): Promise<{
+export async function requireAdminUser(
+  allowedRoles: ReadonlyArray<'admin' | 'moderator'> = ['admin', 'moderator']
+): Promise<{
   supabase: SupabaseClient;
   user: User;
   profile: AdminProfile;
@@ -112,8 +114,11 @@ export async function requireAdminUser(): Promise<{
   if (state.status === 'unauthenticated') {
     throw new AdminAuthError(401, 'Sesi autentikasi admin tidak ditemukan.');
   }
-  if (state.status === 'forbidden') {
-    throw new AdminAuthError(403, 'Akses ditolak: peran akun tidak memiliki izin admin.');
+  if (
+    state.status === 'forbidden' ||
+    !allowedRoles.includes(state.profile.role as 'admin' | 'moderator')
+  ) {
+    throw new AdminAuthError(403, 'Akses ditolak: peran akun tidak memiliki izin yang diperlukan.');
   }
   return {
     supabase: state.supabase,

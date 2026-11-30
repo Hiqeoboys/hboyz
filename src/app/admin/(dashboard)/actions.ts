@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
-import { logAdminAudit, requireAdminUser } from '@/lib/admin/auth';
+import { AdminAuthError, logAdminAudit, requireAdminUser } from '@/lib/admin/auth';
 import { sendAdminAlertWebhook } from '@/lib/admin-webhook';
 import type {
   BookingType,
@@ -52,6 +52,16 @@ function normalizeStringArray(raw: unknown): string[] {
   return out;
 }
 
+const SAFE_OBJECT_PATH_REGEX = /^[0-9a-f-]{36}\/[a-zA-Z0-9._-]+$/i;
+
+function safeActionError(context: string, error: unknown, fallback: string): string {
+  if (error instanceof AdminAuthError) {
+    return error.message;
+  }
+  console.error(`[admin.action:${context}]`, error);
+  return fallback;
+}
+
 export interface ActionResult {
   ok: boolean;
   message: string;
@@ -65,6 +75,7 @@ export interface ReportActionResult extends ActionResult {
 export interface VerificationActionResult extends ActionResult {
   reviewedAt?: string;
   reviewedBy?: string;
+  documentPurged?: boolean;
 }
 
 export async function updateReportStatusAction(input: {
@@ -73,7 +84,7 @@ export async function updateReportStatusAction(input: {
   adminNotes: string;
 }): Promise<ReportActionResult> {
   try {
-    const { supabase, profile } = await requireAdminUser();
+    const { supabase, profile } = await requireAdminUser(['admin', 'moderator']);
     if (!UUID_REGEX.test(input.reportId)) {
       return { ok: false, message: 'ID laporan tidak valid.' };
     }
@@ -95,7 +106,14 @@ export async function updateReportStatusAction(input: {
       .eq('id', input.reportId);
 
     if (updateError) {
-      return { ok: false, message: `Gagal memperbarui laporan: ${updateError.message}` };
+      return {
+        ok: false,
+        message: safeActionError(
+          'updateReportStatus',
+          updateError,
+          'Gagal memperbarui status laporan.'
+        ),
+      };
     }
 
     const nowIso = new Date().toISOString();
@@ -142,7 +160,7 @@ export async function updateReportStatusAction(input: {
   } catch (error) {
     return {
       ok: false,
-      message: error instanceof Error ? error.message : 'Gagal memproses laporan.',
+      message: safeActionError('updateReportStatus', error, 'Gagal memproses laporan.'),
     };
   }
 }
@@ -154,7 +172,7 @@ export async function reviewStudentVerificationAction(input: {
   adminNotes: string;
 }): Promise<VerificationActionResult> {
   try {
-    const { supabase, profile } = await requireAdminUser();
+    const { supabase, profile } = await requireAdminUser(['admin']);
     if (!UUID_REGEX.test(input.verificationId)) {
       return { ok: false, message: 'ID verifikasi tidak valid.' };
     }
@@ -172,7 +190,35 @@ export async function reviewStudentVerificationAction(input: {
       };
     }
 
+    const { data: existingRow, error: lookupError } = await supabase
+      .from('student_verifications')
+      .select('id, user_id, document_path')
+      .eq('id', input.verificationId)
+      .maybeSingle();
+
+    if (lookupError || !existingRow) {
+      return { ok: false, message: 'Data pengajuan verifikasi tidak ditemukan.' };
+    }
+
     const nowIso = new Date().toISOString();
+    const rawPath = String(existingRow.document_path ?? '').trim().replace(/^\/+/, '');
+    const ownerPrefix = `${String(existingRow.user_id ?? '').trim().toLowerCase()}/`;
+    const canDeleteObject =
+      Boolean(rawPath) &&
+      rawPath !== '__purged__' &&
+      !rawPath.includes('..') &&
+      SAFE_OBJECT_PATH_REGEX.test(rawPath) &&
+      rawPath.toLowerCase().startsWith(ownerPrefix);
+
+    if (canDeleteObject) {
+      const { error: removeError } = await supabase.storage
+        .from('student-verifications')
+        .remove([rawPath]);
+      if (removeError) {
+        console.error('[admin.action:purgeVerificationDoc]', removeError);
+      }
+    }
+
     const { error: updateError } = await supabase
       .from('student_verifications')
       .update({
@@ -181,13 +227,18 @@ export async function reviewStudentVerificationAction(input: {
         admin_notes: cleanNotes || null,
         reviewed_by: profile.id,
         reviewed_at: nowIso,
+        document_path: '__purged__',
       })
       .eq('id', input.verificationId);
 
     if (updateError) {
       return {
         ok: false,
-        message: `Gagal menyimpan keputusan verifikasi: ${updateError.message}`,
+        message: safeActionError(
+          'reviewStudentVerification',
+          updateError,
+          'Gagal menyimpan keputusan verifikasi.'
+        ),
       };
     }
 
@@ -205,6 +256,7 @@ export async function reviewStudentVerificationAction(input: {
         metadata: {
           decision: input.decision,
           rejection_reason: input.decision === 'rejected' ? cleanReason : null,
+          document_purged: true,
         },
       }),
       sendAdminAlertWebhook({
@@ -231,15 +283,20 @@ export async function reviewStudentVerificationAction(input: {
       ok: true,
       message:
         input.decision === 'approved'
-          ? 'Verifikasi mahasiswa disetujui.'
-          : 'Verifikasi mahasiswa ditolak dan dicatat ke log audit.',
+          ? 'Verifikasi mahasiswa disetujui dan dokumen KTM dihapus otomatis.'
+          : 'Verifikasi mahasiswa ditolak, dicatat ke audit, dan dokumen KTM dihapus otomatis.',
       reviewedAt: nowIso,
       reviewedBy: profile.id,
+      documentPurged: true,
     };
   } catch (error) {
     return {
       ok: false,
-      message: error instanceof Error ? error.message : 'Gagal memperbarui verifikasi.',
+      message: safeActionError(
+        'reviewStudentVerification',
+        error,
+        'Gagal memperbarui verifikasi.'
+      ),
     };
   }
 }
@@ -271,7 +328,7 @@ export async function updateMountainGuideAction(
   input: UpdateMountainGuideInput
 ): Promise<MountainGuideActionResult> {
   try {
-    const { supabase, profile } = await requireAdminUser();
+    const { supabase, profile } = await requireAdminUser(['admin']);
 
     if (!TRAIL_ID_REGEX.test(input.trailId)) {
       return { ok: false, message: 'ID jalur gunung tidak valid.' };
@@ -351,7 +408,11 @@ export async function updateMountainGuideAction(
     if (updateError || !data) {
       return {
         ok: false,
-        message: `Gagal menyimpan info gunung: ${updateError?.message ?? 'Data tidak ditemukan.'}`,
+        message: safeActionError(
+          'updateMountainGuide',
+          updateError,
+          'Gagal menyimpan info gunung atau data tidak ditemukan.'
+        ),
       };
     }
 
@@ -398,7 +459,11 @@ export async function updateMountainGuideAction(
   } catch (error) {
     return {
       ok: false,
-      message: error instanceof Error ? error.message : 'Gagal memperbarui info gunung.',
+      message: safeActionError(
+        'updateMountainGuide',
+        error,
+        'Gagal memperbarui info gunung.'
+      ),
     };
   }
 }

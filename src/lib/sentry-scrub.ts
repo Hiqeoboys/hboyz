@@ -34,6 +34,16 @@ const SENSITIVE_EXACT_KEYS = new Set([
   'text_message',
   'content',
   'emergency_message',
+  'email',
+  'phone',
+  'phone_e164',
+  'lat',
+  'lon',
+  'lng',
+  'latitude',
+  'longitude',
+  'birth_date',
+  'student_id_number',
 ]);
 
 const SENSITIVE_FRAGMENTS = [
@@ -61,13 +71,22 @@ const SENSITIVE_FRAGMENTS = [
   'message_body',
   'text_message',
   'emergency_message',
+  'email',
+  'phone_e164',
+  'birth_date',
+  'student_id',
 ];
 
 const BEARER_REGEX = /Bearer\s+[A-Za-z0-9\-._~+/]+=*/gi;
 const JWT_REGEX = /eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]+/g;
 const SUPABASE_KEY_REGEX = /\b(?:sb_secret|sbp)_[A-Za-z0-9_-]+/g;
+const DISCORD_WEBHOOK_REGEX = /https:\/\/(?:canary\.|ptb\.)?discord(?:app)?\.com\/api\/webhooks\/[0-9]+\/[A-Za-z0-9_-]+/gi;
+const TELEGRAM_BOT_REGEX = /\bbot\d{6,}:[A-Za-z0-9_-]{20,}/g;
+const OAUTH_CODE_REGEX = /([?&]code=)[^&\s#]+/gi;
+const EMAIL_REGEX = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
+const E164_PHONE_REGEX = /\+[1-9][0-9]{7,14}\b/g;
 const KV_SECRET_REGEX =
-  /(password|passwd|pwd|secret|fcm_?token|access_?token|refresh_?token|id_?token|api_?key|authorization|token)(\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s,&;']+)/gi;
+  /(password|passwd|pwd|secret|fcm_?token|access_?token|refresh_?token|id_?token|api_?key|authorization|token|code)(\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s,&;']+)/gi;
 
 function isSensitiveKey(rawKey: string): boolean {
   const normalized = rawKey.trim().toLowerCase().replace(/-/g, '_');
@@ -88,6 +107,11 @@ export function scrubText(input: string): string {
     .replace(BEARER_REGEX, `Bearer ${REDACTED}`)
     .replace(JWT_REGEX, '[REDACTED_JWT]')
     .replace(SUPABASE_KEY_REGEX, '[REDACTED_SECRET]')
+    .replace(DISCORD_WEBHOOK_REGEX, '[REDACTED_WEBHOOK]')
+    .replace(TELEGRAM_BOT_REGEX, '[REDACTED_BOT_TOKEN]')
+    .replace(OAUTH_CODE_REGEX, `$1${REDACTED}`)
+    .replace(EMAIL_REGEX, '[REDACTED_EMAIL]')
+    .replace(E164_PHONE_REGEX, '[REDACTED_PHONE]')
     .replace(KV_SECRET_REGEX, `$1$2${REDACTED}`);
 }
 
@@ -117,10 +141,29 @@ function scrubStringMap(input: Record<string, string>): Record<string, string> {
   return out;
 }
 
+function scrubQueryString(query: string): string {
+  if (!query) return query;
+  const prefixed = query.startsWith('?') ? query : `?${query}`;
+  const scrubbed = scrubText(prefixed);
+  return query.startsWith('?') ? scrubbed : scrubbed.slice(1);
+}
+
 function scrubUrl(url: string): string {
   const idx = url.indexOf('?');
   if (idx < 0) return scrubText(url);
-  return `${url.slice(0, idx)}?${scrubText(url.slice(idx + 1))}`;
+  return `${scrubText(url.slice(0, idx))}?${scrubQueryString(url.slice(idx + 1))}`;
+}
+
+export function scrubSentryTransaction<T extends {
+  user?: ErrorEvent['user'];
+  request?: ErrorEvent['request'];
+  tags?: ErrorEvent['tags'];
+  extra?: ErrorEvent['extra'];
+  contexts?: ErrorEvent['contexts'];
+  breadcrumbs?: ErrorEvent['breadcrumbs'];
+}>(event: T): T {
+  scrubSentryEvent(event as unknown as ErrorEvent);
+  return event;
 }
 
 export function scrubSentryEvent(event: ErrorEvent, _hint?: EventHint): ErrorEvent {
@@ -143,7 +186,7 @@ export function scrubSentryEvent(event: ErrorEvent, _hint?: EventHint): ErrorEve
       url: event.request.url ? scrubUrl(event.request.url) : undefined,
       query_string:
         typeof event.request.query_string === 'string'
-          ? scrubText(event.request.query_string)
+          ? scrubQueryString(event.request.query_string)
           : event.request.query_string,
       cookies: undefined,
       headers: event.request.headers ? scrubStringMap(event.request.headers) : undefined,

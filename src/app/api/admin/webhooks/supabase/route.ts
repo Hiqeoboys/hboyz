@@ -4,12 +4,39 @@ import { sendAdminAlertWebhook } from '@/lib/admin-webhook';
 
 export const runtime = 'nodejs';
 
-function verifyWebhookSecret(provided: string | null, expected: string): boolean {
-  if (!provided || !expected) return false;
-  const a = Buffer.from(provided, 'utf8');
-  const b = Buffer.from(expected, 'utf8');
-  if (a.length !== b.length) return false;
-  return crypto.timingSafeEqual(a, b);
+const MAX_HMAC_DRIFT_MS = 5 * 60 * 1000;
+
+function timingSafeHashEqual(provided: string, expected: string): boolean {
+  const hashA = crypto.createHash('sha256').update(provided, 'utf8').digest();
+  const hashB = crypto.createHash('sha256').update(expected, 'utf8').digest();
+  return crypto.timingSafeEqual(hashA, hashB);
+}
+
+function verifyWebhookAuth(
+  request: Request,
+  rawBody: string,
+  expectedSecret: string
+): boolean {
+  if (!expectedSecret) return false;
+
+  const tsHeader = request.headers.get('x-hiqeo-webhook-timestamp')?.trim();
+  const sigHeader = request.headers.get('x-hiqeo-webhook-signature')?.trim();
+  if (tsHeader && sigHeader) {
+    const tsMs = Number(tsHeader) * 1000;
+    if (!Number.isFinite(tsMs) || Math.abs(Date.now() - tsMs) > MAX_HMAC_DRIFT_MS) {
+      return false;
+    }
+    const expectedHmac = crypto
+      .createHmac('sha256', expectedSecret)
+      .update(`${tsHeader}.${rawBody}`, 'utf8')
+      .digest('hex');
+    const cleanSig = sigHeader.replace(/^sha256=/i, '').toLowerCase();
+    return timingSafeHashEqual(cleanSig, expectedHmac);
+  }
+
+  const providedSecret = request.headers.get('x-hiqeo-webhook-secret')?.trim();
+  if (!providedSecret) return false;
+  return timingSafeHashEqual(providedSecret, expectedSecret);
 }
 
 interface SupabaseWebhookBody {
@@ -20,21 +47,15 @@ interface SupabaseWebhookBody {
 
 export async function POST(request: Request) {
   const expectedSecret = process.env.ADMIN_WEBHOOK_SECRET?.trim() ?? '';
-  if (!expectedSecret) {
-    return NextResponse.json(
-      { error: 'ADMIN_WEBHOOK_SECRET belum dikonfigurasi.' },
-      { status: 503 }
-    );
-  }
+  const rawBody = await request.text();
 
-  const providedSecret = request.headers.get('x-hiqeo-webhook-secret');
-  if (!verifyWebhookSecret(providedSecret, expectedSecret)) {
+  if (!verifyWebhookAuth(request, rawBody, expectedSecret)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
   let body: SupabaseWebhookBody;
   try {
-    body = (await request.json()) as SupabaseWebhookBody;
+    body = JSON.parse(rawBody) as SupabaseWebhookBody;
   } catch {
     return NextResponse.json({ error: 'Invalid JSON payload' }, { status: 400 });
   }

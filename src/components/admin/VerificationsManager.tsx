@@ -68,6 +68,10 @@ export function VerificationsManager({
     [rows, selectedId]
   );
 
+  const isSelectedDocumentPurged = Boolean(
+    selected && (!selected.document_path || selected.document_path === '__purged__')
+  );
+
   function closeDrawer() {
     setSelectedId(null);
     if (hasMutationsRef.current) {
@@ -105,6 +109,13 @@ export function VerificationsManager({
       setRejectionReason(target.rejection_reason ?? '');
       setAdminNotes(target.admin_notes ?? '');
       setFeedback(null);
+      if (!target.document_path || target.document_path === '__purged__') {
+        setSignedUrl(null);
+        setDocError(null);
+        setImgFailed(false);
+        setDocLoading(false);
+        return;
+      }
     }
     void fetchSignedDocument(selectedId);
     // Only fetch signed document & reset draft when switching the opened verification ID.
@@ -152,6 +163,8 @@ export function VerificationsManager({
       });
       setFeedback({ ok: res.ok, text: res.message });
       if (res.ok) {
+        setSignedUrl(null);
+        setDocError(null);
         setRows((prev) =>
           prev.map((row) =>
             row.id === targetId
@@ -162,6 +175,7 @@ export function VerificationsManager({
                   admin_notes: trimmedNotes,
                   reviewed_at: res.reviewedAt ?? new Date().toISOString(),
                   reviewed_by: res.reviewedBy ?? row.reviewed_by,
+                  document_path: res.documentPurged ? '__purged__' : row.document_path,
                 }
               : row
           )
@@ -353,19 +367,28 @@ export function VerificationsManager({
                 <span className="text-xs font-mono uppercase tracking-[0.1em] text-slateMuted">
                   Pratinjau Dokumen (Signed URL 5 Menit)
                 </span>
-                <button
-                  type="button"
-                  onClick={() => void fetchSignedDocument(selected.id)}
-                  disabled={docLoading}
-                  className="min-h-[44px] px-3.5 rounded-lg border border-white/15 text-xs font-semibold text-slateMuted hover:text-frost inline-flex items-center gap-1.5 disabled:opacity-50"
-                >
-                  <RefreshCw className={cn('w-3.5 h-3.5', docLoading && 'animate-spin')} aria-hidden="true" />
-                  <span>Segarkan</span>
-                </button>
+                {!isSelectedDocumentPurged && (
+                  <button
+                    type="button"
+                    onClick={() => void fetchSignedDocument(selected.id)}
+                    disabled={docLoading}
+                    className="min-h-[44px] px-3.5 rounded-lg border border-white/15 text-xs font-semibold text-slateMuted hover:text-frost inline-flex items-center gap-1.5 disabled:opacity-50"
+                  >
+                    <RefreshCw className={cn('w-3.5 h-3.5', docLoading && 'animate-spin')} aria-hidden="true" />
+                    <span>Segarkan</span>
+                  </button>
+                )}
               </div>
 
               <div className="rounded-xl bg-obsidian border border-white/10 min-h-[220px] flex items-center justify-center p-3 overflow-hidden">
-                {docLoading ? (
+                {isSelectedDocumentPurged ? (
+                  <div className="text-center space-y-2 px-4">
+                    <CheckCircle2 className="w-7 h-7 text-emeraldCheck mx-auto" aria-hidden="true" />
+                    <p className="text-xs font-medium text-frost">
+                      Dokumen dihapus otomatis demi privasi setelah verifikasi.
+                    </p>
+                  </div>
+                ) : docLoading ? (
                   <div className="flex items-center gap-2 text-xs text-slateMuted">
                     <Loader2 className="w-4 h-4 animate-spin text-alpineTeal" aria-hidden="true" />
                     <span>Membuat tautan terotentikasi...</span>

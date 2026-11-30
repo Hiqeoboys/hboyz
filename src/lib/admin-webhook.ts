@@ -44,7 +44,13 @@ export async function sendAdminAlertWebhook(
 
   let body: Record<string, unknown>;
 
-  if (host.includes('discord.com') || host.includes('discordapp.com')) {
+  const isDiscordHost =
+    host === 'discord.com' ||
+    host === 'discordapp.com' ||
+    host.endsWith('.discord.com') ||
+    host.endsWith('.discordapp.com');
+
+  if (isDiscordHost) {
     const color =
       payload.severity === 'critical'
         ? 0xf87171
@@ -54,21 +60,22 @@ export async function sendAdminAlertWebhook(
 
     body = {
       username: 'Hiqeo Ops Monitor',
+      allowed_mentions: { parse: [] },
       embeds: [
         {
-          title: payload.title.slice(0, 240),
-          description: payload.summary.slice(0, 1500),
+          title: escapeDiscordMarkdown(payload.title).slice(0, 240),
+          description: escapeDiscordMarkdown(payload.summary).slice(0, 1500),
           color,
           fields: normalizedFields.slice(0, 10).map((f) => ({
-            name: f.name,
-            value: f.value.slice(0, 500),
+            name: escapeDiscordMarkdown(f.name).slice(0, 100),
+            value: escapeDiscordMarkdown(f.value).slice(0, 500),
             inline: true,
           })),
           timestamp,
         },
       ],
     };
-  } else if (host.includes('api.telegram.org')) {
+  } else if (host === 'api.telegram.org') {
     const chatId =
       process.env.ADMIN_ALERT_TELEGRAM_CHAT_ID?.trim() ||
       parsedUrl.searchParams.get('chat_id') ||
@@ -134,4 +141,8 @@ function escapeHtml(text: string): string {
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
+}
+
+function escapeDiscordMarkdown(text: string): string {
+  return text.replace(/([\\`*_{}[\]()~>|@#])/g, '\\$1');
 }

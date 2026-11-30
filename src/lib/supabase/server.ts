@@ -30,9 +30,14 @@ export async function createSupabaseServerClient(): Promise<SupabaseClient | nul
         return cookieStore.getAll();
       },
       setAll(cookiesToSet: { name: string; value: string; options: CookieOptions }[]) {
+        const isProd = process.env.NODE_ENV === 'production';
         try {
           cookiesToSet.forEach(({ name, value, options }) => {
-            cookieStore.set(name, value, options);
+            cookieStore.set(name, value, {
+              ...options,
+              secure: isProd ? true : options.secure,
+              sameSite: options.sameSite ?? 'lax',
+            });
           });
         } catch {
           // Server component read-only cookie store context

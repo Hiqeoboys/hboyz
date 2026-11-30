@@ -49,7 +49,7 @@ export interface StudentVerificationRow {
   institution_name: string;
   student_id_number: string | null;
   document_bucket: string;
-  document_path: string;
+  document_path: string | null;
   status: VerificationStatus;
   rejection_reason: string | null;
   admin_notes: string | null;

@@ -4,6 +4,13 @@ import { isSupabaseConfigured } from '@/lib/supabase/client';
 import { AdminLoginForm } from '@/components/admin/AdminLoginForm';
 import { AdminAccessDenied } from '@/components/admin/AdminAccessDenied';
 
+const LOGIN_ERROR_MESSAGES: Record<string, string> = {
+  auth_failed: 'Autentikasi OAuth gagal. Silakan coba masuk lagi.',
+  session_expired: 'Sesi admin telah berakhir. Silakan masuk kembali.',
+  unauthorized: 'Sesi tidak valid. Masuk menggunakan akun operasional resmi.',
+  forbidden: 'Akun Anda tidak memiliki izin akses panel operasional.',
+};
+
 export default async function AdminLoginPage({
   searchParams,
 }: {
@@ -20,10 +27,13 @@ export default async function AdminLoginPage({
     return <AdminAccessDenied userEmail={auth.userEmail} role={auth.role} />;
   }
 
+  const rawCode = typeof params.error === 'string' ? params.error.trim().toLowerCase() : '';
+  const initialError = LOGIN_ERROR_MESSAGES[rawCode] ?? null;
+
   return (
     <AdminLoginForm
       supabaseReady={isSupabaseConfigured()}
-      initialError={params.error ?? null}
+      initialError={initialError}
     />
   );
 }

@@ -2,13 +2,15 @@ import { NextResponse } from 'next/server';
 import { AdminAuthError, requireAdminUser } from '@/lib/admin/auth';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const SAFE_OBJECT_PATH_REGEX = /^[0-9a-f-]{36}\/[a-zA-Z0-9._-]+$/i;
+const STUDENT_VERIFICATIONS_BUCKET = 'student-verifications';
 
 export async function GET(
   _request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
   try {
-    const { supabase } = await requireAdminUser();
+    const { supabase } = await requireAdminUser(['admin']);
     const { id } = await context.params;
 
     if (!UUID_REGEX.test(id)) {
@@ -17,7 +19,7 @@ export async function GET(
 
     const { data: row, error: fetchError } = await supabase
       .from('student_verifications')
-      .select('id, document_bucket, document_path')
+      .select('id, user_id, document_bucket, document_path')
       .eq('id', id)
       .maybeSingle();
 
@@ -29,21 +31,31 @@ export async function GET(
     }
 
     const rawPath = String(row.document_path ?? '').trim();
-    if (!rawPath) {
+    if (!rawPath || rawPath === '__purged__') {
       return NextResponse.json(
-        { error: 'Dokumen belum terlampir.' },
+        {
+          error: 'Dokumen telah dihapus otomatis demi privasi setelah verifikasi.',
+          purged: true,
+        },
         { status: 404 }
       );
     }
 
-    if (rawPath.startsWith('https://')) {
-      return NextResponse.json({ signedUrl: rawPath, expiresIn: 300 });
+    const cleanPath = rawPath.replace(/^\/+/, '');
+    const ownerPrefix = `${String(row.user_id ?? '').trim().toLowerCase()}/`;
+    if (
+      cleanPath.includes('..') ||
+      !SAFE_OBJECT_PATH_REGEX.test(cleanPath) ||
+      !cleanPath.toLowerCase().startsWith(ownerPrefix)
+    ) {
+      return NextResponse.json(
+        { error: 'Lokasi dokumen verifikasi tidak valid.' },
+        { status: 400 }
+      );
     }
 
-    const bucket = String(row.document_bucket ?? 'student-verifications').trim();
-    const cleanPath = rawPath.replace(/^\/+/, '');
     const { data: signed, error: signError } = await supabase.storage
-      .from(bucket)
+      .from(STUDENT_VERIFICATIONS_BUCKET)
       .createSignedUrl(cleanPath, 300);
 
     if (signError || !signed?.signedUrl) {
