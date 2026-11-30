@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { updateMountainGuideAction } from '@/app/admin/(dashboard)/actions';
 import { GuideCompletionBadge, TrailStatusBadge } from '@/components/admin/AdminBadges';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import {
   formatAdminTimestamp,
   formatDurationMinutes,
@@ -94,17 +95,39 @@ function isValidOptionalHttpsUrl(raw: string): boolean {
   }
 }
 
+export interface MountainCountsSummary {
+  total: number;
+  verified: number;
+  needsCompletion: number;
+  closed: number;
+}
+
+function computeCountsFromGuides(list: MountainTrailGuideRow[]): MountainCountsSummary {
+  return {
+    total: list.length,
+    verified: list.filter((g) => g.verified_at !== null).length,
+    needsCompletion: list.filter((g) => isGuideNeedsCompletion(g)).length,
+    closed: list.filter((g) => g.trail_status === 'closed').length,
+  };
+}
+
 export function MountainsManager({
   initialGuides,
+  initialCounts,
   loadError,
 }: {
   initialGuides: MountainTrailGuideRow[];
+  initialCounts?: MountainCountsSummary;
   loadError: string | null;
 }) {
   const router = useRouter();
   const [guides, setGuides] = useState<MountainTrailGuideRow[]>(initialGuides);
+  const [counts, setCounts] = useState<MountainCountsSummary>(
+    () => initialCounts ?? computeCountsFromGuides(initialGuides)
+  );
   const [filter, setFilter] = useState<GuideFilter>('all');
   const [query, setQuery] = useState('');
+  const debouncedQuery = useDebouncedValue(query, 150);
   const [selectedTrailId, setSelectedTrailId] = useState<string | null>(null);
   const [form, setForm] = useState<GuideFormState | null>(null);
   const [customReq, setCustomReq] = useState('');
@@ -112,15 +135,25 @@ export function MountainsManager({
   const [isPending, startTransition] = useTransition();
 
   const drawerScrollRef = useRef<HTMLDivElement | null>(null);
+  const hasMutationsRef = useRef(false);
 
   useEffect(() => {
     setGuides(initialGuides);
-  }, [initialGuides]);
+    setCounts(initialCounts ?? computeCountsFromGuides(initialGuides));
+  }, [initialGuides, initialCounts]);
 
   const selected = useMemo(
     () => guides.find((g) => g.trail_id === selectedTrailId) ?? null,
     [guides, selectedTrailId]
   );
+
+  function closeDrawer() {
+    setSelectedTrailId(null);
+    if (hasMutationsRef.current) {
+      hasMutationsRef.current = false;
+      router.refresh();
+    }
+  }
 
   useEffect(() => {
     if (!selectedTrailId) {
@@ -143,24 +176,21 @@ export function MountainsManager({
   useEffect(() => {
     if (!selectedTrailId) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setSelectedTrailId(null);
+      if (e.key === 'Escape') closeDrawer();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedTrailId]);
 
   const stats = useMemo(() => {
-    const total = guides.length;
-    const verified = guides.filter((g) => g.verified_at !== null).length;
-    const needsCompletion = guides.filter((g) => isGuideNeedsCompletion(g)).length;
-    const closed = guides.filter((g) => g.trail_status === 'closed').length;
-    const completeStrict = total - needsCompletion;
-    const verifiedPct = total > 0 ? Math.round((verified / total) * 100) : 0;
-    return { total, verified, needsCompletion, closed, completeStrict, verifiedPct };
-  }, [guides]);
+    const completeStrict = Math.max(0, counts.total - counts.needsCompletion);
+    const verifiedPct = counts.total > 0 ? Math.round((counts.verified / counts.total) * 100) : 0;
+    return { ...counts, completeStrict, verifiedPct };
+  }, [counts]);
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = debouncedQuery.trim().toLowerCase();
     return guides.filter((row) => {
       if (filter === 'needs_completion' && !isGuideNeedsCompletion(row)) return false;
       if (filter === 'verified' && isGuideNeedsCompletion(row)) return false;
@@ -172,7 +202,7 @@ export function MountainsManager({
         row.trail_id.toLowerCase().includes(q)
       );
     });
-  }, [guides, filter, query]);
+  }, [guides, filter, debouncedQuery]);
 
   const currentFilteredIndex = useMemo(() => {
     if (!selectedTrailId) return -1;
@@ -226,7 +256,8 @@ export function MountainsManager({
       return;
     }
 
-    // Resolve next trail BEFORE optimistic update/refresh so active filters never skip items.
+    // Resolve next trail BEFORE optimistic update so active filters never skip items.
+    const previousGuide = selected;
     const targetNextTrailId = mode === 'save_and_next' ? nextTrailIdInFiltered : null;
     const verifyAction: 'draft' | 'verify' | 'unverify' =
       mode === 'verify'
@@ -240,7 +271,7 @@ export function MountainsManager({
     setFeedback(null);
     startTransition(async () => {
       const res = await updateMountainGuideAction({
-        trailId: selected.trail_id,
+        trailId: previousGuide.trail_id,
         trailStatus: form.trailStatus,
         trailStatusNote: form.trailStatusNote,
         difficultyLevel: form.difficultyLevel,
@@ -265,17 +296,34 @@ export function MountainsManager({
 
       if (res.guide) {
         const updatedGuide = res.guide;
+        const wasVerified = previousGuide.verified_at !== null;
+        const nowVerified = updatedGuide.verified_at !== null;
+        const wasNeedsCompletion = isGuideNeedsCompletion(previousGuide);
+        const nowNeedsCompletion = isGuideNeedsCompletion(updatedGuide);
+        const wasClosed = previousGuide.trail_status === 'closed';
+        const nowClosed = updatedGuide.trail_status === 'closed';
+
         setGuides((prev) =>
           prev.map((row) => (row.trail_id === updatedGuide.trail_id ? updatedGuide : row))
         );
+        setCounts((prev) => ({
+          ...prev,
+          verified: Math.max(0, prev.verified + (nowVerified ? 1 : 0) - (wasVerified ? 1 : 0)),
+          needsCompletion: Math.max(
+            0,
+            prev.needsCompletion +
+              (nowNeedsCompletion ? 1 : 0) -
+              (wasNeedsCompletion ? 1 : 0)
+          ),
+          closed: Math.max(0, prev.closed + (nowClosed ? 1 : 0) - (wasClosed ? 1 : 0)),
+        }));
+        hasMutationsRef.current = true;
         if (verifyAction === 'verify') {
           setForm((prev) => (prev ? { ...prev, markVerified: true } : prev));
         } else if (verifyAction === 'unverify') {
           setForm((prev) => (prev ? { ...prev, markVerified: false } : prev));
         }
       }
-
-      router.refresh();
 
       if (targetNextTrailId) {
         setSelectedTrailId(targetNextTrailId);
@@ -287,20 +335,6 @@ export function MountainsManager({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-        <div>
-          <p className="text-xs font-mono uppercase tracking-[0.16em] text-alpineTeal">
-            Kurasi Jalur Pendakian
-          </p>
-          <h1 className="mt-1 text-2xl sm:text-3xl font-extrabold tracking-tight text-frost">
-            Info Gunung &amp; Perizinan
-          </h1>
-        </div>
-        <div className="text-xs font-mono text-slateMuted">
-          {filtered.length} / {guides.length} jalur ditampilkan
-        </div>
-      </div>
-
       {loadError && (
         <div
           role="alert"
@@ -381,19 +415,25 @@ export function MountainsManager({
           ))}
         </div>
 
-        <div className="relative w-full lg:w-80">
-          <Search
-            className="w-4 h-4 text-slateMuted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-            aria-hidden="true"
-          />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Cari gunung, jalur, atau trail_id..."
-            aria-label="Cari info gunung"
-            className="w-full min-h-[44px] pl-9 pr-3 rounded-xl bg-obsidian border border-white/15 text-sm text-frost placeholder:text-slateMuted/60 focus:border-alpineTeal"
-          />
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3 w-full lg:w-auto">
+          <div className="text-xs font-mono text-slateMuted whitespace-nowrap">
+            {filtered.length} / {stats.total} jalur
+            {stats.total > guides.length ? ` (memuat ${guides.length})` : ''}
+          </div>
+          <div className="relative w-full sm:w-72">
+            <Search
+              className="w-4 h-4 text-slateMuted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Cari gunung, jalur, atau trail_id..."
+              aria-label="Cari info gunung"
+              className="w-full min-h-[44px] pl-9 pr-3 rounded-xl bg-obsidian border border-white/15 text-sm text-frost placeholder:text-slateMuted/60 focus:border-alpineTeal"
+            />
+          </div>
         </div>
       </div>
 
@@ -498,7 +538,7 @@ export function MountainsManager({
         >
           <div
             className="fixed inset-0 bg-black/75"
-            onClick={() => setSelectedTrailId(null)}
+            onClick={() => closeDrawer()}
           />
 
           <div className="relative z-10 w-full max-w-2xl bg-surface border-l border-white/10 h-full flex flex-col">
@@ -530,7 +570,7 @@ export function MountainsManager({
 
               <button
                 type="button"
-                onClick={() => setSelectedTrailId(null)}
+                onClick={() => closeDrawer()}
                 aria-label="Tutup editor info gunung"
                 className="min-w-[44px] min-h-[44px] -mr-2 rounded-xl flex items-center justify-center text-slateMuted hover:text-frost hover:bg-white/5 shrink-0"
               >

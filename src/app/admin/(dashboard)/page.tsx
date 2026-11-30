@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import Link from 'next/link';
 import {
   Activity,
@@ -17,6 +18,10 @@ import {
   formatProfileLabel,
 } from '@/lib/admin/types';
 import { ReportCategoryBadge, ReportStatusBadge, SosStatusBadge } from '@/components/admin/AdminBadges';
+import {
+  AdminKpiGridSkeleton,
+  AdminRecentEventsSkeleton,
+} from '@/components/admin/AdminSkeletons';
 
 type RecentEvent =
   | {
@@ -38,7 +43,7 @@ type RecentEvent =
     status: string;
   };
 
-export default async function AdminOverviewPage() {
+async function OverviewKpiSection() {
   const session = await requireAdminPageSession();
   if (!session) return null;
   const { supabase } = session;
@@ -52,8 +57,6 @@ export default async function AdminOverviewPage() {
     activeSosRes,
     totalUsersRes,
     activePlusRes,
-    recentReportsRes,
-    recentSosRes,
   ] = await Promise.all([
     supabase
       .from('user_reports')
@@ -77,6 +80,110 @@ export default async function AdminOverviewPage() {
       .select('id', { count: 'exact', head: true })
       .eq('is_plus', true)
       .or(`plus_expires_at.is.null,plus_expires_at.gt.${nowIso}`),
+  ]);
+
+  const queryErrors = [
+    openReportsRes.error?.message,
+    pendingVerifsRes.error?.message,
+    sos24hRes.error?.message,
+  ].filter(Boolean);
+
+  return (
+    <div className="space-y-4">
+      {queryErrors.length > 0 && (
+        <div
+          role="alert"
+          className="rounded-xl bg-amber-400/10 border border-amber-400/35 p-4 flex items-start gap-3 text-sm text-frost"
+        >
+          <AlertCircle className="w-5 h-5 text-amber-300 shrink-0 mt-0.5" aria-hidden="true" />
+          <div>
+            <div className="font-bold">Sebagian kueri admin gagal dimuat</div>
+            <p className="text-xs text-slateMuted mt-1 leading-relaxed">
+              Pastikan migrasi <code className="font-mono text-frost">20261129210000_admin_monitoring_panel.sql</code> sudah dijalankan.
+              Detail: <span className="font-mono">{queryErrors[0]}</span>
+            </p>
+          </div>
+        </div>
+      )}
+
+      <section aria-label="Ringkasan Metrik Operasional" className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <Link
+          href="/admin/reports"
+          prefetch={true}
+          className="group rounded-2xl bg-surface border border-white/10 hover:border-alpineTeal/40 p-5 transition-colors"
+        >
+          <div className="flex items-center justify-between text-slateMuted">
+            <span className="text-xs font-mono uppercase tracking-[0.1em]">Open Reports</span>
+            <Flag className="w-4 h-4 text-amber-300" strokeWidth={1.75} aria-hidden="true" />
+          </div>
+          <div className="mt-3 text-3xl font-mono font-bold text-frost">
+            {openReportsRes.count ?? 0}
+          </div>
+          <div className="mt-2 flex items-center justify-between text-xs text-slateMuted">
+            <span>Status open &amp; in review</span>
+            <ArrowUpRight className="w-3.5 h-3.5 group-hover:text-alpineTeal transition-colors" aria-hidden="true" />
+          </div>
+        </Link>
+
+        <Link
+          href="/admin/verifications"
+          prefetch={true}
+          className="group rounded-2xl bg-surface border border-white/10 hover:border-alpineTeal/40 p-5 transition-colors"
+        >
+          <div className="flex items-center justify-between text-slateMuted">
+            <span className="text-xs font-mono uppercase tracking-[0.1em]">Pending Verifications</span>
+            <GraduationCap className="w-4 h-4 text-alpineTeal" strokeWidth={1.75} aria-hidden="true" />
+          </div>
+          <div className="mt-3 text-3xl font-mono font-bold text-frost">
+            {pendingVerifsRes.count ?? 0}
+          </div>
+          <div className="mt-2 flex items-center justify-between text-xs text-slateMuted">
+            <span>Antrean KTM Hiqeo Plus</span>
+            <ArrowUpRight className="w-3.5 h-3.5 group-hover:text-alpineTeal transition-colors" aria-hidden="true" />
+          </div>
+        </Link>
+
+        <Link
+          href="/admin/sos"
+          prefetch={true}
+          className="group rounded-2xl bg-surface border border-white/10 hover:border-alpineTeal/40 p-5 transition-colors"
+        >
+          <div className="flex items-center justify-between text-slateMuted">
+            <span className="text-xs font-mono uppercase tracking-[0.1em]">24h SOS Activations</span>
+            <Siren className="w-4 h-4 text-sosCrimson" strokeWidth={1.75} aria-hidden="true" />
+          </div>
+          <div className="mt-3 text-3xl font-mono font-bold text-frost">
+            {sos24hRes.count ?? 0}
+          </div>
+          <div className="mt-2 flex items-center justify-between text-xs text-slateMuted">
+            <span>{activeSosRes.count ?? 0} sinyal sedang aktif</span>
+            <ArrowUpRight className="w-3.5 h-3.5 group-hover:text-alpineTeal transition-colors" aria-hidden="true" />
+          </div>
+        </Link>
+
+        <div className="rounded-2xl bg-surface border border-white/10 p-5">
+          <div className="flex items-center justify-between text-slateMuted">
+            <span className="text-xs font-mono uppercase tracking-[0.1em]">Users &amp; Plus</span>
+            <Users className="w-4 h-4 text-emeraldCheck" strokeWidth={1.75} aria-hidden="true" />
+          </div>
+          <div className="mt-3 text-3xl font-mono font-bold text-frost">
+            {totalUsersRes.count ?? 0}
+          </div>
+          <div className="mt-2 text-xs text-alpineTeal font-mono">
+            {activePlusRes.count ?? 0} Active Hiqeo Plus
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+async function OverviewRecentEventsSection() {
+  const session = await requireAdminPageSession();
+  if (!session) return null;
+  const { supabase } = session;
+
+  const [recentReportsRes, recentSosRes] = await Promise.all([
     supabase
       .from('user_reports')
       .select('id, reporter_id, reason, category, status, created_at')
@@ -89,13 +196,7 @@ export default async function AdminOverviewPage() {
       .limit(5),
   ]);
 
-  const queryErrors = [
-    openReportsRes.error?.message,
-    pendingVerifsRes.error?.message,
-    sos24hRes.error?.message,
-    recentReportsRes.error?.message,
-    recentSosRes.error?.message,
-  ].filter(Boolean);
+  const queryError = recentReportsRes.error?.message ?? recentSosRes.error?.message ?? null;
 
   const reportRows = (recentReportsRes.data ?? []) as Array<{
     id: string;
@@ -145,6 +246,101 @@ export default async function AdminOverviewPage() {
     .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
     .slice(0, 5);
 
+  return (
+    <section aria-label="5 Kejadian Operasional Terbaru" className="rounded-2xl bg-surface border border-white/10 overflow-hidden">
+      <div className="px-5 py-4 border-b border-white/10 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-base font-bold text-frost">5 Kejadian Terbaru (Reports &amp; SOS)</h2>
+          <p className="text-xs text-slateMuted mt-0.5">
+            Gabungan kronologis laporan pengguna dan aktivasi darurat terbaru.
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Link
+            href="/admin/reports"
+            prefetch={true}
+            className="min-h-[44px] px-3.5 rounded-lg border border-white/10 text-xs font-semibold text-slateMuted hover:text-frost hover:bg-white/5 inline-flex items-center"
+          >
+            Semua Reports
+          </Link>
+          <Link
+            href="/admin/sos"
+            prefetch={true}
+            className="min-h-[44px] px-3.5 rounded-lg border border-white/10 text-xs font-semibold text-slateMuted hover:text-frost hover:bg-white/5 inline-flex items-center"
+          >
+            Log SOS
+          </Link>
+        </div>
+      </div>
+
+      {queryError && (
+        <div
+          role="alert"
+          className="px-5 py-3 bg-amber-400/10 border-b border-amber-400/25 flex items-center gap-2 text-xs text-frost"
+        >
+          <AlertCircle className="w-4 h-4 text-amber-300 shrink-0" aria-hidden="true" />
+          <span className="font-mono">{queryError}</span>
+        </div>
+      )}
+
+      {mergedEvents.length === 0 ? (
+        <div className="p-10 text-center text-sm text-slateMuted">
+          Belum ada laporan atau aktivasi SOS yang tercatat.
+        </div>
+      ) : (
+        <div className="divide-y divide-white/10">
+          {mergedEvents.map((event) => {
+            const actor = profilesMap[event.actorId];
+            return (
+              <Link
+                key={`${event.kind}-${event.id}`}
+                href={event.kind === 'report' ? '/admin/reports' : '/admin/sos'}
+                prefetch={true}
+                className="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-white/[0.03] transition-colors"
+              >
+                <div className="min-w-0 space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {event.kind === 'report' ? (
+                      <>
+                        <ReportCategoryBadge category={event.category} />
+                        <ReportStatusBadge status={event.status} />
+                      </>
+                    ) : (
+                      <>
+                        <span className="inline-flex items-center px-2 py-0.5 rounded border border-sosCrimson/35 bg-sosCrimson/15 text-[11px] font-mono uppercase text-sosCrimson">
+                          SOS
+                        </span>
+                        <SosStatusBadge status={event.status} />
+                      </>
+                    )}
+                    <span className="text-xs font-mono text-slateMuted">
+                      {formatAdminTimestamp(event.createdAt)}
+                    </span>
+                  </div>
+                  <div className="text-sm font-semibold text-frost truncate">
+                    {event.title}
+                  </div>
+                  <div className="text-xs text-slateMuted">
+                    {formatProfileLabel(actor, event.actorId)}
+                    {event.kind === 'sos' ? (
+                      <span className="font-mono text-alpineTeal ml-2">{event.coords}</span>
+                    ) : null}
+                  </div>
+                </div>
+
+                <span className="text-xs font-mono text-slateMuted shrink-0">
+                  {event.id.slice(0, 8)}
+                </span>
+              </Link>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}
+
+export default function AdminOverviewPage() {
   const sentryDsnConfigured = Boolean(process.env.NEXT_PUBLIC_SENTRY_DSN?.trim());
   const sentryDashboardUrl = process.env.NEXT_PUBLIC_SENTRY_DASHBOARD_URL?.trim() || null;
   const supabaseLogsUrl = deriveSupabaseLogsUrl();
@@ -166,88 +362,9 @@ export default async function AdminOverviewPage() {
         </div>
       </div>
 
-      {queryErrors.length > 0 && (
-        <div
-          role="alert"
-          className="rounded-xl bg-amber-400/10 border border-amber-400/35 p-4 flex items-start gap-3 text-sm text-frost"
-        >
-          <AlertCircle className="w-5 h-5 text-amber-300 shrink-0 mt-0.5" aria-hidden="true" />
-          <div>
-            <div className="font-bold">Sebagian kueri admin gagal dimuat</div>
-            <p className="text-xs text-slateMuted mt-1 leading-relaxed">
-              Pastikan migrasi <code className="font-mono text-frost">20261129210000_admin_monitoring_panel.sql</code> sudah dijalankan.
-              Detail: <span className="font-mono">{queryErrors[0]}</span>
-            </p>
-          </div>
-        </div>
-      )}
-
-      {/* 4 Telemetry KPI Cards */}
-      <section aria-label="Ringkasan Metrik Operasional" className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <Link
-          href="/admin/reports"
-          className="group rounded-2xl bg-surface border border-white/10 hover:border-alpineTeal/40 p-5 transition-colors"
-        >
-          <div className="flex items-center justify-between text-slateMuted">
-            <span className="text-xs font-mono uppercase tracking-[0.1em]">Open Reports</span>
-            <Flag className="w-4 h-4 text-amber-300" strokeWidth={1.75} aria-hidden="true" />
-          </div>
-          <div className="mt-3 text-3xl font-mono font-bold text-frost">
-            {openReportsRes.count ?? 0}
-          </div>
-          <div className="mt-2 flex items-center justify-between text-xs text-slateMuted">
-            <span>Status open &amp; in review</span>
-            <ArrowUpRight className="w-3.5 h-3.5 group-hover:text-alpineTeal transition-colors" aria-hidden="true" />
-          </div>
-        </Link>
-
-        <Link
-          href="/admin/verifications"
-          className="group rounded-2xl bg-surface border border-white/10 hover:border-alpineTeal/40 p-5 transition-colors"
-        >
-          <div className="flex items-center justify-between text-slateMuted">
-            <span className="text-xs font-mono uppercase tracking-[0.1em]">Pending Verifications</span>
-            <GraduationCap className="w-4 h-4 text-alpineTeal" strokeWidth={1.75} aria-hidden="true" />
-          </div>
-          <div className="mt-3 text-3xl font-mono font-bold text-frost">
-            {pendingVerifsRes.count ?? 0}
-          </div>
-          <div className="mt-2 flex items-center justify-between text-xs text-slateMuted">
-            <span>Antrean KTM Hiqeo Plus</span>
-            <ArrowUpRight className="w-3.5 h-3.5 group-hover:text-alpineTeal transition-colors" aria-hidden="true" />
-          </div>
-        </Link>
-
-        <Link
-          href="/admin/sos"
-          className="group rounded-2xl bg-surface border border-white/10 hover:border-alpineTeal/40 p-5 transition-colors"
-        >
-          <div className="flex items-center justify-between text-slateMuted">
-            <span className="text-xs font-mono uppercase tracking-[0.1em]">24h SOS Activations</span>
-            <Siren className="w-4 h-4 text-sosCrimson" strokeWidth={1.75} aria-hidden="true" />
-          </div>
-          <div className="mt-3 text-3xl font-mono font-bold text-frost">
-            {sos24hRes.count ?? 0}
-          </div>
-          <div className="mt-2 flex items-center justify-between text-xs text-slateMuted">
-            <span>{activeSosRes.count ?? 0} sinyal sedang aktif</span>
-            <ArrowUpRight className="w-3.5 h-3.5 group-hover:text-alpineTeal transition-colors" aria-hidden="true" />
-          </div>
-        </Link>
-
-        <div className="rounded-2xl bg-surface border border-white/10 p-5">
-          <div className="flex items-center justify-between text-slateMuted">
-            <span className="text-xs font-mono uppercase tracking-[0.1em]">Users &amp; Plus</span>
-            <Users className="w-4 h-4 text-emeraldCheck" strokeWidth={1.75} aria-hidden="true" />
-          </div>
-          <div className="mt-3 text-3xl font-mono font-bold text-frost">
-            {totalUsersRes.count ?? 0}
-          </div>
-          <div className="mt-2 text-xs text-alpineTeal font-mono">
-            {activePlusRes.count ?? 0} Active Hiqeo Plus
-          </div>
-        </div>
-      </section>
+      <Suspense fallback={<AdminKpiGridSkeleton />}>
+        <OverviewKpiSection />
+      </Suspense>
 
       {/* Sentry & Supabase Logs Integration Panel */}
       <section aria-label="Integrasi Sentry dan Log Supabase" className="grid grid-cols-1 lg:grid-cols-3 gap-4">
@@ -353,84 +470,9 @@ export default async function AdminOverviewPage() {
         </div>
       </section>
 
-      {/* Recent 5 Events */}
-      <section aria-label="5 Kejadian Operasional Terbaru" className="rounded-2xl bg-surface border border-white/10 overflow-hidden">
-        <div className="px-5 py-4 border-b border-white/10 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-base font-bold text-frost">5 Kejadian Terbaru (Reports &amp; SOS)</h2>
-            <p className="text-xs text-slateMuted mt-0.5">
-              Gabungan kronologis laporan pengguna dan aktivasi darurat terbaru.
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <Link
-              href="/admin/reports"
-              className="min-h-[44px] px-3.5 rounded-lg border border-white/10 text-xs font-semibold text-slateMuted hover:text-frost hover:bg-white/5 inline-flex items-center"
-            >
-              Semua Reports
-            </Link>
-            <Link
-              href="/admin/sos"
-              className="min-h-[44px] px-3.5 rounded-lg border border-white/10 text-xs font-semibold text-slateMuted hover:text-frost hover:bg-white/5 inline-flex items-center"
-            >
-              Log SOS
-            </Link>
-          </div>
-        </div>
-
-        {mergedEvents.length === 0 ? (
-          <div className="p-10 text-center text-sm text-slateMuted">
-            Belum ada laporan atau aktivasi SOS yang tercatat.
-          </div>
-        ) : (
-          <div className="divide-y divide-white/10">
-            {mergedEvents.map((event) => {
-              const actor = profilesMap[event.actorId];
-              return (
-                <Link
-                  key={`${event.kind}-${event.id}`}
-                  href={event.kind === 'report' ? '/admin/reports' : '/admin/sos'}
-                  className="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-white/[0.03] transition-colors"
-                >
-                  <div className="min-w-0 space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      {event.kind === 'report' ? (
-                        <>
-                          <ReportCategoryBadge category={event.category} />
-                          <ReportStatusBadge status={event.status} />
-                        </>
-                      ) : (
-                        <>
-                          <span className="inline-flex items-center px-2 py-0.5 rounded border border-sosCrimson/35 bg-sosCrimson/15 text-[11px] font-mono uppercase text-sosCrimson">
-                            SOS
-                          </span>
-                          <SosStatusBadge status={event.status} />
-                        </>
-                      )}
-                      <span className="text-xs font-mono text-slateMuted">
-                        {formatAdminTimestamp(event.createdAt)}
-                      </span>
-                    </div>
-                    <div className="text-sm font-semibold text-frost truncate">
-                      {event.title}
-                    </div>
-                    <div className="text-xs text-slateMuted">
-                      {formatProfileLabel(actor, event.actorId)}
-                      {event.kind === 'sos' ? (
-                        <span className="font-mono text-alpineTeal ml-2">{event.coords}</span>
-                      ) : null}
-                    </div>
-                  </div>
-
-                  <span className="text-xs font-mono text-slateMuted shrink-0">
-                    {event.id.slice(0, 8)}
-                  </span>
-                </Link>
-              );
-            })}
-          </div>
-        )}
-      </section>
+      <Suspense fallback={<AdminRecentEventsSkeleton />}>
+        <OverviewRecentEventsSection />
+      </Suspense>
     </div>
   );
 }

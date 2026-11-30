@@ -1,10 +1,11 @@
 'use client';
 
-import React, { useEffect, useMemo, useState, useTransition } from 'react';
+import React, { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { AlertCircle, CheckCircle2, Loader2, Search, X } from 'lucide-react';
 import { updateReportStatusAction } from '@/app/admin/(dashboard)/actions';
 import { ReportCategoryBadge, ReportStatusBadge } from '@/components/admin/AdminBadges';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import {
   formatAdminTimestamp,
   formatProfileLabel,
@@ -33,45 +34,67 @@ const CATEGORY_FILTERS: Array<{ value: 'all' | ReportCategory; label: string }> 
 export function ReportsManager({
   reports,
   profilesMap,
+  totalCount,
   loadError,
 }: {
   reports: UserReportRow[];
   profilesMap: Record<string, ProfileLite>;
+  totalCount?: number;
   loadError: string | null;
 }) {
   const router = useRouter();
+  const [rows, setRows] = useState<UserReportRow[]>(reports);
   const [statusFilter, setStatusFilter] = useState<'all' | ReportStatus>('all');
   const [categoryFilter, setCategoryFilter] = useState<'all' | ReportCategory>('all');
   const [query, setQuery] = useState('');
+  const debouncedQuery = useDebouncedValue(query, 150);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [adminNotes, setAdminNotes] = useState('');
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
   const [isPending, startTransition] = useTransition();
+  const hasMutationsRef = useRef(false);
+
+  useEffect(() => {
+    setRows(reports);
+  }, [reports]);
 
   const selected = useMemo(
-    () => reports.find((r) => r.id === selectedId) ?? null,
-    [reports, selectedId]
+    () => rows.find((r) => r.id === selectedId) ?? null,
+    [rows, selectedId]
   );
 
-  useEffect(() => {
-    if (selected) {
-      setAdminNotes(selected.admin_notes ?? '');
-      setFeedback(null);
+  function closeDrawer() {
+    setSelectedId(null);
+    if (hasMutationsRef.current) {
+      hasMutationsRef.current = false;
+      router.refresh();
     }
-  }, [selected]);
+  }
 
   useEffect(() => {
-    if (!selected) return;
+    if (!selectedId) return;
+    const target = rows.find((r) => r.id === selectedId);
+    if (target) {
+      setAdminNotes(target.admin_notes ?? '');
+      setFeedback(null);
+    }
+    // Only reset drawer draft notes when switching the selected report ID.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedId]);
+
+  useEffect(() => {
+    if (!selectedId) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setSelectedId(null);
+      if (e.key === 'Escape') closeDrawer();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [selected]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedId]);
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return reports.filter((row) => {
+    const q = debouncedQuery.trim().toLowerCase();
+    return rows.filter((row) => {
       if (statusFilter !== 'all' && row.status !== statusFilter) return false;
       if (categoryFilter !== 'all' && row.category !== categoryFilter) return false;
       if (!q) return true;
@@ -87,40 +110,44 @@ export function ReportsManager({
         row.id.toLowerCase().includes(q)
       );
     });
-  }, [reports, profilesMap, statusFilter, categoryFilter, query]);
+  }, [rows, profilesMap, statusFilter, categoryFilter, debouncedQuery]);
 
   function handleStatusChange(nextStatus: ReportStatus) {
     if (!selected) return;
+    const targetId = selected.id;
+    const trimmedNotes = adminNotes.trim().slice(0, 2000) || null;
     setFeedback(null);
     startTransition(async () => {
       const res = await updateReportStatusAction({
-        reportId: selected.id,
+        reportId: targetId,
         status: nextStatus,
         adminNotes,
       });
       setFeedback({ ok: res.ok, text: res.message });
       if (res.ok) {
-        router.refresh();
+        setRows((prev) =>
+          prev.map((row) =>
+            row.id === targetId
+              ? {
+                  ...row,
+                  status: nextStatus,
+                  admin_notes: trimmedNotes,
+                  resolved_by:
+                    res.resolvedBy !== undefined ? res.resolvedBy : row.resolved_by,
+                  updated_at: res.updatedAt ?? new Date().toISOString(),
+                }
+              : row
+          )
+        );
+        hasMutationsRef.current = true;
       }
     });
   }
 
+  const resolvedTotal = totalCount ?? rows.length;
+
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-        <div>
-          <p className="text-xs font-mono uppercase tracking-[0.16em] text-alpineTeal">
-            Moderation Queue
-          </p>
-          <h1 className="mt-1 text-2xl sm:text-3xl font-extrabold tracking-tight text-frost">
-            Account, Chat &amp; Bug Reports
-          </h1>
-        </div>
-        <div className="text-xs font-mono text-slateMuted">
-          {filtered.length} / {reports.length} laporan
-        </div>
-      </div>
-
       {loadError && (
         <div
           role="alert"
@@ -133,22 +160,29 @@ export function ReportsManager({
 
       {/* Filter Bar */}
       <div className="rounded-2xl bg-surface border border-white/10 p-4 space-y-3">
-        <div className="flex flex-wrap items-center gap-2">
-          {STATUS_FILTERS.map((f) => (
-            <button
-              key={f.value}
-              type="button"
-              onClick={() => setStatusFilter(f.value)}
-              className={cn(
-                'min-h-[44px] px-3.5 rounded-xl text-xs font-semibold border transition-colors',
-                statusFilter === f.value
-                  ? 'bg-alpineTeal/15 text-alpineTeal border-alpineTeal/35'
-                  : 'bg-obsidian/60 text-slateMuted border-white/10 hover:text-frost'
-              )}
-            >
-              {f.label}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {STATUS_FILTERS.map((f) => (
+              <button
+                key={f.value}
+                type="button"
+                onClick={() => setStatusFilter(f.value)}
+                className={cn(
+                  'min-h-[44px] px-3.5 rounded-xl text-xs font-semibold border transition-colors',
+                  statusFilter === f.value
+                    ? 'bg-alpineTeal/15 text-alpineTeal border-alpineTeal/35'
+                    : 'bg-obsidian/60 text-slateMuted border-white/10 hover:text-frost'
+                )}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="text-xs font-mono text-slateMuted whitespace-nowrap">
+            {filtered.length} / {resolvedTotal} laporan
+            {resolvedTotal > rows.length ? ` (memuat ${rows.length} terbaru)` : ''}
+          </div>
         </div>
 
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pt-1">
@@ -268,7 +302,7 @@ export function ReportsManager({
         >
           <div
             className="fixed inset-0 bg-black/70"
-            onClick={() => setSelectedId(null)}
+            onClick={() => closeDrawer()}
           />
           <div className="relative z-10 w-full max-w-lg bg-surface border-l border-white/10 h-full overflow-y-auto p-6 space-y-6">
             <div className="flex items-start justify-between gap-4">
@@ -284,7 +318,7 @@ export function ReportsManager({
               </div>
               <button
                 type="button"
-                onClick={() => setSelectedId(null)}
+                onClick={() => closeDrawer()}
                 aria-label="Tutup detail laporan"
                 className="min-w-[44px] min-h-[44px] -mr-2 rounded-xl flex items-center justify-center text-slateMuted hover:text-frost hover:bg-white/5"
               >

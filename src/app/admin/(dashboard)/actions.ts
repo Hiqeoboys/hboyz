@@ -57,11 +57,21 @@ export interface ActionResult {
   message: string;
 }
 
+export interface ReportActionResult extends ActionResult {
+  updatedAt?: string;
+  resolvedBy?: string | null;
+}
+
+export interface VerificationActionResult extends ActionResult {
+  reviewedAt?: string;
+  reviewedBy?: string;
+}
+
 export async function updateReportStatusAction(input: {
   reportId: string;
   status: ReportStatus;
   adminNotes: string;
-}): Promise<ActionResult> {
+}): Promise<ReportActionResult> {
   try {
     const { supabase, profile } = await requireAdminUser();
     if (!UUID_REGEX.test(input.reportId)) {
@@ -88,40 +98,47 @@ export async function updateReportStatusAction(input: {
       return { ok: false, message: `Gagal memperbarui laporan: ${updateError.message}` };
     }
 
+    const nowIso = new Date().toISOString();
     const legacyStatus = input.status === 'in_review' ? 'reviewing' : input.status;
-    await supabase
-      .from('moderation_reports')
-      .update({ status: legacyStatus })
-      .eq('id', input.reportId);
 
-    await logAdminAudit(supabase, {
-      adminId: profile.id,
-      action: 'report.status_updated',
-      targetType: 'user_report',
-      targetId: input.reportId,
-      metadata: {
-        status: input.status,
-        has_notes: cleanNotes.length > 0,
-      },
-    });
-
-    await sendAdminAlertWebhook({
-      event: 'admin.report.updated',
-      severity: input.status === 'resolved' ? 'info' : 'warning',
-      title: `Laporan Diperbarui: ${input.status.toUpperCase()}`,
-      summary: cleanNotes || 'Status laporan moderasi diperbarui oleh tim operasional.',
-      fields: {
-        report_id: input.reportId,
-        status: input.status,
-        actor: profile.username ? `@${profile.username}` : profile.id,
-      },
-    });
+    await Promise.allSettled([
+      supabase
+        .from('moderation_reports')
+        .update({ status: legacyStatus })
+        .eq('id', input.reportId),
+      logAdminAudit(supabase, {
+        adminId: profile.id,
+        action: 'report.status_updated',
+        targetType: 'user_report',
+        targetId: input.reportId,
+        metadata: {
+          status: input.status,
+          has_notes: cleanNotes.length > 0,
+        },
+      }),
+      sendAdminAlertWebhook({
+        event: 'admin.report.updated',
+        severity: input.status === 'resolved' ? 'info' : 'warning',
+        title: `Laporan Diperbarui: ${input.status.toUpperCase()}`,
+        summary: cleanNotes || 'Status laporan moderasi diperbarui oleh tim operasional.',
+        fields: {
+          report_id: input.reportId,
+          status: input.status,
+          actor: profile.username ? `@${profile.username}` : profile.id,
+        },
+      }),
+    ]);
 
     revalidatePath('/admin');
     revalidatePath('/admin/reports');
     revalidatePath('/admin/audit');
 
-    return { ok: true, message: 'Status laporan dan log audit tersimpan.' };
+    return {
+      ok: true,
+      message: 'Status laporan dan log audit tersimpan.',
+      updatedAt: nowIso,
+      resolvedBy,
+    };
   } catch (error) {
     return {
       ok: false,
@@ -135,7 +152,7 @@ export async function reviewStudentVerificationAction(input: {
   decision: 'approved' | 'rejected';
   rejectionReason: string;
   adminNotes: string;
-}): Promise<ActionResult> {
+}): Promise<VerificationActionResult> {
   try {
     const { supabase, profile } = await requireAdminUser();
     if (!UUID_REGEX.test(input.verificationId)) {
@@ -179,31 +196,32 @@ export async function reviewStudentVerificationAction(input: {
         ? 'student_verification.approved'
         : 'student_verification.rejected';
 
-    await logAdminAudit(supabase, {
-      adminId: profile.id,
-      action: auditAction,
-      targetType: 'student_verification',
-      targetId: input.verificationId,
-      metadata: {
-        decision: input.decision,
-        rejection_reason: input.decision === 'rejected' ? cleanReason : null,
-      },
-    });
-
-    await sendAdminAlertWebhook({
-      event: `admin.${auditAction}`,
-      severity: 'info',
-      title: `Verifikasi Mahasiswa ${input.decision === 'approved' ? 'Disetujui' : 'Ditolak'}`,
-      summary:
-        input.decision === 'rejected'
-          ? `Alasan: ${cleanReason}`
-          : 'Pengajuan status mahasiswa diverifikasi.',
-      fields: {
-        verification_id: input.verificationId,
-        decision: input.decision,
-        actor: profile.username ? `@${profile.username}` : profile.id,
-      },
-    });
+    await Promise.allSettled([
+      logAdminAudit(supabase, {
+        adminId: profile.id,
+        action: auditAction,
+        targetType: 'student_verification',
+        targetId: input.verificationId,
+        metadata: {
+          decision: input.decision,
+          rejection_reason: input.decision === 'rejected' ? cleanReason : null,
+        },
+      }),
+      sendAdminAlertWebhook({
+        event: `admin.${auditAction}`,
+        severity: 'info',
+        title: `Verifikasi Mahasiswa ${input.decision === 'approved' ? 'Disetujui' : 'Ditolak'}`,
+        summary:
+          input.decision === 'rejected'
+            ? `Alasan: ${cleanReason}`
+            : 'Pengajuan status mahasiswa diverifikasi.',
+        fields: {
+          verification_id: input.verificationId,
+          decision: input.decision,
+          actor: profile.username ? `@${profile.username}` : profile.id,
+        },
+      }),
+    ]);
 
     revalidatePath('/admin');
     revalidatePath('/admin/verifications');
@@ -215,6 +233,8 @@ export async function reviewStudentVerificationAction(input: {
         input.decision === 'approved'
           ? 'Verifikasi mahasiswa disetujui.'
           : 'Verifikasi mahasiswa ditolak dan dicatat ke log audit.',
+      reviewedAt: nowIso,
+      reviewedBy: profile.id,
     };
   } catch (error) {
     return {

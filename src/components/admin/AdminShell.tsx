@@ -39,10 +39,20 @@ export function AdminShell({
 }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [pendingHref, setPendingHref] = useState<string | null>(null);
 
   useEffect(() => {
+    setPendingHref(null);
     setMobileOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    if (pendingHref === null) return;
+    const timer = window.setTimeout(() => setPendingHref(null), 8000);
+    return () => window.clearTimeout(timer);
+  }, [pendingHref]);
+
+  const activePath = pendingHref ?? pathname;
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -77,13 +87,23 @@ export function AdminShell({
       <nav aria-label="Navigasi Panel Admin" className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
         {NAV_ITEMS.map((item) => {
           const isActive = item.exact
-            ? pathname === item.href
-            : pathname === item.href || pathname.startsWith(`${item.href}/`);
+            ? activePath === item.href
+            : activePath === item.href || activePath.startsWith(`${item.href}/`);
           const Icon = item.icon;
           return (
             <Link
               key={item.href}
               href={item.href}
+              prefetch={true}
+              onClick={(e) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+                  return;
+                }
+                setMobileOpen(false);
+                if (pathname !== item.href) {
+                  setPendingHref(item.href);
+                }
+              }}
               className={cn(
                 'min-h-[44px] px-3.5 rounded-xl flex items-center gap-3 text-sm font-semibold transition-colors',
                 isActive
@@ -137,6 +157,14 @@ export function AdminShell({
 
   return (
     <div className="min-h-screen bg-obsidian text-frost flex">
+      {pendingHref !== null && (
+        <div
+          aria-hidden="true"
+          className="fixed top-0 left-0 right-0 z-50 h-[2px] bg-alpineTeal/20 pointer-events-none overflow-hidden"
+        >
+          <div className="h-full w-2/3 bg-alpineTeal animate-pulse" />
+        </div>
+      )}
       <aside className="hidden lg:block w-64 shrink-0 bg-surface border-r border-white/10 sticky top-0 h-screen">
         {sidebarContent}
       </aside>

@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import { AlertCircle, Battery, MapPin, Search } from 'lucide-react';
 import { DeliveryStatusBadge, SosStatusBadge } from '@/components/admin/AdminBadges';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import {
   formatAdminTimestamp,
   formatCoordinates,
@@ -23,17 +24,20 @@ const STATUS_FILTERS: Array<{ value: 'all' | SosStatus; label: string }> = [
 export function SosAuditTable({
   alerts,
   profilesMap,
+  totalCount,
   loadError,
 }: {
   alerts: SosAlertRow[];
   profilesMap: Record<string, ProfileLite>;
+  totalCount?: number;
   loadError: string | null;
 }) {
   const [statusFilter, setStatusFilter] = useState<'all' | SosStatus>('all');
   const [query, setQuery] = useState('');
+  const debouncedQuery = useDebouncedValue(query, 150);
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = debouncedQuery.trim().toLowerCase();
     return alerts.filter((row) => {
       if (statusFilter !== 'all' && row.status !== statusFilter) return false;
       if (!q) return true;
@@ -45,24 +49,12 @@ export function SosAuditTable({
         row.id.toLowerCase().includes(q)
       );
     });
-  }, [alerts, profilesMap, statusFilter, query]);
+  }, [alerts, profilesMap, statusFilter, debouncedQuery]);
+
+  const resolvedTotal = totalCount ?? alerts.length;
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-        <div>
-          <p className="text-xs font-mono uppercase tracking-[0.16em] text-sosCrimson">
-            Emergency Audit Trail
-          </p>
-          <h1 className="mt-1 text-2xl sm:text-3xl font-extrabold tracking-tight text-frost">
-            Hybrid SOS Audit Log
-          </h1>
-        </div>
-        <div className="text-xs font-mono text-slateMuted">
-          {filtered.length} / {alerts.length} aktivasi
-        </div>
-      </div>
-
       {loadError && (
         <div
           role="alert"
@@ -73,7 +65,7 @@ export function SosAuditTable({
         </div>
       )}
 
-      <div className="rounded-2xl bg-surface border border-white/10 p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div className="rounded-2xl bg-surface border border-white/10 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           {STATUS_FILTERS.map((f) => (
             <button
@@ -92,16 +84,22 @@ export function SosAuditTable({
           ))}
         </div>
 
-        <div className="relative w-full md:w-72">
-          <Search className="w-4 h-4 text-slateMuted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Cari gunung, pendaki, ID SOS..."
-            aria-label="Cari log SOS"
-            className="w-full min-h-[44px] pl-9 pr-3 rounded-xl bg-obsidian border border-white/15 text-sm text-frost placeholder:text-slateMuted/60 focus:border-alpineTeal"
-          />
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3 w-full lg:w-auto">
+          <div className="text-xs font-mono text-slateMuted whitespace-nowrap">
+            {filtered.length} / {resolvedTotal} aktivasi
+            {resolvedTotal > alerts.length ? ` (memuat ${alerts.length} terbaru)` : ''}
+          </div>
+          <div className="relative w-full sm:w-72">
+            <Search className="w-4 h-4 text-slateMuted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Cari gunung, pendaki, ID SOS..."
+              aria-label="Cari log SOS"
+              className="w-full min-h-[44px] pl-9 pr-3 rounded-xl bg-obsidian border border-white/15 text-sm text-frost placeholder:text-slateMuted/60 focus:border-alpineTeal"
+            />
+          </div>
         </div>
       </div>
 

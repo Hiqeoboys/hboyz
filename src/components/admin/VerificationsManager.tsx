@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState, useTransition } from 'react';
+import React, { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   AlertCircle,
@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { reviewStudentVerificationAction } from '@/app/admin/(dashboard)/actions';
 import { VerificationStatusBadge } from '@/components/admin/AdminBadges';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import {
   formatAdminTimestamp,
   formatProfileLabel,
@@ -34,15 +35,19 @@ const STATUS_FILTERS: Array<{ value: 'all' | VerificationStatus; label: string }
 export function VerificationsManager({
   verifications,
   profilesMap,
+  totalCount,
   loadError,
 }: {
   verifications: StudentVerificationRow[];
   profilesMap: Record<string, ProfileLite>;
+  totalCount?: number;
   loadError: string | null;
 }) {
   const router = useRouter();
+  const [rows, setRows] = useState<StudentVerificationRow[]>(verifications);
   const [statusFilter, setStatusFilter] = useState<'all' | VerificationStatus>('all');
   const [query, setQuery] = useState('');
+  const debouncedQuery = useDebouncedValue(query, 150);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [rejectionReason, setRejectionReason] = useState('');
   const [adminNotes, setAdminNotes] = useState('');
@@ -52,11 +57,24 @@ export function VerificationsManager({
   const [imgFailed, setImgFailed] = useState(false);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
   const [isPending, startTransition] = useTransition();
+  const hasMutationsRef = useRef(false);
+
+  useEffect(() => {
+    setRows(verifications);
+  }, [verifications]);
 
   const selected = useMemo(
-    () => verifications.find((v) => v.id === selectedId) ?? null,
-    [verifications, selectedId]
+    () => rows.find((v) => v.id === selectedId) ?? null,
+    [rows, selectedId]
   );
+
+  function closeDrawer() {
+    setSelectedId(null);
+    if (hasMutationsRef.current) {
+      hasMutationsRef.current = false;
+      router.refresh();
+    }
+  }
 
   async function fetchSignedDocument(id: string) {
     setDocLoading(true);
@@ -81,25 +99,31 @@ export function VerificationsManager({
   }
 
   useEffect(() => {
-    if (!selected) return;
-    setRejectionReason(selected.rejection_reason ?? '');
-    setAdminNotes(selected.admin_notes ?? '');
-    setFeedback(null);
-    void fetchSignedDocument(selected.id);
-  }, [selected]);
+    if (!selectedId) return;
+    const target = rows.find((v) => v.id === selectedId);
+    if (target) {
+      setRejectionReason(target.rejection_reason ?? '');
+      setAdminNotes(target.admin_notes ?? '');
+      setFeedback(null);
+    }
+    void fetchSignedDocument(selectedId);
+    // Only fetch signed document & reset draft when switching the opened verification ID.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedId]);
 
   useEffect(() => {
-    if (!selected) return;
+    if (!selectedId) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setSelectedId(null);
+      if (e.key === 'Escape') closeDrawer();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [selected]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedId]);
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return verifications.filter((row) => {
+    const q = debouncedQuery.trim().toLowerCase();
+    return rows.filter((row) => {
       if (statusFilter !== 'all' && row.status !== statusFilter) return false;
       if (!q) return true;
       const applicant = formatProfileLabel(profilesMap[row.user_id], row.user_id).toLowerCase();
@@ -111,41 +135,46 @@ export function VerificationsManager({
         row.id.toLowerCase().includes(q)
       );
     });
-  }, [verifications, profilesMap, statusFilter, query]);
+  }, [rows, profilesMap, statusFilter, debouncedQuery]);
 
   function submitDecision(decision: 'approved' | 'rejected') {
     if (!selected) return;
+    const targetId = selected.id;
+    const trimmedReason = decision === 'rejected' ? rejectionReason.trim().slice(0, 500) : null;
+    const trimmedNotes = adminNotes.trim().slice(0, 2000) || null;
     setFeedback(null);
     startTransition(async () => {
       const res = await reviewStudentVerificationAction({
-        verificationId: selected.id,
+        verificationId: targetId,
         decision,
         rejectionReason,
         adminNotes,
       });
       setFeedback({ ok: res.ok, text: res.message });
       if (res.ok) {
-        router.refresh();
+        setRows((prev) =>
+          prev.map((row) =>
+            row.id === targetId
+              ? {
+                  ...row,
+                  status: decision,
+                  rejection_reason: trimmedReason,
+                  admin_notes: trimmedNotes,
+                  reviewed_at: res.reviewedAt ?? new Date().toISOString(),
+                  reviewed_by: res.reviewedBy ?? row.reviewed_by,
+                }
+              : row
+          )
+        );
+        hasMutationsRef.current = true;
       }
     });
   }
 
+  const resolvedTotal = totalCount ?? rows.length;
+
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-        <div>
-          <p className="text-xs font-mono uppercase tracking-[0.16em] text-alpineTeal">
-            Hiqeo Plus Student
-          </p>
-          <h1 className="mt-1 text-2xl sm:text-3xl font-extrabold tracking-tight text-frost">
-            Verifikasi Pelajar &amp; Mahasiswa
-          </h1>
-        </div>
-        <div className="text-xs font-mono text-slateMuted">
-          {filtered.length} / {verifications.length} pengajuan
-        </div>
-      </div>
-
       {loadError && (
         <div
           role="alert"
@@ -157,7 +186,7 @@ export function VerificationsManager({
       )}
 
       {/* Filter & Search */}
-      <div className="rounded-2xl bg-surface border border-white/10 p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div className="rounded-2xl bg-surface border border-white/10 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           {STATUS_FILTERS.map((f) => (
             <button
@@ -176,16 +205,22 @@ export function VerificationsManager({
           ))}
         </div>
 
-        <div className="relative w-full md:w-72">
-          <Search className="w-4 h-4 text-slateMuted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Cari kampus, NIM, username..."
-            aria-label="Cari pengajuan verifikasi"
-            className="w-full min-h-[44px] pl-9 pr-3 rounded-xl bg-obsidian border border-white/15 text-sm text-frost placeholder:text-slateMuted/60 focus:border-alpineTeal"
-          />
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3 w-full lg:w-auto">
+          <div className="text-xs font-mono text-slateMuted whitespace-nowrap">
+            {filtered.length} / {resolvedTotal} pengajuan
+            {resolvedTotal > rows.length ? ` (memuat ${rows.length} terbaru)` : ''}
+          </div>
+          <div className="relative w-full sm:w-72">
+            <Search className="w-4 h-4 text-slateMuted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Cari kampus, NIM, username..."
+              aria-label="Cari pengajuan verifikasi"
+              className="w-full min-h-[44px] pl-9 pr-3 rounded-xl bg-obsidian border border-white/15 text-sm text-frost placeholder:text-slateMuted/60 focus:border-alpineTeal"
+            />
+          </div>
         </div>
       </div>
 
@@ -266,7 +301,7 @@ export function VerificationsManager({
         >
           <div
             className="fixed inset-0 bg-black/70"
-            onClick={() => setSelectedId(null)}
+            onClick={() => closeDrawer()}
           />
           <div className="relative z-10 w-full max-w-xl bg-surface border-l border-white/10 h-full overflow-y-auto p-6 space-y-6">
             <div className="flex items-start justify-between gap-4">
@@ -279,7 +314,7 @@ export function VerificationsManager({
               </div>
               <button
                 type="button"
-                onClick={() => setSelectedId(null)}
+                onClick={() => closeDrawer()}
                 aria-label="Tutup panel tinjauan verifikasi"
                 className="min-w-[44px] min-h-[44px] -mr-2 rounded-xl flex items-center justify-center text-slateMuted hover:text-frost hover:bg-white/5"
               >
