@@ -7,7 +7,7 @@ if (dsn) {
   Sentry.init({
     dsn,
     environment: process.env.NODE_ENV ?? 'development',
-    tracesSampleRate: 0.2,
+    tracesSampleRate: 0.05,
     beforeSend: (event, hint) => scrubSentryEvent(event, hint),
     beforeSendTransaction: (event) => scrubSentryTransaction(event),
   });

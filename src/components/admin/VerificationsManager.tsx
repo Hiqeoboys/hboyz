@@ -14,13 +14,18 @@ import {
   X,
 } from 'lucide-react';
 import { reviewStudentVerificationAction } from '@/app/admin/(dashboard)/actions';
-import { VerificationStatusBadge } from '@/components/admin/AdminBadges';
+import {
+  VerificationMethodBadge,
+  VerificationStatusBadge,
+} from '@/components/admin/AdminBadges';
+import { AdminCursorPager } from '@/components/admin/AdminCursorPager';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import {
   formatAdminTimestamp,
   formatProfileLabel,
   type ProfileLite,
   type StudentVerificationRow,
+  type VerificationMethod,
   type VerificationStatus,
 } from '@/lib/admin/types';
 import { cn } from '@/lib/utils';
@@ -32,20 +37,35 @@ const STATUS_FILTERS: Array<{ value: 'all' | VerificationStatus; label: string }
   { value: 'rejected', label: 'Rejected' },
 ];
 
+const METHOD_FILTERS: Array<{ value: 'all' | VerificationMethod; label: string }> = [
+  { value: 'all', label: 'Semua Metode' },
+  { value: 'manual_ktm', label: 'Upload KTM' },
+  { value: 'academic_email', label: 'Email Akademik' },
+];
+
 export function VerificationsManager({
   verifications,
   profilesMap,
   totalCount,
   loadError,
+  initialStatus = 'all',
+  initialMethod = 'all',
+  hasCursor = false,
+  nextCursor = null,
 }: {
   verifications: StudentVerificationRow[];
   profilesMap: Record<string, ProfileLite>;
   totalCount?: number;
   loadError: string | null;
+  initialStatus?: 'all' | VerificationStatus;
+  initialMethod?: 'all' | VerificationMethod;
+  hasCursor?: boolean;
+  nextCursor?: string | null;
 }) {
   const router = useRouter();
   const [rows, setRows] = useState<StudentVerificationRow[]>(verifications);
-  const [statusFilter, setStatusFilter] = useState<'all' | VerificationStatus>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | VerificationStatus>(initialStatus);
+  const [methodFilter, setMethodFilter] = useState<'all' | VerificationMethod>(initialMethod);
   const [query, setQuery] = useState('');
   const debouncedQuery = useDebouncedValue(query, 150);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -63,13 +83,37 @@ export function VerificationsManager({
     setRows(verifications);
   }, [verifications]);
 
+  useEffect(() => {
+    setStatusFilter(initialStatus);
+  }, [initialStatus]);
+
+  useEffect(() => {
+    setMethodFilter(initialMethod);
+  }, [initialMethod]);
+
+  function navigateFilters(
+    nextStatus: 'all' | VerificationStatus,
+    nextMethod: 'all' | VerificationMethod
+  ) {
+    setStatusFilter(nextStatus);
+    setMethodFilter(nextMethod);
+    const sp = new URLSearchParams();
+    if (nextStatus !== 'all') sp.set('status', nextStatus);
+    if (nextMethod !== 'all') sp.set('method', nextMethod);
+    const qs = sp.toString();
+    router.push(qs ? `/admin/verifications?${qs}` : '/admin/verifications');
+  }
+
   const selected = useMemo(
     () => rows.find((v) => v.id === selectedId) ?? null,
     [rows, selectedId]
   );
 
+  const isSelectedAcademicEmail = selected?.verification_method === 'academic_email';
   const isSelectedDocumentPurged = Boolean(
-    selected && (!selected.document_path || selected.document_path === '__purged__')
+    selected &&
+      !isSelectedAcademicEmail &&
+      (!selected.document_path || selected.document_path === '__purged__')
   );
 
   function closeDrawer() {
@@ -109,7 +153,11 @@ export function VerificationsManager({
       setRejectionReason(target.rejection_reason ?? '');
       setAdminNotes(target.admin_notes ?? '');
       setFeedback(null);
-      if (!target.document_path || target.document_path === '__purged__') {
+      if (
+        target.verification_method === 'academic_email' ||
+        !target.document_path ||
+        target.document_path === '__purged__'
+      ) {
         setSignedUrl(null);
         setDocError(null);
         setImgFailed(false);
@@ -136,17 +184,21 @@ export function VerificationsManager({
     const q = debouncedQuery.trim().toLowerCase();
     return rows.filter((row) => {
       if (statusFilter !== 'all' && row.status !== statusFilter) return false;
+      const rowMethod: VerificationMethod =
+        row.verification_method === 'academic_email' ? 'academic_email' : 'manual_ktm';
+      if (methodFilter !== 'all' && rowMethod !== methodFilter) return false;
       if (!q) return true;
       const applicant = formatProfileLabel(profilesMap[row.user_id], row.user_id).toLowerCase();
       return (
         row.institution_name.toLowerCase().includes(q) ||
+        (row.academic_email_domain ?? '').toLowerCase().includes(q) ||
         (row.full_name ?? '').toLowerCase().includes(q) ||
         (row.student_id_number ?? '').toLowerCase().includes(q) ||
         applicant.includes(q) ||
         row.id.toLowerCase().includes(q)
       );
     });
-  }, [rows, profilesMap, statusFilter, debouncedQuery]);
+  }, [rows, profilesMap, statusFilter, methodFilter, debouncedQuery]);
 
   function submitDecision(decision: 'approved' | 'rejected') {
     if (!selected) return;
@@ -200,41 +252,64 @@ export function VerificationsManager({
       )}
 
       {/* Filter & Search */}
-      <div className="rounded-2xl bg-surface border border-white/10 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          {STATUS_FILTERS.map((f) => (
+      <div className="rounded-2xl bg-surface border border-white/10 p-4 flex flex-col gap-3">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            {STATUS_FILTERS.map((f) => (
+              <button
+                key={f.value}
+                type="button"
+                onClick={() => navigateFilters(f.value, methodFilter)}
+                className={cn(
+                  'min-h-[44px] px-3.5 rounded-xl text-xs font-semibold border transition-colors',
+                  statusFilter === f.value
+                    ? 'bg-alpineTeal/15 text-alpineTeal border-alpineTeal/35'
+                    : 'bg-obsidian/60 text-slateMuted border-white/10 hover:text-frost'
+                )}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3 w-full lg:w-auto">
+            <div className="text-xs font-mono text-slateMuted whitespace-nowrap">
+              {filtered.length} / {resolvedTotal} pengajuan
+              {resolvedTotal > rows.length ? ` (halaman maks. 50)` : ''}
+            </div>
+            <div className="relative w-full sm:w-72">
+              <Search className="w-4 h-4 text-slateMuted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Cari kampus, domain, NIM, username..."
+                aria-label="Cari pengajuan verifikasi"
+                className="w-full min-h-[44px] pl-9 pr-3 rounded-xl bg-obsidian border border-white/15 text-sm text-frost placeholder:text-slateMuted/60 focus:border-alpineTeal"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-white/10">
+          <span className="text-[11px] font-mono uppercase tracking-[0.08em] text-slateMuted mr-1">
+            Metode:
+          </span>
+          {METHOD_FILTERS.map((m) => (
             <button
-              key={f.value}
+              key={m.value}
               type="button"
-              onClick={() => setStatusFilter(f.value)}
+              onClick={() => navigateFilters(statusFilter, m.value)}
               className={cn(
-                'min-h-[44px] px-3.5 rounded-xl text-xs font-semibold border transition-colors',
-                statusFilter === f.value
-                  ? 'bg-alpineTeal/15 text-alpineTeal border-alpineTeal/35'
+                'min-h-[44px] px-3 rounded-lg text-xs font-semibold border transition-colors',
+                methodFilter === m.value
+                  ? 'bg-frost/10 text-frost border-white/30'
                   : 'bg-obsidian/60 text-slateMuted border-white/10 hover:text-frost'
               )}
             >
-              {f.label}
+              {m.label}
             </button>
           ))}
-        </div>
-
-        <div className="flex flex-col sm:flex-row sm:items-center gap-3 w-full lg:w-auto">
-          <div className="text-xs font-mono text-slateMuted whitespace-nowrap">
-            {filtered.length} / {resolvedTotal} pengajuan
-            {resolvedTotal > rows.length ? ` (memuat ${rows.length} terbaru)` : ''}
-          </div>
-          <div className="relative w-full sm:w-72">
-            <Search className="w-4 h-4 text-slateMuted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Cari kampus, NIM, username..."
-              aria-label="Cari pengajuan verifikasi"
-              className="w-full min-h-[44px] pl-9 pr-3 rounded-xl bg-obsidian border border-white/15 text-sm text-frost placeholder:text-slateMuted/60 focus:border-alpineTeal"
-            />
-          </div>
         </div>
       </div>
 
@@ -246,12 +321,13 @@ export function VerificationsManager({
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse min-w-[780px]">
+            <table className="w-full text-left border-collapse min-w-[880px]">
               <thead>
                 <tr className="border-b border-white/10 text-[11px] font-mono uppercase tracking-[0.1em] text-slateMuted bg-obsidian/40">
                   <th className="py-3.5 px-4">Diajukan</th>
                   <th className="py-3.5 px-4">Pengguna</th>
                   <th className="py-3.5 px-4">Institusi</th>
+                  <th className="py-3.5 px-4">Metode</th>
                   <th className="py-3.5 px-4">NIM / NISN</th>
                   <th className="py-3.5 px-4">Status</th>
                   <th className="py-3.5 px-4">Peninjau</th>
@@ -262,6 +338,7 @@ export function VerificationsManager({
                   const applicant = profilesMap[row.user_id];
                   const reviewer = row.reviewed_by ? profilesMap[row.reviewed_by] : null;
                   const activeRow = selected?.id === row.id;
+                  const isAutoEmail = row.verification_method === 'academic_email';
                   return (
                     <tr
                       key={row.id}
@@ -283,7 +360,10 @@ export function VerificationsManager({
                         </button>
                       </td>
                       <td className="py-3.5 px-4 text-sm text-frost max-w-xs truncate">
-                        {row.institution_name}
+                        {row.academic_email_domain || row.institution_name}
+                      </td>
+                      <td className="py-3.5 px-4 whitespace-nowrap">
+                        <VerificationMethodBadge method={row.verification_method} />
                       </td>
                       <td className="py-3.5 px-4 font-mono text-xs text-slateMuted whitespace-nowrap">
                         {row.student_id_number || '-'}
@@ -294,7 +374,9 @@ export function VerificationsManager({
                       <td className="py-3.5 px-4 text-xs text-slateMuted whitespace-nowrap">
                         {row.reviewed_by
                           ? formatProfileLabel(reviewer, row.reviewed_by)
-                          : '-'}
+                          : isAutoEmail
+                            ? 'Sistem (Otomatis)'
+                            : '-'}
                       </td>
                     </tr>
                   );
@@ -304,6 +386,15 @@ export function VerificationsManager({
           </div>
         )}
       </div>
+
+      <AdminCursorPager
+        basePath="/admin/verifications"
+        queryParams={{ status: statusFilter, method: methodFilter }}
+        hasPrevious={hasCursor}
+        nextCursor={nextCursor}
+        pageCount={rows.length}
+        itemLabel="pengajuan"
+      />
 
       {/* Review Slide-Over */}
       {selected && (
@@ -320,9 +411,14 @@ export function VerificationsManager({
           <div className="relative z-10 w-full max-w-xl bg-surface border-l border-white/10 h-full overflow-y-auto p-6 space-y-6">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <VerificationStatusBadge status={selected.status} />
+                <div className="flex flex-wrap items-center gap-2">
+                  <VerificationStatusBadge status={selected.status} />
+                  <VerificationMethodBadge method={selected.verification_method} />
+                </div>
                 <h2 id="verif-drawer-title" className="mt-2.5 text-lg font-extrabold text-frost">
-                  Tinjau Dokumen Mahasiswa
+                  {isSelectedAcademicEmail
+                    ? 'Detail Verifikasi Email Akademik'
+                    : 'Tinjau Dokumen Mahasiswa'}
                 </h2>
                 <p className="mt-1 text-xs font-mono text-slateMuted">{selected.id}</p>
               </div>
@@ -354,9 +450,13 @@ export function VerificationsManager({
                 <div className="mt-0.5 text-sm text-frost">{selected.institution_name}</div>
               </div>
               <div>
-                <span className="font-mono uppercase text-slateMuted">NIM / Kartu Pelajar</span>
+                <span className="font-mono uppercase text-slateMuted">
+                  {isSelectedAcademicEmail ? 'Domain Email Akademik' : 'NIM / Kartu Pelajar'}
+                </span>
                 <div className="mt-0.5 font-mono text-sm text-alpineTeal">
-                  {selected.student_id_number || '-'}
+                  {isSelectedAcademicEmail
+                    ? selected.academic_email_domain || selected.institution_name
+                    : selected.student_id_number || '-'}
                 </div>
               </div>
             </div>
@@ -365,9 +465,11 @@ export function VerificationsManager({
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-mono uppercase tracking-[0.1em] text-slateMuted">
-                  Pratinjau Dokumen (Signed URL 5 Menit)
+                  {isSelectedAcademicEmail
+                    ? 'Bukti Verifikasi'
+                    : 'Pratinjau Dokumen (Signed URL 5 Menit)'}
                 </span>
-                {!isSelectedDocumentPurged && (
+                {!isSelectedAcademicEmail && !isSelectedDocumentPurged && (
                   <button
                     type="button"
                     onClick={() => void fetchSignedDocument(selected.id)}
@@ -381,7 +483,14 @@ export function VerificationsManager({
               </div>
 
               <div className="rounded-xl bg-obsidian border border-white/10 min-h-[220px] flex items-center justify-center p-3 overflow-hidden">
-                {isSelectedDocumentPurged ? (
+                {isSelectedAcademicEmail ? (
+                  <div className="text-center space-y-2 px-4">
+                    <CheckCircle2 className="w-7 h-7 text-alpineTeal mx-auto" aria-hidden="true" />
+                    <p className="text-xs font-medium text-frost">
+                      Terverifikasi otomatis melalui OTP email akademik. Tidak ada foto KTM yang disimpan.
+                    </p>
+                  </div>
+                ) : isSelectedDocumentPurged ? (
                   <div className="text-center space-y-2 px-4">
                     <CheckCircle2 className="w-7 h-7 text-emeraldCheck mx-auto" aria-hidden="true" />
                     <p className="text-xs font-medium text-frost">
@@ -497,6 +606,12 @@ export function VerificationsManager({
                   <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
                 )}
                 <span>{feedback.text}</span>
+              </div>
+            )}
+
+            {isSelectedAcademicEmail && (
+              <div className="rounded-xl bg-alpineTeal/10 border border-alpineTeal/25 px-4 py-3 text-xs text-frost/90">
+                Verifikasi ini disetujui otomatis oleh sistem OTP email akademik dan tidak memerlukan peninjauan manual. Gunakan tombol Reject hanya jika perlu mencabut akses karena penyalahgunaan.
               </div>
             )}
 

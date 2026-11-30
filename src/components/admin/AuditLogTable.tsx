@@ -1,7 +1,9 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { AlertCircle, Search } from 'lucide-react';
+import { AdminCursorPager } from '@/components/admin/AdminCursorPager';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import {
   formatAdminTimestamp,
@@ -11,9 +13,9 @@ import {
 } from '@/lib/admin/types';
 import { cn } from '@/lib/utils';
 
-type ScopeFilter = 'all' | 'report' | 'student_verification' | 'other';
+export type AuditScopeFilter = 'all' | 'report' | 'student_verification' | 'other';
 
-const FILTERS: Array<{ value: ScopeFilter; label: string }> = [
+const FILTERS: Array<{ value: AuditScopeFilter; label: string }> = [
   { value: 'all', label: 'All Actions' },
   { value: 'report', label: 'Reports' },
   { value: 'student_verification', label: 'Verifications' },
@@ -25,15 +27,35 @@ export function AuditLogTable({
   profilesMap,
   totalCount,
   loadError,
+  initialScope = 'all',
+  hasCursor = false,
+  nextCursor = null,
 }: {
   logs: AdminAuditLogRow[];
   profilesMap: Record<string, ProfileLite>;
   totalCount?: number;
   loadError: string | null;
+  initialScope?: AuditScopeFilter;
+  hasCursor?: boolean;
+  nextCursor?: string | null;
 }) {
-  const [filter, setFilter] = useState<ScopeFilter>('all');
+  const router = useRouter();
+  const [filter, setFilter] = useState<AuditScopeFilter>(initialScope);
   const [query, setQuery] = useState('');
   const debouncedQuery = useDebouncedValue(query, 150);
+
+  useEffect(() => {
+    setFilter(initialScope);
+  }, [initialScope]);
+
+  function navigateScope(nextScope: AuditScopeFilter) {
+    setFilter(nextScope);
+    router.push(
+      nextScope !== 'all'
+        ? `/admin/audit?scope=${encodeURIComponent(nextScope)}`
+        : '/admin/audit'
+    );
+  }
 
   const filtered = useMemo(() => {
     const q = debouncedQuery.trim().toLowerCase();
@@ -82,7 +104,7 @@ export function AuditLogTable({
             <button
               key={f.value}
               type="button"
-              onClick={() => setFilter(f.value)}
+              onClick={() => navigateScope(f.value)}
               className={cn(
                 'min-h-[44px] px-3.5 rounded-xl text-xs font-semibold border transition-colors',
                 filter === f.value
@@ -170,6 +192,15 @@ export function AuditLogTable({
           </div>
         )}
       </div>
+
+      <AdminCursorPager
+        basePath="/admin/audit"
+        queryParams={{ scope: filter }}
+        hasPrevious={hasCursor}
+        nextCursor={nextCursor}
+        pageCount={logs.length}
+        itemLabel="entri"
+      />
     </div>
   );
 }

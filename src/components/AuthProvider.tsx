@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import type { HiqeoPlanId } from '@/data/hiqeo-content';
 import { getSupabaseBrowserClient, isSupabaseConfigured } from '@/lib/supabase/client';
@@ -58,33 +58,49 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authModalContext, setAuthModalContext] = useState<string | null>(null);
+  const inFlightProfileUserIdRef = useRef<string | null>(null);
+  const lastLoadedProfileUserIdRef = useRef<string | null>(null);
 
-  const loadProfileForUser = useCallback(async (targetUser: User | null) => {
-    if (!targetUser) {
-      setProfile(null);
-      return;
-    }
-    const supabase = getSupabaseBrowserClient();
-    if (!supabase) return;
-    try {
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('id, username, full_name, avatar_url, is_plus, plus_plan_id, plus_expires_at')
-        .eq('id', targetUser.id)
-        .maybeSingle();
-
-      if (error) {
-        setErrorMessage('Gagal memuat status langganan akun.');
+  const loadProfileForUser = useCallback(
+    async (targetUser: User | null, options?: { force?: boolean }) => {
+      if (!targetUser) {
+        lastLoadedProfileUserIdRef.current = null;
+        inFlightProfileUserIdRef.current = null;
         setProfile(null);
         return;
       }
-      setErrorMessage(null);
-      setProfile((data as ProfileEntitlementRow | null) ?? null);
-    } catch {
-      setErrorMessage('Koneksi ke server akun bermasalah.');
-      setProfile(null);
-    }
-  }, []);
+      if (!options?.force && inFlightProfileUserIdRef.current === targetUser.id) {
+        return;
+      }
+      const supabase = getSupabaseBrowserClient();
+      if (!supabase) return;
+      inFlightProfileUserIdRef.current = targetUser.id;
+      try {
+        const { data, error } = await supabase
+          .from('profiles')
+          .select('id, username, full_name, avatar_url, is_plus, plus_plan_id, plus_expires_at')
+          .eq('id', targetUser.id)
+          .maybeSingle();
+
+        if (error) {
+          setErrorMessage('Gagal memuat status langganan akun.');
+          setProfile(null);
+          return;
+        }
+        lastLoadedProfileUserIdRef.current = targetUser.id;
+        setErrorMessage(null);
+        setProfile((data as ProfileEntitlementRow | null) ?? null);
+      } catch {
+        setErrorMessage('Koneksi ke server akun bermasalah.');
+        setProfile(null);
+      } finally {
+        if (inFlightProfileUserIdRef.current === targetUser.id) {
+          inFlightProfileUserIdRef.current = null;
+        }
+      }
+    },
+    []
+  );
 
   const refreshProfile = useCallback(async () => {
     const supabase = getSupabaseBrowserClient();
@@ -99,7 +115,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       } = await supabase.auth.getSession();
       const currentUser = session?.user ?? null;
       setUser(currentUser);
-      await loadProfileForUser(currentUser);
+      await loadProfileForUser(currentUser, { force: true });
     } catch {
       setErrorMessage('Tidak dapat memeriksa sesi akun.');
     } finally {
@@ -119,11 +135,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+    } = supabase.auth.onAuthStateChange((event, session) => {
       if (!mounted) return;
+      if (event === 'TOKEN_REFRESHED') return;
       const nextUser = session?.user ?? null;
       setUser(nextUser);
-      void loadProfileForUser(nextUser);
+      if (
+        event === 'INITIAL_SESSION' &&
+        nextUser &&
+        (lastLoadedProfileUserIdRef.current === nextUser.id ||
+          inFlightProfileUserIdRef.current === nextUser.id)
+      ) {
+        return;
+      }
+      void loadProfileForUser(nextUser, {
+        force: event === 'SIGNED_IN' || event === 'USER_UPDATED',
+      });
     });
 
     return () => {

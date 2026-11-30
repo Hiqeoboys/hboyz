@@ -65,16 +65,17 @@ async function OverviewKpiSection() {
     supabase
       .from('student_verifications')
       .select('id', { count: 'exact', head: true })
-      .eq('status', 'pending'),
+      .eq('status', 'pending')
+      .eq('verification_method', 'manual_ktm'),
     supabase
-      .from('sos_alerts')
+      .from('sos_events')
       .select('id', { count: 'exact', head: true })
       .gte('received_at', last24hIso),
     supabase
-      .from('sos_alerts')
+      .from('sos_events')
       .select('id', { count: 'exact', head: true })
       .eq('status', 'active'),
-    supabase.from('profiles').select('id', { count: 'exact', head: true }),
+    supabase.from('profiles').select('id', { count: 'estimated', head: true }),
     supabase
       .from('profiles')
       .select('id', { count: 'exact', head: true })
@@ -109,7 +110,7 @@ async function OverviewKpiSection() {
       <section aria-label="Ringkasan Metrik Operasional" className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <Link
           href="/admin/reports"
-          prefetch={true}
+          prefetch={false}
           className="group rounded-2xl bg-surface border border-white/10 hover:border-alpineTeal/40 p-5 transition-colors"
         >
           <div className="flex items-center justify-between text-slateMuted">
@@ -127,7 +128,7 @@ async function OverviewKpiSection() {
 
         <Link
           href="/admin/verifications"
-          prefetch={true}
+          prefetch={false}
           className="group rounded-2xl bg-surface border border-white/10 hover:border-alpineTeal/40 p-5 transition-colors"
         >
           <div className="flex items-center justify-between text-slateMuted">
@@ -145,7 +146,7 @@ async function OverviewKpiSection() {
 
         <Link
           href="/admin/sos"
-          prefetch={true}
+          prefetch={false}
           className="group rounded-2xl bg-surface border border-white/10 hover:border-alpineTeal/40 p-5 transition-colors"
         >
           <div className="flex items-center justify-between text-slateMuted">
@@ -258,14 +259,14 @@ async function OverviewRecentEventsSection() {
         <div className="flex items-center gap-2">
           <Link
             href="/admin/reports"
-            prefetch={true}
+            prefetch={false}
             className="min-h-[44px] px-3.5 rounded-lg border border-white/10 text-xs font-semibold text-slateMuted hover:text-frost hover:bg-white/5 inline-flex items-center"
           >
             Semua Reports
           </Link>
           <Link
             href="/admin/sos"
-            prefetch={true}
+            prefetch={false}
             className="min-h-[44px] px-3.5 rounded-lg border border-white/10 text-xs font-semibold text-slateMuted hover:text-frost hover:bg-white/5 inline-flex items-center"
           >
             Log SOS
@@ -295,7 +296,7 @@ async function OverviewRecentEventsSection() {
               <Link
                 key={`${event.kind}-${event.id}`}
                 href={event.kind === 'report' ? '/admin/reports' : '/admin/sos'}
-                prefetch={true}
+                prefetch={false}
                 className="px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-white/[0.03] transition-colors"
               >
                 <div className="min-w-0 space-y-1">

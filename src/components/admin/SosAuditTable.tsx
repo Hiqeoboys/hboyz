@@ -1,8 +1,10 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { AlertCircle, Battery, MapPin, Search } from 'lucide-react';
 import { DeliveryStatusBadge, SosStatusBadge } from '@/components/admin/AdminBadges';
+import { AdminCursorPager } from '@/components/admin/AdminCursorPager';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import {
   formatAdminTimestamp,
@@ -26,15 +28,35 @@ export function SosAuditTable({
   profilesMap,
   totalCount,
   loadError,
+  initialStatus = 'all',
+  hasCursor = false,
+  nextCursor = null,
 }: {
   alerts: SosAlertRow[];
   profilesMap: Record<string, ProfileLite>;
   totalCount?: number;
   loadError: string | null;
+  initialStatus?: 'all' | SosStatus;
+  hasCursor?: boolean;
+  nextCursor?: string | null;
 }) {
-  const [statusFilter, setStatusFilter] = useState<'all' | SosStatus>('all');
+  const router = useRouter();
+  const [statusFilter, setStatusFilter] = useState<'all' | SosStatus>(initialStatus);
   const [query, setQuery] = useState('');
   const debouncedQuery = useDebouncedValue(query, 150);
+
+  useEffect(() => {
+    setStatusFilter(initialStatus);
+  }, [initialStatus]);
+
+  function navigateStatus(nextStatus: 'all' | SosStatus) {
+    setStatusFilter(nextStatus);
+    router.push(
+      nextStatus !== 'all'
+        ? `/admin/sos?status=${encodeURIComponent(nextStatus)}`
+        : '/admin/sos'
+    );
+  }
 
   const filtered = useMemo(() => {
     const q = debouncedQuery.trim().toLowerCase();
@@ -71,7 +93,7 @@ export function SosAuditTable({
             <button
               key={f.value}
               type="button"
-              onClick={() => setStatusFilter(f.value)}
+              onClick={() => navigateStatus(f.value)}
               className={cn(
                 'min-h-[44px] px-3.5 rounded-xl text-xs font-semibold border transition-colors',
                 statusFilter === f.value
@@ -87,7 +109,7 @@ export function SosAuditTable({
         <div className="flex flex-col sm:flex-row sm:items-center gap-3 w-full lg:w-auto">
           <div className="text-xs font-mono text-slateMuted whitespace-nowrap">
             {filtered.length} / {resolvedTotal} aktivasi
-            {resolvedTotal > alerts.length ? ` (memuat ${alerts.length} terbaru)` : ''}
+            {resolvedTotal > alerts.length ? ` (halaman maks. 50)` : ''}
           </div>
           <div className="relative w-full sm:w-72">
             <Search className="w-4 h-4 text-slateMuted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
@@ -200,6 +222,15 @@ export function SosAuditTable({
           </div>
         )}
       </div>
+
+      <AdminCursorPager
+        basePath="/admin/sos"
+        queryParams={{ status: statusFilter }}
+        hasPrevious={hasCursor}
+        nextCursor={nextCursor}
+        pageCount={alerts.length}
+        itemLabel="aktivasi"
+      />
     </div>
   );
 }

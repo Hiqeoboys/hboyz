@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { AlertCircle, CheckCircle2, Loader2, Search, X } from 'lucide-react';
 import { updateReportStatusAction } from '@/app/admin/(dashboard)/actions';
 import { ReportCategoryBadge, ReportStatusBadge } from '@/components/admin/AdminBadges';
+import { AdminCursorPager } from '@/components/admin/AdminCursorPager';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import {
   formatAdminTimestamp,
@@ -36,16 +37,24 @@ export function ReportsManager({
   profilesMap,
   totalCount,
   loadError,
+  initialStatus = 'all',
+  initialCategory = 'all',
+  hasCursor = false,
+  nextCursor = null,
 }: {
   reports: UserReportRow[];
   profilesMap: Record<string, ProfileLite>;
   totalCount?: number;
   loadError: string | null;
+  initialStatus?: 'all' | ReportStatus;
+  initialCategory?: 'all' | ReportCategory;
+  hasCursor?: boolean;
+  nextCursor?: string | null;
 }) {
   const router = useRouter();
   const [rows, setRows] = useState<UserReportRow[]>(reports);
-  const [statusFilter, setStatusFilter] = useState<'all' | ReportStatus>('all');
-  const [categoryFilter, setCategoryFilter] = useState<'all' | ReportCategory>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | ReportStatus>(initialStatus);
+  const [categoryFilter, setCategoryFilter] = useState<'all' | ReportCategory>(initialCategory);
   const [query, setQuery] = useState('');
   const debouncedQuery = useDebouncedValue(query, 150);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -57,6 +66,27 @@ export function ReportsManager({
   useEffect(() => {
     setRows(reports);
   }, [reports]);
+
+  useEffect(() => {
+    setStatusFilter(initialStatus);
+  }, [initialStatus]);
+
+  useEffect(() => {
+    setCategoryFilter(initialCategory);
+  }, [initialCategory]);
+
+  function navigateWithFilters(
+    nextStatus: 'all' | ReportStatus,
+    nextCategory: 'all' | ReportCategory
+  ) {
+    setStatusFilter(nextStatus);
+    setCategoryFilter(nextCategory);
+    const sp = new URLSearchParams();
+    if (nextStatus !== 'all') sp.set('status', nextStatus);
+    if (nextCategory !== 'all') sp.set('category', nextCategory);
+    const qs = sp.toString();
+    router.push(qs ? `/admin/reports?${qs}` : '/admin/reports');
+  }
 
   const selected = useMemo(
     () => rows.find((r) => r.id === selectedId) ?? null,
@@ -166,7 +196,7 @@ export function ReportsManager({
               <button
                 key={f.value}
                 type="button"
-                onClick={() => setStatusFilter(f.value)}
+                onClick={() => navigateWithFilters(f.value, categoryFilter)}
                 className={cn(
                   'min-h-[44px] px-3.5 rounded-xl text-xs font-semibold border transition-colors',
                   statusFilter === f.value
@@ -181,7 +211,7 @@ export function ReportsManager({
 
           <div className="text-xs font-mono text-slateMuted whitespace-nowrap">
             {filtered.length} / {resolvedTotal} laporan
-            {resolvedTotal > rows.length ? ` (memuat ${rows.length} terbaru)` : ''}
+            {resolvedTotal > rows.length ? ` (halaman maks. 50)` : ''}
           </div>
         </div>
 
@@ -191,7 +221,7 @@ export function ReportsManager({
               <button
                 key={c.value}
                 type="button"
-                onClick={() => setCategoryFilter(c.value)}
+                onClick={() => navigateWithFilters(statusFilter, c.value)}
                 className={cn(
                   'min-h-[44px] px-3.5 rounded-lg text-xs font-mono border transition-colors',
                   categoryFilter === c.value
@@ -291,6 +321,15 @@ export function ReportsManager({
           </div>
         )}
       </div>
+
+      <AdminCursorPager
+        basePath="/admin/reports"
+        queryParams={{ status: statusFilter, category: categoryFilter }}
+        hasPrevious={hasCursor}
+        nextCursor={nextCursor}
+        pageCount={rows.length}
+        itemLabel="laporan"
+      />
 
       {/* Slide-over Detail Drawer */}
       {selected && (

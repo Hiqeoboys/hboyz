@@ -4,6 +4,7 @@ import {
   type ReportStatus,
   type SosStatus,
   type TrailStatus,
+  type VerificationMethod,
   type VerificationStatus,
 } from '@/lib/admin/types';
 import { cn } from '@/lib/utils';
@@ -78,6 +79,26 @@ export function VerificationStatusBadge({ status }: { status: VerificationStatus
       )}
     >
       {labels[status] ?? status}
+    </span>
+  );
+}
+
+export function VerificationMethodBadge({
+  method,
+}: {
+  method?: VerificationMethod | string | null;
+}) {
+  const isAcademicEmail = method === 'academic_email';
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center px-2.5 py-0.5 rounded-md border text-[11px] font-mono tracking-[0.02em]',
+        isAcademicEmail
+          ? 'bg-alpineTeal/15 text-alpineTeal border-alpineTeal/35'
+          : 'bg-white/5 text-frost/80 border-white/15'
+      )}
+    >
+      {isAcademicEmail ? 'Email Akademik · otomatis' : 'Upload KTM'}
     </span>
   );
 }

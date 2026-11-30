@@ -2,23 +2,66 @@ import { Suspense } from 'react';
 import { loadProfilesMap, requireAdminPageSession } from '@/lib/admin/auth';
 import type { AdminAuditLogRow } from '@/lib/admin/types';
 import { AdminTableContentSkeleton } from '@/components/admin/AdminSkeletons';
-import { AuditLogTable } from '@/components/admin/AuditLogTable';
+import { AuditLogTable, type AuditScopeFilter } from '@/components/admin/AuditLogTable';
 
-async function AuditDataSection() {
+const PAGE_SIZE = 50;
+const VALID_SCOPES = new Set<AuditScopeFilter>(['report', 'student_verification', 'other']);
+
+function readSingleParam(v: string | string[] | undefined): string {
+  return (Array.isArray(v) ? v[0] : v)?.trim() ?? '';
+}
+
+function parseIsoCursor(raw: string): string | null {
+  if (!raw) return null;
+  const ms = Date.parse(raw);
+  return Number.isFinite(ms) ? new Date(ms).toISOString() : null;
+}
+
+async function AuditDataSection({
+  scopeFilter,
+  beforeCursor,
+}: {
+  scopeFilter: AuditScopeFilter;
+  beforeCursor: string | null;
+}) {
   const session = await requireAdminPageSession();
   if (!session) return null;
   const { supabase } = session;
 
-  const [rowsRes, countRes] = await Promise.all([
-    supabase
-      .from('admin_audit_logs')
-      .select('id, admin_id, action, target_type, target_id, metadata, created_at')
-      .order('created_at', { ascending: false })
-      .limit(100),
-    supabase.from('admin_audit_logs').select('id', { count: 'exact', head: true }),
-  ]);
+  let rowsQuery = supabase
+    .from('admin_audit_logs')
+    .select('id, admin_id, action, target_type, target_id, metadata, created_at')
+    .order('created_at', { ascending: false })
+    .limit(PAGE_SIZE + 1);
 
-  const logs = (rowsRes.data ?? []) as AdminAuditLogRow[];
+  let countQuery = supabase.from('admin_audit_logs').select('id', { count: 'exact', head: true });
+
+  if (scopeFilter === 'report') {
+    rowsQuery = rowsQuery.like('action', 'report.%');
+    countQuery = countQuery.like('action', 'report.%');
+  } else if (scopeFilter === 'student_verification') {
+    rowsQuery = rowsQuery.like('action', 'student_verification.%');
+    countQuery = countQuery.like('action', 'student_verification.%');
+  } else if (scopeFilter === 'other') {
+    rowsQuery = rowsQuery
+      .not('action', 'like', 'report.%')
+      .not('action', 'like', 'student_verification.%');
+    countQuery = countQuery
+      .not('action', 'like', 'report.%')
+      .not('action', 'like', 'student_verification.%');
+  }
+
+  if (beforeCursor) {
+    rowsQuery = rowsQuery.lt('created_at', beforeCursor);
+  }
+
+  const [rowsRes, countRes] = await Promise.all([rowsQuery, countQuery]);
+
+  const rawLogs = (rowsRes.data ?? []) as AdminAuditLogRow[];
+  const hasMore = rawLogs.length > PAGE_SIZE;
+  const logs = hasMore ? rawLogs.slice(0, PAGE_SIZE) : rawLogs;
+  const nextCursor = hasMore ? logs[logs.length - 1]?.created_at ?? null : null;
+
   const profilesMap = await loadProfilesMap(
     supabase,
     logs.map((l) => l.admin_id)
@@ -30,11 +73,23 @@ async function AuditDataSection() {
       profilesMap={profilesMap}
       totalCount={countRes.count ?? logs.length}
       loadError={rowsRes.error?.message ?? null}
+      initialScope={scopeFilter}
+      hasCursor={Boolean(beforeCursor)}
+      nextCursor={nextCursor}
     />
   );
 }
 
-export default function AdminAuditPage() {
+export default async function AdminAuditPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const resolved = await searchParams;
+  const rawScope = readSingleParam(resolved.scope) as AuditScopeFilter;
+  const scopeFilter: AuditScopeFilter = VALID_SCOPES.has(rawScope) ? rawScope : 'all';
+  const beforeCursor = parseIsoCursor(readSingleParam(resolved.before));
+
   return (
     <div className="space-y-6">
       <div>
@@ -46,8 +101,14 @@ export default function AdminAuditPage() {
         </h1>
       </div>
 
-      <Suspense fallback={<AdminTableContentSkeleton />}>
-        <AuditDataSection />
+      <Suspense
+        key={`${scopeFilter}-${beforeCursor ?? 'head'}`}
+        fallback={<AdminTableContentSkeleton />}
+      >
+        <AuditDataSection
+          scopeFilter={scopeFilter}
+          beforeCursor={beforeCursor}
+        />
       </Suspense>
     </div>
   );

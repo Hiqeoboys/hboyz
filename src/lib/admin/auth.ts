@@ -81,24 +81,26 @@ export const getAdminAuthState = cache(async (): Promise<AdminAuthState> => {
   };
 });
 
-export async function requireAdminPageSession(): Promise<{
-  supabase: SupabaseClient;
-  user: User;
-  profile: AdminProfile;
-} | null> {
-  const state = await getAdminAuthState();
-  if (state.status === 'unauthenticated') {
-    redirect('/admin/login');
+export const requireAdminPageSession = cache(
+  async (): Promise<{
+    supabase: SupabaseClient;
+    user: User;
+    profile: AdminProfile;
+  } | null> => {
+    const state = await getAdminAuthState();
+    if (state.status === 'unauthenticated') {
+      redirect('/admin/login');
+    }
+    if (state.status !== 'authorized') {
+      return null;
+    }
+    return {
+      supabase: state.supabase,
+      user: state.user,
+      profile: state.profile,
+    };
   }
-  if (state.status !== 'authorized') {
-    return null;
-  }
-  return {
-    supabase: state.supabase,
-    user: state.user,
-    profile: state.profile,
-  };
-}
+);
 
 export async function requireAdminUser(
   allowedRoles: ReadonlyArray<'admin' | 'moderator'> = ['admin', 'moderator']
@@ -136,22 +138,32 @@ export async function loadProfilesMap(
   );
   if (uniqueIds.length === 0) return {};
 
-  const { data, error } = await supabase
-    .from('profiles')
-    .select('id, username, full_name, avatar_url, role')
-    .in('id', uniqueIds);
+  const chunks: string[][] = [];
+  for (let i = 0; i < uniqueIds.length; i += 50) {
+    chunks.push(uniqueIds.slice(i, i + 50));
+  }
 
-  if (error || !data) return {};
+  const results = await Promise.all(
+    chunks.map((chunk) =>
+      supabase
+        .from('profiles')
+        .select('id, username, full_name, avatar_url, role')
+        .in('id', chunk)
+    )
+  );
 
   const out: Record<string, ProfileLite> = {};
-  for (const row of data) {
-    out[String(row.id)] = {
-      id: String(row.id),
-      username: (row.username as string | null) ?? null,
-      full_name: (row.full_name as string | null) ?? null,
-      avatar_url: (row.avatar_url as string | null) ?? null,
-      role: (row.role as string | null) ?? null,
-    };
+  for (const { data, error } of results) {
+    if (error || !data) continue;
+    for (const row of data) {
+      out[String(row.id)] = {
+        id: String(row.id),
+        username: (row.username as string | null) ?? null,
+        full_name: (row.full_name as string | null) ?? null,
+        avatar_url: (row.avatar_url as string | null) ?? null,
+        role: (row.role as string | null) ?? null,
+      };
+    }
   }
   return out;
 }

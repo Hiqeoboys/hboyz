@@ -3,6 +3,7 @@ export type AdminRole = 'user' | 'moderator' | 'admin';
 export type ReportCategory = 'account' | 'chat' | 'bug';
 export type ReportStatus = 'open' | 'in_review' | 'resolved' | 'dismissed';
 export type VerificationStatus = 'pending' | 'approved' | 'rejected';
+export type VerificationMethod = 'manual_ktm' | 'academic_email';
 export type SosStatus = 'active' | 'cancelled' | 'resolved';
 export type TrailStatus = 'open' | 'restricted' | 'closed';
 export type DifficultyLevel = 'pemula' | 'menengah' | 'mahir';
@@ -50,6 +51,8 @@ export interface StudentVerificationRow {
   student_id_number: string | null;
   document_bucket: string;
   document_path: string | null;
+  verification_method?: VerificationMethod | null;
+  academic_email_domain?: string | null;
   status: VerificationStatus;
   rejection_reason: string | null;
   admin_notes: string | null;
