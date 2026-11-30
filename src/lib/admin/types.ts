@@ -173,7 +173,11 @@ export function formatCoordinates(lat: number, lng: number): string {
 }
 
 export function deriveSupabaseLogsUrl(): string | null {
-  const raw = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() ?? '';
+  const raw = (
+    process.env.NEXT_PUBLIC_SUPABASE_URL ||
+    process.env.SUPABASE_URL ||
+    ''
+  ).trim();
   if (!raw || raw.includes('YOUR_PROJECT_REF')) return null;
   try {
     const host = new URL(raw).hostname;
