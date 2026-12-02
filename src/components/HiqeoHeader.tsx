@@ -83,7 +83,7 @@ export function HiqeoHeader() {
     'H';
 
   return (
-    <header className="fixed top-4 md:top-6 left-1/2 -translate-x-1/2 z-50 w-[calc(100vw-24px)] max-w-[492px]">
+    <header className="fixed top-4 md:top-6 left-1/2 -translate-x-1/2 z-50 w-[calc(100vw-24px)] max-w-[560px]">
       <div
         ref={containerRef}
         onMouseEnter={handleMouseEnter}
@@ -91,7 +91,7 @@ export function HiqeoHeader() {
         className="liquid-glass-pill w-full rounded-[24px] px-4 md:px-5"
       >
         {/* Top bar row */}
-        <div className="flex items-center justify-between w-full h-[48px] shrink-0">
+        <div className="flex items-center justify-between gap-2 w-full h-[48px] shrink-0">
           <TransitionLink
             href="/"
             aria-label="Hiqeo Beranda"
@@ -100,11 +100,14 @@ export function HiqeoHeader() {
             <HiqeoBrandMark />
           </TransitionLink>
 
-          <span className="hidden sm:inline-block font-mono text-[10px] tracking-[0.16em] uppercase text-frost/80 select-none">
-            NAVIGASI GUNUNG OFFLINE
-          </span>
-
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1 sm:gap-1.5">
+            <TransitionLink
+              href="/#unduh"
+              className="min-h-[44px] px-3.5 sm:px-4 rounded-full bg-emeraldBrand hover:bg-[#0EA572] text-obsidian font-bold text-xs inline-flex items-center justify-center transition-colors shrink-0"
+            >
+              <span className="sm:hidden">Unduh</span>
+              <span className="hidden sm:inline">Unduh Aplikasi</span>
+            </TransitionLink>
             <button
               type="button"
               aria-label={open ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
@@ -197,7 +200,7 @@ export function HiqeoHeader() {
               <div className="w-full border-t border-white/10 my-3.5" />
 
               <TransitionLink
-                href="/unduh"
+                href="/#unduh"
                 tabIndex={open ? 0 : -1}
                 onClick={() => setOpen(false)}
                 className="w-full min-h-[44px] rounded-full bg-alabaster hover:bg-white text-ctaInk text-[13px] font-bold px-5 flex items-center justify-center transition-colors"

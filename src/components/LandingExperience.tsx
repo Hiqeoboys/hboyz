@@ -3,13 +3,22 @@
 import React, { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { MountainExplorerSection } from '@/components/MountainExplorerSection';
+import { AppShowcaseSection } from '@/components/home/AppShowcaseSection';
+import { CoreFeaturesSection } from '@/components/home/CoreFeaturesSection';
+import { HikerFaqSection } from '@/components/home/HikerFaqSection';
+import { PricingOverviewSection } from '@/components/home/PricingOverviewSection';
 import { SiteFooter } from '@/components/SiteFooter';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 
 gsap.registerPlugin(ScrollTrigger);
 
-export function LandingExperience() {
+export function LandingExperience({
+  trailCount,
+  mountainCatalogSlot,
+}: {
+  trailCount: number;
+  mountainCatalogSlot: React.ReactNode;
+}) {
   const reducedMotion = usePrefersReducedMotion();
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const heroRef = useRef<HTMLElement | null>(null);
@@ -36,6 +45,25 @@ export function LandingExperience() {
           pinSpacing: false,
         });
       }
+
+      const mockupEl = wrapperRef.current?.querySelector('[data-app-mockup]');
+      if (mockupEl) {
+        gsap.fromTo(
+          mockupEl,
+          { y: 28, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.75,
+            ease: 'power3.out',
+            scrollTrigger: {
+              trigger: mockupEl,
+              start: 'top 86%',
+              once: true,
+            },
+          }
+        );
+      }
     }, wrapperRef);
 
     return () => ctx.revert();
@@ -43,7 +71,7 @@ export function LandingExperience() {
 
   return (
     <div ref={wrapperRef} className="relative w-full bg-obsidian">
-      {/* Screen 1: Full-Bleed Atmospheric Landing Hero (ZERO bottom-right widget) */}
+      {/* Screen 1: Full-Bleed Atmospheric Landing Hero */}
       <section
         ref={heroRef}
         aria-label="Beranda Hiqeo"
@@ -79,14 +107,19 @@ export function LandingExperience() {
             <span>Dengan Aman.</span>
           </h1>
           <p className="mt-5 md:mt-6 text-[15px] md:text-[16px] leading-relaxed text-frost/80 max-w-[540px]">
-            Peta jalur offline untuk 29 gunung Indonesia, pelacakan GPS, dan SOS darurat tanpa sinyal.
+            Peta jalur offline untuk {trailCount} jalur gunung Indonesia, pelacakan GPS, dan SOS
+            darurat tanpa sinyal.
           </p>
         </div>
       </section>
 
-      {/* Rising Overlap Section: Real Rinjani DEM 3D Mountain Explorer */}
+      {/* Rising Overlap Content Sequence */}
       <div className="relative z-20 bg-obsidian shadow-[0_-32px_80px_rgba(8,11,18,0.95)]">
-        <MountainExplorerSection />
+        <AppShowcaseSection />
+        <CoreFeaturesSection />
+        {mountainCatalogSlot}
+        <PricingOverviewSection />
+        <HikerFaqSection />
         <SiteFooter />
       </div>
     </div>

@@ -1,9 +1,11 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
+  AlertCircle,
   ArrowRight,
   Compass,
+  Download,
   HardDriveDownload,
   Layers,
   ShieldCheck,
@@ -11,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useHiqeoAuth } from '@/components/AuthProvider';
 import { TransitionLink } from '@/components/BlockTransitionProvider';
+import { SITE_CONFIG } from '@/config/site';
 
 const READINESS_CHECKLIST = [
   {
@@ -35,6 +38,12 @@ const READINESS_CHECKLIST = [
 
 export default function UnduhPage() {
   const { user, openAuthModal } = useHiqeoAuth();
+  const [apkUnavailable, setApkUnavailable] = useState(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    setApkUnavailable(params.get('apk') === 'belum-tersedia');
+  }, []);
 
   return (
     <section
@@ -42,6 +51,23 @@ export default function UnduhPage() {
       className="min-h-screen bg-obsidian micro-dot-grid pt-28 pb-20 sm:pt-32 sm:pb-24 px-5 sm:px-8"
     >
       <div className="max-w-[1040px] mx-auto space-y-10">
+        {apkUnavailable && (
+          <div
+            role="status"
+            className="rounded-2xl bg-safetyOrange/10 border border-safetyOrange/35 px-5 py-4 flex items-start gap-3 text-sm text-frost"
+          >
+            <AlertCircle className="w-5 h-5 text-safetyOrange shrink-0 mt-0.5" aria-hidden="true" />
+            <div>
+              <p className="font-bold">Berkas APK rilis {SITE_CONFIG.androidApkVersion} belum ditautkan</p>
+              <p className="mt-1 text-xs sm:text-sm text-slateMuted leading-relaxed">
+                Tautan unduhan langsung sedang diperbarui dari server distribusi. Sementara menunggu,
+                Anda tetap dapat menyiapkan akun Hiqeo dan meninjau daftar peta jalur offline di
+                bawah ini.
+              </p>
+            </div>
+          </div>
+        )}
+
         <div className="max-w-[700px]">
           <span className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.22em] text-alpineTeal">
             <Smartphone className="w-3.5 h-3.5" aria-hidden="true" />
@@ -58,6 +84,16 @@ export default function UnduhPage() {
             backtracking, serta SOS Hybrid radius 5 km, 112 / 115, dan SMS koordinat GPS berjalan
             native di aplikasi mobile Hiqeo 2.0.
           </p>
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            <a
+              href="/download/android"
+              className="min-h-[48px] px-6 rounded-full bg-emeraldBrand hover:bg-[#0EA572] text-obsidian font-bold text-sm inline-flex items-center gap-2 transition-colors"
+            >
+              <Download className="w-4 h-4" aria-hidden="true" />
+              <span>Unduh Hiqeo untuk Android (.apk)</span>
+            </a>
+            <span className="font-mono text-xs text-slateMuted">{SITE_CONFIG.androidMeta}</span>
+          </div>
         </div>
 
         {/* Platform & Sync Card */}

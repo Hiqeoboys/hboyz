@@ -84,7 +84,19 @@ export function BlockTransitionProvider({ children }: { children: React.ReactNod
 
   const navigate = useCallback(
     (href: string) => {
-      const targetPath = href.split('#')[0] || '/';
+      const [targetPathPart, hashPart] = href.split('#');
+      const targetPath = targetPathPart || '/';
+      if (targetPath === pathname && hashPart) {
+        const targetEl = document.getElementById(hashPart);
+        if (targetEl) {
+          targetEl.scrollIntoView({
+            behavior: reducedMotion ? 'auto' : 'smooth',
+            block: 'start',
+          });
+        }
+        window.history.replaceState(null, '', href);
+        return;
+      }
       if (targetPath === pathname && !href.includes('#')) {
         window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
         return;
