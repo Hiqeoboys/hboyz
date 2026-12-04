@@ -102,8 +102,8 @@ export function LandingExperience({
           className="absolute left-6 right-6 bottom-10 md:left-16 md:right-auto md:bottom-16 max-w-[680px] z-10"
         >
           <h1 className="font-sans font-extrabold text-[44px] sm:text-[62px] lg:text-[84px] leading-[0.98] tracking-[-0.035em] text-frost flex flex-col">
-            <span>Jelajahi.</span>
-            <span>Setiap Puncak.</span>
+            <span>Jelajahi</span>
+            <span>Setiap Puncak</span>
             <span>Dengan Aman.</span>
           </h1>
         </div>
