@@ -111,6 +111,12 @@ function computeCountsFromGuides(list: MountainTrailGuideRow[]): MountainCountsS
   };
 }
 
+function formatRouteLabel(routeName: string): string {
+  const clean = routeName.trim();
+  if (!clean) return '-';
+  return /^via\s/i.test(clean) ? clean : `Via ${clean}`;
+}
+
 export function MountainsManager({
   initialGuides,
   initialCounts,
@@ -468,7 +474,7 @@ export function MountainsManager({
                     >
                       <td className="py-3.5 px-4 max-w-xs">
                         <div className="font-bold text-frost truncate">{row.mountain_name}</div>
-                        <div className="text-xs text-slateMuted truncate">Via {row.route_name}</div>
+                        <div className="text-xs text-slateMuted truncate">{formatRouteLabel(row.route_name)}</div>
                         <div className="mt-1 font-mono text-[11px] text-slateMuted/80 truncate">
                           {row.trail_id}
                         </div>
@@ -561,7 +567,7 @@ export function MountainsManager({
                   id="mountain-drawer-title"
                   className="mt-2 text-lg sm:text-xl font-extrabold text-frost truncate"
                 >
-                  {selected.mountain_name} · Via {selected.route_name}
+                  {selected.mountain_name} · {formatRouteLabel(selected.route_name)}
                 </h2>
                 <p className="mt-0.5 text-xs font-mono text-slateMuted truncate">
                   {selected.trail_id}

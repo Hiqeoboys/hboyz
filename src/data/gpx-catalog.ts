@@ -1,4 +1,4 @@
-// Auto-generated from ../assets/gpx/*.gpx
+// Auto-generated from assets/gpx/*.gpx by tool/sync_gpx_trails.dart
 export interface GpxCatalogItem {
   id: string;
   mountain: string;
@@ -21,9 +21,21 @@ export const GPX_CATALOG: readonly GpxCatalogItem[] = [
     "distanceKm": 6.12,
     "startEleM": 1166,
     "maxEleM": 3142,
-    "gainM": 1895,
+    "gainM": 1866,
     "trackpointCount": 392,
     "waypointCount": 6
+  },
+  {
+    "id": "argopuro_via_baderan_bermi",
+    "mountain": "Argopuro",
+    "via": "Baderan - Bermi",
+    "fileName": "ARGOPURO VIA BADERAN - BERMI.gpx",
+    "distanceKm": 41.45,
+    "startEleM": 787,
+    "maxEleM": 3088,
+    "gainM": 2809,
+    "trackpointCount": 1755,
+    "waypointCount": 12
   },
   {
     "id": "arjuno_via_sumber_brantas",
@@ -33,9 +45,21 @@ export const GPX_CATALOG: readonly GpxCatalogItem[] = [
     "distanceKm": 7.52,
     "startEleM": 2000,
     "maxEleM": 3339,
-    "gainM": 1508,
+    "gainM": 1460,
     "trackpointCount": 247,
     "waypointCount": 6
+  },
+  {
+    "id": "batur_via_toya_bungkah",
+    "mountain": "Batur",
+    "via": "Toya Bungkah",
+    "fileName": "BATUR VIA TOYA BUNGKAH.gpx",
+    "distanceKm": 2.93,
+    "startEleM": 1167,
+    "maxEleM": 1682,
+    "gainM": 515,
+    "trackpointCount": 215,
+    "waypointCount": 1
   },
   {
     "id": "binaiya_via_piliana",
@@ -45,7 +69,7 @@ export const GPX_CATALOG: readonly GpxCatalogItem[] = [
     "distanceKm": 18.05,
     "startEleM": 450,
     "maxEleM": 3030,
-    "gainM": 3430,
+    "gainM": 3281,
     "trackpointCount": 983,
     "waypointCount": 9
   },
@@ -57,8 +81,8 @@ export const GPX_CATALOG: readonly GpxCatalogItem[] = [
     "distanceKm": 31.89,
     "startEleM": 109,
     "maxEleM": 2301,
-    "gainM": 2887,
-    "trackpointCount": 483,
+    "gainM": 2462,
+    "trackpointCount": 377,
     "waypointCount": 7
   },
   {
@@ -69,8 +93,8 @@ export const GPX_CATALOG: readonly GpxCatalogItem[] = [
     "distanceKm": 2.87,
     "startEleM": 1432,
     "maxEleM": 2209,
-    "gainM": 790,
-    "trackpointCount": 126,
+    "gainM": 775,
+    "trackpointCount": 122,
     "waypointCount": 1
   },
   {
@@ -80,9 +104,9 @@ export const GPX_CATALOG: readonly GpxCatalogItem[] = [
     "fileName": "BURANGRANG VIA LEGOK HAJI.gpx",
     "distanceKm": 2.22,
     "startEleM": 1255,
-    "maxEleM": 2050,
+    "maxEleM": 2064,
     "gainM": 795,
-    "trackpointCount": 108,
+    "trackpointCount": 105,
     "waypointCount": 5
   },
   {
@@ -93,8 +117,8 @@ export const GPX_CATALOG: readonly GpxCatalogItem[] = [
     "distanceKm": 3.61,
     "startEleM": 1534,
     "maxEleM": 2821,
-    "gainM": 1469,
-    "trackpointCount": 135,
+    "gainM": 1304,
+    "trackpointCount": 133,
     "waypointCount": 7
   },
   {
@@ -105,8 +129,8 @@ export const GPX_CATALOG: readonly GpxCatalogItem[] = [
     "distanceKm": 5.58,
     "startEleM": 1458,
     "maxEleM": 3078,
-    "gainM": 1688,
-    "trackpointCount": 485,
+    "gainM": 1592,
+    "trackpointCount": 479,
     "waypointCount": 7
   },
   {
@@ -117,8 +141,8 @@ export const GPX_CATALOG: readonly GpxCatalogItem[] = [
     "distanceKm": 7.05,
     "startEleM": 1548,
     "maxEleM": 2958,
-    "gainM": 1519,
-    "trackpointCount": 360,
+    "gainM": 1447,
+    "trackpointCount": 350,
     "waypointCount": 6
   },
   {
@@ -129,7 +153,7 @@ export const GPX_CATALOG: readonly GpxCatalogItem[] = [
     "distanceKm": 7.17,
     "startEleM": 1756,
     "maxEleM": 3805,
-    "gainM": 2153,
+    "gainM": 2060,
     "trackpointCount": 422,
     "waypointCount": 7
   },
@@ -141,9 +165,21 @@ export const GPX_CATALOG: readonly GpxCatalogItem[] = [
     "distanceKm": 7.95,
     "startEleM": 1486,
     "maxEleM": 3476,
-    "gainM": 2195,
+    "gainM": 2111,
     "trackpointCount": 658,
-    "waypointCount": 9
+    "waypointCount": 8
+  },
+  {
+    "id": "lawu_via_candi_cetho",
+    "mountain": "Lawu",
+    "via": "Candi Cetho",
+    "fileName": "LAWU VIA CANDI CETHO.gpx",
+    "distanceKm": 8.42,
+    "startEleM": 1452,
+    "maxEleM": 3265,
+    "gainM": 1800,
+    "trackpointCount": 510,
+    "waypointCount": 10
   },
   {
     "id": "lawu_via_cemoro_sewu",
@@ -153,20 +189,32 @@ export const GPX_CATALOG: readonly GpxCatalogItem[] = [
     "distanceKm": 5.29,
     "startEleM": 1908,
     "maxEleM": 3265,
-    "gainM": 1378,
-    "trackpointCount": 436,
+    "gainM": 1341,
+    "trackpointCount": 431,
     "waypointCount": 6
+  },
+  {
+    "id": "leuser_via_kedah",
+    "mountain": "Leuser",
+    "via": "Kedah",
+    "fileName": "LEUSER VIA KEDAH.gpx",
+    "distanceKm": 40.97,
+    "startEleM": 1118,
+    "maxEleM": 3466,
+    "gainM": 3435,
+    "trackpointCount": 2973,
+    "waypointCount": 18
   },
   {
     "id": "liman_via_pulosari",
     "mountain": "Liman",
     "via": "Pulosari",
     "fileName": "LIMAN VIA PULOSARI.gpx",
-    "distanceKm": 0.0,
-    "startEleM": 0,
-    "maxEleM": 2563,
-    "gainM": 0,
-    "trackpointCount": 0,
+    "distanceKm": 8.6,
+    "startEleM": 1245,
+    "maxEleM": 2552,
+    "gainM": 1304,
+    "trackpointCount": 452,
     "waypointCount": 7
   },
   {
@@ -177,9 +225,21 @@ export const GPX_CATALOG: readonly GpxCatalogItem[] = [
     "distanceKm": 1.87,
     "startEleM": 1171,
     "maxEleM": 1827,
-    "gainM": 669,
+    "gainM": 659,
     "trackpointCount": 66,
     "waypointCount": 6
+  },
+  {
+    "id": "manglayang_via_batu_kuda",
+    "mountain": "Manglayang",
+    "via": "Batu Kuda",
+    "fileName": "MANGLAYANG VIA BATU KUDA.gpx",
+    "distanceKm": 2.08,
+    "startEleM": 1118,
+    "maxEleM": 1827,
+    "gainM": 717,
+    "trackpointCount": 127,
+    "waypointCount": 1
   },
   {
     "id": "merbabu_via_selo",
@@ -189,7 +249,7 @@ export const GPX_CATALOG: readonly GpxCatalogItem[] = [
     "distanceKm": 5.28,
     "startEleM": 1842,
     "maxEleM": 3142,
-    "gainM": 1323,
+    "gainM": 1295,
     "trackpointCount": 226,
     "waypointCount": 6
   },
@@ -200,10 +260,34 @@ export const GPX_CATALOG: readonly GpxCatalogItem[] = [
     "fileName": "MERBABU VIA SUWANTING.gpx",
     "distanceKm": 5.04,
     "startEleM": 1496,
-    "maxEleM": 3145,
-    "gainM": 1730,
-    "trackpointCount": 296,
+    "maxEleM": 3142,
+    "gainM": 1644,
+    "trackpointCount": 245,
     "waypointCount": 5
+  },
+  {
+    "id": "merbabu_via_thekelan",
+    "mountain": "Merbabu",
+    "via": "Thekelan",
+    "fileName": "MERBABU VIA THEKELAN.gpx",
+    "distanceKm": 6.35,
+    "startEleM": 1650,
+    "maxEleM": 3142,
+    "gainM": 1533,
+    "trackpointCount": 570,
+    "waypointCount": 7
+  },
+  {
+    "id": "pangrango_via_cibodas",
+    "mountain": "Pangrango",
+    "via": "Cibodas",
+    "fileName": "PANGRANGO VIA CIBODAS.gpx",
+    "distanceKm": 9.06,
+    "startEleM": 1326,
+    "maxEleM": 3020,
+    "gainM": 1688,
+    "trackpointCount": 316,
+    "waypointCount": 12
   },
   {
     "id": "prau_via_patak_banteng",
@@ -212,9 +296,9 @@ export const GPX_CATALOG: readonly GpxCatalogItem[] = [
     "fileName": "PRAU VIA PATAK BANTENG.gpx",
     "distanceKm": 3.41,
     "startEleM": 1995,
-    "maxEleM": 2590,
-    "gainM": 742,
-    "trackpointCount": 230,
+    "maxEleM": 2600,
+    "gainM": 601,
+    "trackpointCount": 205,
     "waypointCount": 4
   },
   {
@@ -225,8 +309,8 @@ export const GPX_CATALOG: readonly GpxCatalogItem[] = [
     "distanceKm": 4.59,
     "startEleM": 1195,
     "maxEleM": 2222,
-    "gainM": 1007,
-    "trackpointCount": 232,
+    "gainM": 984,
+    "trackpointCount": 226,
     "waypointCount": 9
   },
   {
@@ -234,11 +318,11 @@ export const GPX_CATALOG: readonly GpxCatalogItem[] = [
     "mountain": "Raung",
     "via": "Kalibaru",
     "fileName": "RAUNG VIA KALIBARU.gpx",
-    "distanceKm": 10.85,
+    "distanceKm": 10.87,
     "startEleM": 905,
     "maxEleM": 3344,
-    "gainM": 2471,
-    "trackpointCount": 331,
+    "gainM": 2391,
+    "trackpointCount": 367,
     "waypointCount": 11
   },
   {
@@ -249,7 +333,7 @@ export const GPX_CATALOG: readonly GpxCatalogItem[] = [
     "distanceKm": 12.78,
     "startEleM": 1060,
     "maxEleM": 3726,
-    "gainM": 2713,
+    "gainM": 2645,
     "trackpointCount": 644,
     "waypointCount": 6
   },
@@ -258,11 +342,11 @@ export const GPX_CATALOG: readonly GpxCatalogItem[] = [
     "mountain": "Salak",
     "via": "Cidahu",
     "fileName": "SALAK VIA CIDAHU.gpx",
-    "distanceKm": 0.0,
-    "startEleM": 0,
+    "distanceKm": 7.61,
+    "startEleM": 936,
     "maxEleM": 2211,
-    "gainM": 0,
-    "trackpointCount": 0,
+    "gainM": 1270,
+    "trackpointCount": 227,
     "waypointCount": 2
   },
   {
@@ -285,8 +369,8 @@ export const GPX_CATALOG: readonly GpxCatalogItem[] = [
     "distanceKm": 16.09,
     "startEleM": 2095,
     "maxEleM": 3676,
-    "gainM": 2176,
-    "trackpointCount": 871,
+    "gainM": 1905,
+    "trackpointCount": 864,
     "waypointCount": 12
   },
   {
@@ -297,8 +381,8 @@ export const GPX_CATALOG: readonly GpxCatalogItem[] = [
     "distanceKm": 6.58,
     "startEleM": 1396,
     "maxEleM": 3153,
-    "gainM": 1795,
-    "trackpointCount": 472,
+    "gainM": 1742,
+    "trackpointCount": 471,
     "waypointCount": 6
   },
   {
@@ -309,8 +393,8 @@ export const GPX_CATALOG: readonly GpxCatalogItem[] = [
     "distanceKm": 5.98,
     "startEleM": 1469,
     "maxEleM": 3428,
-    "gainM": 1946,
-    "trackpointCount": 316,
+    "gainM": 1945,
+    "trackpointCount": 315,
     "waypointCount": 10
   },
   {
@@ -321,9 +405,9 @@ export const GPX_CATALOG: readonly GpxCatalogItem[] = [
     "distanceKm": 4.82,
     "startEleM": 1727,
     "maxEleM": 3371,
-    "gainM": 1636,
-    "trackpointCount": 306,
-    "waypointCount": 5
+    "gainM": 1612,
+    "trackpointCount": 305,
+    "waypointCount": 6
   },
   {
     "id": "sumbing_via_garung",
@@ -333,8 +417,8 @@ export const GPX_CATALOG: readonly GpxCatalogItem[] = [
     "distanceKm": 6.96,
     "startEleM": 1476,
     "maxEleM": 3371,
-    "gainM": 1984,
-    "trackpointCount": 337,
+    "gainM": 1875,
+    "trackpointCount": 335,
     "waypointCount": 5
   },
   {
@@ -345,8 +429,8 @@ export const GPX_CATALOG: readonly GpxCatalogItem[] = [
     "distanceKm": 6.7,
     "startEleM": 1459,
     "maxEleM": 2597,
-    "gainM": 1247,
-    "trackpointCount": 444,
+    "gainM": 1127,
+    "trackpointCount": 443,
     "waypointCount": 3
   },
   {
@@ -354,11 +438,11 @@ export const GPX_CATALOG: readonly GpxCatalogItem[] = [
     "mountain": "Welirang",
     "via": "Sumber Brantas",
     "fileName": "WELIRANG VIA SUMBER BRANTAS.gpx",
-    "distanceKm": 0.0,
-    "startEleM": 0,
-    "maxEleM": 3156,
-    "gainM": 0,
-    "trackpointCount": 0,
+    "distanceKm": 5.56,
+    "startEleM": 2001,
+    "maxEleM": 3245,
+    "gainM": 1135,
+    "trackpointCount": 206,
     "waypointCount": 4
   }
 ];

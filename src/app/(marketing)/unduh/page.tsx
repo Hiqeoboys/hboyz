@@ -14,13 +14,14 @@ import {
 import { useHiqeoAuth } from '@/components/AuthProvider';
 import { TransitionLink } from '@/components/BlockTransitionProvider';
 import { SITE_CONFIG } from '@/config/site';
+import { GPX_CATALOG } from '@/data/gpx-catalog';
 
 const READINESS_CHECKLIST = [
   {
     icon: HardDriveDownload,
     title: '1. Unduh Peta Jalur Sebelum Berangkat',
     detail:
-      'Pilih gunung tujuan dari 29 paket GPX resmi lalu unduh tile topografi Zoom 8 hingga 16 saat masih terhubung Wi-Fi.',
+      `Pilih gunung tujuan dari ${GPX_CATALOG.length} paket GPX resmi lalu unduh tile topografi Zoom 8 hingga 16 saat masih terhubung Wi-Fi.`,
   },
   {
     icon: ShieldCheck,
@@ -160,7 +161,7 @@ export default function UnduhPage() {
                 href="/peta-offline"
                 className="min-h-[48px] px-5 rounded-full border border-white/15 hover:border-white/35 text-sm font-semibold text-frost transition-colors inline-flex items-center"
               >
-                <span>Telusuri 29 Rute GPX</span>
+                <span>Telusuri {GPX_CATALOG.length} Rute GPX</span>
               </TransitionLink>
             </div>
           </div>

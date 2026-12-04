@@ -101,13 +101,6 @@ export function HiqeoHeader() {
           </TransitionLink>
 
           <div className="flex items-center gap-1 sm:gap-1.5">
-            <TransitionLink
-              href="/#unduh"
-              className="min-h-[44px] px-3.5 sm:px-4 rounded-full bg-emeraldBrand hover:bg-[#0EA572] text-obsidian font-bold text-xs inline-flex items-center justify-center transition-colors shrink-0"
-            >
-              <span className="sm:hidden">Unduh</span>
-              <span className="hidden sm:inline">Unduh Aplikasi</span>
-            </TransitionLink>
             <button
               type="button"
               aria-label={open ? 'Tutup menu navigasi' : 'Buka menu navigasi'}

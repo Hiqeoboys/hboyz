@@ -10,9 +10,13 @@ import glob
 import json
 import math
 import os
+import re
 import xml.etree.ElementTree as ET
 
-NS = {"g": "http://www.topografix.com/GPX/1/1"}
+NS = {
+    "g": "http://www.topografix.com/GPX/1/1",
+    "gpxx": "http://www.garmin.com/xmlschemas/GpxExtensions/v3",
+}
 
 
 def haversine_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
@@ -35,6 +39,15 @@ def parse_gpx(path: str) -> dict:
         ele_el = p.find("g:ele", NS)
         ele = float(ele_el.text) if ele_el is not None and ele_el.text else 0.0
         pts.append((lat, lon, ele))
+    if not pts:
+        for rp in root.findall(".//g:rtept", NS):
+            lat = float(rp.attrib["lat"])
+            lon = float(rp.attrib["lon"])
+            ele_el = rp.find("g:ele", NS)
+            ele = float(ele_el.text) if ele_el is not None and ele_el.text else 0.0
+            pts.append((lat, lon, ele))
+            for sub in rp.findall(".//gpxx:rpt", NS):
+                pts.append((float(sub.attrib["lat"]), float(sub.attrib["lon"]), ele))
 
     wpts: list[dict] = []
     for w in root.findall("g:wpt", NS):
@@ -93,12 +106,13 @@ def main() -> None:
     for fp in gpx_files:
         fname = os.path.basename(fp)
         stem = os.path.splitext(fname)[0]
-        parts = stem.split(" VIA ", 1)
-        mountain = parts[0].title()
-        via = parts[1].title() if len(parts) > 1 else "Jalur Utama"
+        parts = re.split(r"\s+via\s+", stem, maxsplit=1, flags=re.IGNORECASE)
+        mountain = parts[0].strip().title()
+        via = parts[1].strip().title() if len(parts) > 1 else "Jalur Utama"
+        slug = re.sub(r"[^a-z0-9]+", "_", f"{parts[0]}_via_{parts[1]}" if len(parts) > 1 else stem).strip("_")
         parsed = parse_gpx(fp)
         entry = {
-            "id": stem.lower().replace(" ", "_"),
+            "id": slug,
             "mountain": mountain,
             "via": via,
             "fileName": fname,

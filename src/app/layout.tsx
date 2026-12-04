@@ -17,9 +17,9 @@ const spaceMono = Space_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'Hiqeo | Navigasi Gunung Offline & Keselamatan Pendakian',
+  title: 'Hiqeo',
   description:
-    'Peta topografi offline 29 gunung Indonesia, pelacakan GPS hemat daya, prakiraan cuaca per pos, dan SOS Hybrid tanpa sinyal.',
+    'Peta topografi offline gunung Indonesia, pelacakan GPS hemat daya, prakiraan cuaca per pos, dan SOS Hybrid tanpa sinyal.',
   icons: {
     icon: '/favicon.png',
   },

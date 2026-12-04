@@ -1,3 +1,5 @@
+import { GPX_CATALOG } from './gpx-catalog';
+
 export type HiqeoPlanId = 'free' | 'starter' | 'pelajar' | 'tahunan';
 
 export interface PlanBenefitItem {
@@ -173,7 +175,7 @@ export const MOUNTAIN_FEATURE_PINS: readonly MountainFeaturePin[] = [
     description:
       'Unduh paket peta topografi dan jalur GPX ke memori HP sebelum pendakian. Kompas dan peringatan keluar jalur tetap aktif saat sinyal hilang.',
     specs: [
-      { label: 'JALUR GPX', value: '29 Rute' },
+      { label: 'JALUR GPX', value: `${GPX_CATALOG.length} Rute` },
       { label: 'ZOOM PETA', value: 'Zoom 8–16' },
       { label: 'OFF-TRAIL', value: '> 50 m', highlight: true },
     ],

@@ -447,6 +447,8 @@ export async function updateMountainGuideAction(
     revalidatePath('/admin');
     revalidatePath('/admin/mountains');
     revalidatePath('/admin/audit');
+    revalidatePath('/');
+    revalidatePath('/peta-offline');
 
     return {
       ok: true,

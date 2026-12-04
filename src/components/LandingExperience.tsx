@@ -106,10 +106,6 @@ export function LandingExperience({
             <span>Setiap Puncak.</span>
             <span>Dengan Aman.</span>
           </h1>
-          <p className="mt-5 md:mt-6 text-[15px] md:text-[16px] leading-relaxed text-frost/80 max-w-[540px]">
-            Peta jalur offline untuk {trailCount} jalur gunung Indonesia, pelacakan GPS, dan SOS
-            darurat tanpa sinyal.
-          </p>
         </div>
       </section>
 

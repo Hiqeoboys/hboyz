@@ -9,6 +9,7 @@ import {
   SlidersHorizontal,
 } from 'lucide-react';
 import { TransitionLink } from '@/components/BlockTransitionProvider';
+import { GPX_CATALOG } from '@/data/gpx-catalog';
 
 export const metadata: Metadata = {
   title: 'Protokol SOS Hybrid 5 km & 112',
@@ -161,7 +162,7 @@ export default function ProtokolSosPage() {
               href="/peta-offline"
               className="min-h-[48px] px-6 rounded-full bg-alabaster text-ctaInk font-bold text-sm hover:bg-white transition-colors inline-flex items-center gap-2"
             >
-              <span>Lihat 29 Peta Jalur</span>
+              <span>Lihat {GPX_CATALOG.length} Peta Jalur</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </TransitionLink>
             <TransitionLink

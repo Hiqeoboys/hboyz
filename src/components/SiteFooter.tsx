@@ -67,7 +67,7 @@ export function SiteFooter() {
             </TransitionLink>
 
             <p className="text-sm sm:text-[15px] text-frost/90 leading-relaxed">
-              Teman navigasi offline untuk setiap jalur pendakian Indonesia.
+              Sinyal boleh hilang. Arah jangan.
             </p>
 
             <p className="pt-1 text-xs font-mono text-frost/75">© 2026 Hiqeo</p>

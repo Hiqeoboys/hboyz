@@ -3,17 +3,16 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowRight, MapPin, Mountain, Search, X } from 'lucide-react';
 import { TransitionLink } from '@/components/BlockTransitionProvider';
-import { GPX_CATALOG } from '@/data/gpx-catalog';
+import { GPX_CATALOG, type GpxCatalogItem } from '@/data/gpx-catalog';
 import { cn } from '@/lib/utils';
 
 type ElevationBand = 'all' | 'high' | 'mid' | 'low';
 
-const BAND_OPTIONS: readonly { id: ElevationBand; label: string }[] = [
-  { id: 'all', label: `Semua (${GPX_CATALOG.length})` },
-  { id: 'high', label: '> 3.000 mdpl' },
-  { id: 'mid', label: '2.000 - 3.000 mdpl' },
-  { id: 'low', label: '< 2.000 mdpl' },
-];
+function formatViaLabel(raw: string): string {
+  const clean = raw.trim();
+  if (!clean) return 'Jalur Utama';
+  return /^via\s/i.test(clean) ? clean : `Via ${clean}`;
+}
 
 const intFormatter = new Intl.NumberFormat('id-ID');
 const decFormatter = new Intl.NumberFormat('id-ID', {
@@ -21,13 +20,27 @@ const decFormatter = new Intl.NumberFormat('id-ID', {
   maximumFractionDigits: 1,
 });
 
-export function OfflineCatalogView() {
+export function OfflineCatalogView({
+  routes = GPX_CATALOG,
+}: {
+  routes?: readonly GpxCatalogItem[];
+}) {
   const [query, setQuery] = useState('');
   const [band, setBand] = useState<ElevationBand>('all');
 
+  const bandOptions = useMemo<readonly { id: ElevationBand; label: string }[]>(
+    () => [
+      { id: 'all', label: `Semua (${routes.length})` },
+      { id: 'high', label: '> 3.000 mdpl' },
+      { id: 'mid', label: '2.000 - 3.000 mdpl' },
+      { id: 'low', label: '< 2.000 mdpl' },
+    ],
+    [routes.length],
+  );
+
   const filteredRoutes = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return GPX_CATALOG.filter((item) => {
+    return routes.filter((item) => {
       const matchesQuery =
         q.length === 0 ||
         item.mountain.toLowerCase().includes(q) ||
@@ -41,7 +54,7 @@ export function OfflineCatalogView() {
 
       return matchesQuery && matchesBand;
     });
-  }, [query, band]);
+  }, [query, band, routes]);
 
   return (
     <section
@@ -59,7 +72,7 @@ export function OfflineCatalogView() {
               id="offline-catalog-title"
               className="mt-3 font-sans font-extrabold text-[34px] sm:text-[48px] leading-[1.08] tracking-[-0.03em] text-frost"
             >
-              {GPX_CATALOG.length} Rute Gunung Indonesia Siap Unduh
+              {routes.length} Rute Gunung Indonesia Siap Unduh
             </h1>
             <p className="mt-3.5 text-sm sm:text-base text-slateMuted leading-relaxed">
               Setiap rute di bawah berasal langsung dari koleksi file GPX Hiqeo. Unduh wilayah
@@ -160,7 +173,7 @@ export function OfflineCatalogView() {
             aria-label="Filter ketinggian puncak"
             className="flex flex-wrap items-center gap-1.5"
           >
-            {BAND_OPTIONS.map((option) => {
+            {bandOptions.map((option) => {
               const active = band === option.id;
               return (
                 <button
@@ -196,7 +209,7 @@ export function OfflineCatalogView() {
               }}
               className="min-h-[44px] px-5 rounded-full bg-alabaster text-ctaInk text-sm font-bold hover:bg-white transition-colors"
             >
-              Tampilkan Semua {GPX_CATALOG.length} Rute
+              Tampilkan Semua {routes.length} Rute
             </button>
           </div>
         ) : (
@@ -216,7 +229,7 @@ export function OfflineCatalogView() {
                         </h2>
                         <p className="mt-0.5 flex items-center gap-1.5 text-xs text-slateMuted truncate">
                           <MapPin className="w-3.5 h-3.5 text-alpineTeal shrink-0" aria-hidden="true" />
-                          <span className="truncate">Via {route.via}</span>
+                          <span className="truncate">{formatViaLabel(route.via)}</span>
                         </p>
                       </div>
                       <span className="rounded-full bg-obsidian border border-white/12 px-2.5 py-1 font-mono text-[11px] font-semibold text-alpineTeal shrink-0">
