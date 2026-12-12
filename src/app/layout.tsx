@@ -20,8 +20,15 @@ export const metadata: Metadata = {
   title: 'Hiqeo',
   description:
     'Peta topografi offline gunung Indonesia, pelacakan GPS hemat daya, prakiraan cuaca per pos, dan SOS Hybrid tanpa sinyal.',
+  manifest: '/manifest.json',
   icons: {
-    icon: '/favicon.png',
+    icon: [
+      { url: '/favicon.ico', sizes: 'any' },
+      { url: '/favicon.png', type: 'image/png', sizes: '48x48' },
+      { url: '/icon-192.png', type: 'image/png', sizes: '192x192' },
+      { url: '/icon-512.png', type: 'image/png', sizes: '512x512' },
+    ],
+    apple: [{ url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
   },
 };
 
