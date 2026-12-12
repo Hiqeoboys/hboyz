@@ -18,11 +18,11 @@ export default async function AdminDashboardLayout({
             Server Misconfiguration
           </p>
           <h1 className="mt-2 text-xl font-extrabold text-frost">
-            Supabase Belum Dikonfigurasi
+            Backend API Belum Dikonfigurasi
           </h1>
           <p className="mt-2 text-sm text-slateMuted leading-relaxed">
-            Lengkapi variabel <code className="font-mono text-frost">NEXT_PUBLIC_SUPABASE_URL</code>{' '}
-            dan <code className="font-mono text-frost">NEXT_PUBLIC_SUPABASE_ANON_KEY</code> sebelum membuka panel admin.
+            Lengkapi variabel <code className="font-mono text-frost">HIQEO_API_BASE_URL</code>{' '}
+            dan <code className="font-mono text-frost">NEXT_PUBLIC_API_BASE_URL</code> sebelum membuka panel admin.
           </p>
         </div>
       </main>

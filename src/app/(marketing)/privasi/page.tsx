@@ -58,7 +58,8 @@ export default function PrivasiPage() {
                 3. Akun, Verifikasi Mahasiswa &amp; Keamanan Log
               </h2>
               <p>
-                Autentikasi Google/Apple dikelola melalui Supabase Auth. Foto KTM atau kartu
+                Autentikasi Google/Apple dikelola melalui server otorisasi mandiri Hiqeo
+                dengan verifikasi token resmi penyedia identitas. Foto KTM atau kartu
                 pelajar untuk verifikasi Paket Mahasiswa disimpan di bucket privat yang hanya dapat
                 diakses peninjau terotorisasi melalui tautan sementara. Pelaporan error aplikasi
                 menggunakan pembersih otomatis agar token, kata sandi, dan isi pesan tidak tercatat.

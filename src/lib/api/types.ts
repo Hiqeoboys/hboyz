@@ -1,5 +1,14 @@
 import type { HiqeoPlanId } from '@/data/hiqeo-content';
 
+export interface HiqeoUser {
+  id: string;
+  email: string | null;
+  username: string | null;
+  full_name: string | null;
+  avatar_url: string | null;
+  role: string | null;
+}
+
 export interface ProfileEntitlementRow {
   id: string;
   username: string | null;

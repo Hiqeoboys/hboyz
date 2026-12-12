@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 import { getAdminAuthState } from '@/lib/admin/auth';
-import { isSupabaseConfigured } from '@/lib/supabase/client';
+import { isApiConfigured } from '@/lib/api/client';
+import { isServerApiConfigured } from '@/lib/api/server';
 import { AdminLoginForm } from '@/components/admin/AdminLoginForm';
 import { AdminAccessDenied } from '@/components/admin/AdminAccessDenied';
 
@@ -32,7 +33,7 @@ export default async function AdminLoginPage({
 
   return (
     <AdminLoginForm
-      supabaseReady={isSupabaseConfigured()}
+      apiReady={isServerApiConfigured() && isApiConfigured()}
       initialError={initialError}
     />
   );

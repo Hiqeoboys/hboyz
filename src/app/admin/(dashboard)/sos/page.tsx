@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import { loadProfilesMap, requireAdminPageSession } from '@/lib/admin/auth';
+import { serverApiFetch } from '@/lib/api/server';
 import type { SosAlertRow, SosStatus } from '@/lib/admin/types';
 import { AdminTableContentSkeleton } from '@/components/admin/AdminSkeletons';
 import { SosAuditTable } from '@/components/admin/SosAuditTable';
@@ -26,44 +27,28 @@ async function SosDataSection({
 }) {
   const session = await requireAdminPageSession();
   if (!session) return null;
-  const { supabase } = session;
 
-  let rowsQuery = supabase
-    .from('sos_alerts')
-    .select(
-      'id, user_id, lat, lng, accuracy_m, altitude_m, battery_pct, sos_mode, category, mountain_name, area_label, local_time_hhmm, message, status, push_dispatched_at, created_at, received_at, cancelled_at, dispatch_count, delivery_status'
-    )
-    .order('received_at', { ascending: false })
-    .limit(PAGE_SIZE + 1);
+  const qs = new URLSearchParams({ limit: String(PAGE_SIZE + 1) });
+  if (statusFilter !== 'all') qs.set('status', statusFilter);
+  if (beforeCursor) qs.set('before', beforeCursor);
 
-  let countQuery = supabase.from('sos_alerts').select('id', { count: 'exact', head: true });
+  const res = await serverApiFetch<{ alerts?: SosAlertRow[]; totalCount?: number }>(
+    `/v1/admin/sos?${qs.toString()}`,
+  );
 
-  if (statusFilter !== 'all') {
-    rowsQuery = rowsQuery.eq('status', statusFilter);
-    countQuery = countQuery.eq('status', statusFilter);
-  }
-  if (beforeCursor) {
-    rowsQuery = rowsQuery.lt('received_at', beforeCursor);
-  }
-
-  const [rowsRes, countRes] = await Promise.all([rowsQuery, countQuery]);
-
-  const rawAlerts = (rowsRes.data ?? []) as SosAlertRow[];
+  const rawAlerts = res.data?.alerts ?? [];
   const hasMore = rawAlerts.length > PAGE_SIZE;
   const alerts = hasMore ? rawAlerts.slice(0, PAGE_SIZE) : rawAlerts;
   const nextCursor = hasMore ? alerts[alerts.length - 1]?.received_at ?? null : null;
 
-  const profilesMap = await loadProfilesMap(
-    supabase,
-    alerts.map((a) => a.user_id)
-  );
+  const profilesMap = await loadProfilesMap(alerts.map((a) => a.user_id));
 
   return (
     <SosAuditTable
       alerts={alerts}
       profilesMap={profilesMap}
-      totalCount={countRes.count ?? alerts.length}
-      loadError={rowsRes.error?.message ?? null}
+      totalCount={res.data?.totalCount ?? alerts.length}
+      loadError={!res.ok ? (res.errorMessage ?? 'Gagal memuat log SOS.') : null}
       initialStatus={statusFilter}
       hasCursor={Boolean(beforeCursor)}
       nextCursor={nextCursor}

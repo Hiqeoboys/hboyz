@@ -1,25 +1,36 @@
 import type { NextConfig } from 'next';
 import { withSentryConfig } from '@sentry/nextjs/config';
 
-const resolvedSupabaseUrl = (
-  process.env.NEXT_PUBLIC_SUPABASE_URL ||
-  process.env.SUPABASE_URL ||
-  ''
-).trim();
+const resolvedApiUrl = (
+  process.env.NEXT_PUBLIC_API_BASE_URL ||
+  process.env.HIQEO_API_BASE_URL ||
+  'https://api.hiqeo.com'
+)
+  .trim()
+  .replace(/\/+$/, '');
 
-const resolvedSupabaseAnonKey = (
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-  process.env.SUPABASE_ANON_KEY ||
-  process.env.SUPABASE_PUBLISHABLE_KEY ||
-  ''
-).trim();
+let resolvedApiOrigin = 'https://api.hiqeo.com';
+let resolvedApiWsOrigin = 'wss://api.hiqeo.com';
+try {
+  const parsed = new URL(resolvedApiUrl);
+  resolvedApiOrigin = parsed.origin;
+  resolvedApiWsOrigin = `${parsed.protocol === 'https:' ? 'wss:' : 'ws:'}//${parsed.host}`;
+} catch {
+  // Keep production default origins when env value is malformed.
+}
+
+const apiHttpSources =
+  resolvedApiOrigin === 'https://api.hiqeo.com'
+    ? 'https://api.hiqeo.com'
+    : `${resolvedApiOrigin} https://api.hiqeo.com`;
+const apiWsSources =
+  resolvedApiWsOrigin === 'wss://api.hiqeo.com'
+    ? 'wss://api.hiqeo.com'
+    : `${resolvedApiWsOrigin} wss://api.hiqeo.com`;
 
 const resolvedPublicEnv: Record<string, string> = {};
-if (resolvedSupabaseUrl) {
-  resolvedPublicEnv.NEXT_PUBLIC_SUPABASE_URL = resolvedSupabaseUrl;
-}
-if (resolvedSupabaseAnonKey) {
-  resolvedPublicEnv.NEXT_PUBLIC_SUPABASE_ANON_KEY = resolvedSupabaseAnonKey;
+if (process.env.NEXT_PUBLIC_API_BASE_URL || process.env.HIQEO_API_BASE_URL) {
+  resolvedPublicEnv.NEXT_PUBLIC_API_BASE_URL = resolvedApiUrl;
 }
 
 const contentSecurityPolicy = [
@@ -27,8 +38,8 @@ const contentSecurityPolicy = [
   "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com data:",
-  "img-src 'self' data: blob: https://*.supabase.co https://*.r2.dev https://*.googleusercontent.com",
-  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.r2.dev https://*.ingest.sentry.io https://*.ingest.us.sentry.io https://*.ingest.de.sentry.io",
+  `img-src 'self' data: blob: ${apiHttpSources} https://*.r2.dev https://*.googleusercontent.com`,
+  `connect-src 'self' ${apiHttpSources} ${apiWsSources} https://*.r2.dev https://*.ingest.sentry.io https://*.ingest.us.sentry.io https://*.ingest.de.sentry.io`,
   "worker-src 'self' blob:",
   "frame-ancestors 'none'",
   "object-src 'none'",

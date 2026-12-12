@@ -14,7 +14,7 @@ export function AuthModal() {
     authModalOpen,
     authModalContext,
     errorMessage,
-    supabaseReady,
+    apiReady,
     closeAuthModal,
     signInWithProvider,
     signOut,
@@ -39,7 +39,7 @@ export function AuthModal() {
 
   const displayName =
     profile?.full_name ||
-    (user?.user_metadata?.full_name as string | undefined) ||
+    user?.full_name ||
     user?.email ||
     'Akun Hiqeo';
 
@@ -131,9 +131,9 @@ export function AuthModal() {
             >
               Masuk dengan Apple
             </button>
-            {!supabaseReady && (
+            {!apiReady && (
               <p className="pt-2 text-xs text-slateMuted text-center leading-relaxed">
-                Autentikasi aktif setelah NEXT_PUBLIC_SUPABASE_URL dan NEXT_PUBLIC_SUPABASE_ANON_KEY dikonfigurasi.
+                Autentikasi aktif setelah NEXT_PUBLIC_API_BASE_URL dikonfigurasi.
               </p>
             )}
           </div>

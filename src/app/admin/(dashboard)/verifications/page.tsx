@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import { loadProfilesMap, requireAdminPageSession } from '@/lib/admin/auth';
+import { serverApiFetch } from '@/lib/api/server';
 import type {
   StudentVerificationRow,
   VerificationMethod,
@@ -33,46 +34,34 @@ async function VerificationsDataSection({
 }) {
   const session = await requireAdminPageSession();
   if (!session) return null;
-  const { supabase } = session;
 
-  let rowsQuery = supabase
-    .from('student_verifications')
-    .select(
-      'id, user_id, full_name, institution_name, student_id_number, document_bucket, document_path, verification_method, academic_email_domain, status, rejection_reason, admin_notes, reviewed_by, reviewed_at, created_at, updated_at'
-    )
-    .order('created_at', { ascending: false })
-    .limit(PAGE_SIZE + 1);
+  const qs = new URLSearchParams({ limit: String(PAGE_SIZE + 1) });
+  if (statusFilter !== 'all') qs.set('status', statusFilter);
+  if (methodFilter !== 'all') qs.set('method', methodFilter);
+  if (beforeCursor) qs.set('before', beforeCursor);
 
-  let countQuery = supabase.from('student_verifications').select('id', { count: 'exact', head: true });
+  const res = await serverApiFetch<{
+    verifications?: Array<Partial<StudentVerificationRow> & { id: string; user_id: string }>;
+    totalCount?: number;
+  }>(`/v1/admin/verifications?${qs.toString()}`);
 
-  if (statusFilter !== 'all') {
-    rowsQuery = rowsQuery.eq('status', statusFilter);
-    countQuery = countQuery.eq('status', statusFilter);
-  }
-  if (methodFilter !== 'all') {
-    rowsQuery = rowsQuery.eq('verification_method', methodFilter);
-    countQuery = countQuery.eq('verification_method', methodFilter);
-  }
-  if (beforeCursor) {
-    rowsQuery = rowsQuery.lt('created_at', beforeCursor);
-  }
-
-  const [rowsRes, countRes] = await Promise.all([rowsQuery, countQuery]);
-
-  const rawRows = (rowsRes.data ?? []) as StudentVerificationRow[];
+  const rawRows = (res.data?.verifications ?? []).map((row) => ({
+    ...row,
+    document_bucket: row.document_bucket ?? 'student-verifications',
+  })) as StudentVerificationRow[];
   const hasMore = rawRows.length > PAGE_SIZE;
   const verifications = hasMore ? rawRows.slice(0, PAGE_SIZE) : rawRows;
   const nextCursor = hasMore ? verifications[verifications.length - 1]?.created_at ?? null : null;
 
   const ids = verifications.flatMap((v) => [v.user_id, v.reviewed_by]);
-  const profilesMap = await loadProfilesMap(supabase, ids);
+  const profilesMap = await loadProfilesMap(ids);
 
   return (
     <VerificationsManager
       verifications={verifications}
       profilesMap={profilesMap}
-      totalCount={countRes.count ?? verifications.length}
-      loadError={rowsRes.error?.message ?? null}
+      totalCount={res.data?.totalCount ?? verifications.length}
+      loadError={!res.ok ? (res.errorMessage ?? 'Gagal memuat data verifikasi.') : null}
       initialStatus={statusFilter}
       initialMethod={methodFilter}
       hasCursor={Boolean(beforeCursor)}

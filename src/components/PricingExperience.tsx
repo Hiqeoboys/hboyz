@@ -15,7 +15,7 @@ import { useHiqeoAuth } from '@/components/AuthProvider';
 import { TransitionLink } from '@/components/BlockTransitionProvider';
 import { PriceOdometer } from '@/components/PriceOdometer';
 import { HIQEO_PLANS, HiqeoPlanId } from '@/data/hiqeo-content';
-import { formatIndonesianDate, isLifetimePlanId } from '@/lib/supabase/types';
+import { formatIndonesianDate, isLifetimePlanId } from '@/lib/api/types';
 import { cn } from '@/lib/utils';
 
 interface ManageSubscriptionModalProps {
@@ -195,7 +195,7 @@ export function PricingExperience() {
 
   const displayName =
     profile?.full_name ||
-    (user?.user_metadata?.full_name as string | undefined) ||
+    user?.full_name ||
     user?.email ||
     'Akun Hiqeo';
 

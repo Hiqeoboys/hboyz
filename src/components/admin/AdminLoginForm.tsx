@@ -5,13 +5,13 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, KeyRound, Loader2, ShieldAlert } from 'lucide-react';
 import { HiqeoBrandMark } from '@/components/HiqeoBrandMark';
-import { getSupabaseBrowserClient } from '@/lib/supabase/client';
+import { buildOAuthStartUrl } from '@/lib/api/client';
 
 export function AdminLoginForm({
-  supabaseReady,
+  apiReady,
   initialError,
 }: {
-  supabaseReady: boolean;
+  apiReady: boolean;
   initialError: string | null;
 }) {
   const router = useRouter();
@@ -22,8 +22,8 @@ export function AdminLoginForm({
 
   async function handleEmailLogin(event: React.FormEvent) {
     event.preventDefault();
-    if (!supabaseReady) {
-      setErrorMsg('Konfigurasi Supabase belum aktif di environment.');
+    if (!apiReady) {
+      setErrorMsg('Konfigurasi API backend belum aktif di environment.');
       return;
     }
     const cleanEmail = email.trim();
@@ -32,21 +32,17 @@ export function AdminLoginForm({
       return;
     }
 
-    const supabase = getSupabaseBrowserClient();
-    if (!supabase) {
-      setErrorMsg('Klien Supabase tidak tersedia.');
-      return;
-    }
-
     setSubmitting('email');
     setErrorMsg(null);
     try {
-      const { error } = await supabase.auth.signInWithPassword({
-        email: cleanEmail,
-        password,
+      const res = await fetch('/api/auth/password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: cleanEmail, password }),
       });
-      if (error) {
-        setErrorMsg(error.message || 'Gagal masuk. Periksa kredensial Anda.');
+      const payload = (await res.json().catch(() => null)) as { error?: string } | null;
+      if (!res.ok) {
+        setErrorMsg(payload?.error || 'Gagal masuk. Periksa kredensial Anda.');
         return;
       }
       router.replace('/admin');
@@ -58,30 +54,15 @@ export function AdminLoginForm({
     }
   }
 
-  async function handleGoogleLogin() {
-    const supabase = getSupabaseBrowserClient();
-    if (!supabase) {
-      setErrorMsg('Konfigurasi Supabase belum aktif.');
+  function handleGoogleLogin() {
+    const startUrl = buildOAuthStartUrl('google', '/admin');
+    if (!startUrl) {
+      setErrorMsg('Konfigurasi NEXT_PUBLIC_API_BASE_URL belum aktif.');
       return;
     }
     setSubmitting('google');
     setErrorMsg(null);
-    try {
-      const origin = window.location.origin;
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: {
-          redirectTo: `${origin}/auth/callback?next=/admin`,
-        },
-      });
-      if (error) {
-        setErrorMsg(`Login Google gagal: ${error.message}`);
-        setSubmitting(null);
-      }
-    } catch {
-      setErrorMsg('Tidak dapat memulai alur OAuth Google.');
-      setSubmitting(null);
-    }
+    window.location.assign(startUrl);
   }
 
   return (
@@ -102,12 +83,12 @@ export function AdminLoginForm({
           atau <code className="font-mono text-frost">moderator</code>.
         </p>
 
-        {!supabaseReady && (
+        {!apiReady && (
           <div className="mt-4 rounded-xl bg-amber-400/10 border border-amber-400/30 px-4 py-3 text-xs text-frost flex items-start gap-2.5">
             <ShieldAlert className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" aria-hidden="true" />
             <span>
-              Setel <code className="font-mono">NEXT_PUBLIC_SUPABASE_URL</code> dan{' '}
-              <code className="font-mono">NEXT_PUBLIC_SUPABASE_ANON_KEY</code> terlebih dahulu.
+              Setel <code className="font-mono">NEXT_PUBLIC_API_BASE_URL</code> dan{' '}
+              <code className="font-mono">HIQEO_API_BASE_URL</code> terlebih dahulu.
             </span>
           </div>
         )}
@@ -162,7 +143,7 @@ export function AdminLoginForm({
 
           <button
             type="submit"
-            disabled={submitting !== null || !supabaseReady}
+            disabled={submitting !== null || !apiReady}
             className="w-full min-h-[46px] rounded-xl bg-alabaster text-ctaInk text-sm font-bold inline-flex items-center justify-center gap-2 hover:bg-white transition-colors disabled:opacity-50"
           >
             {submitting === 'email' ? (
@@ -184,8 +165,8 @@ export function AdminLoginForm({
 
         <button
           type="button"
-          disabled={submitting !== null || !supabaseReady}
-          onClick={() => void handleGoogleLogin()}
+          disabled={submitting !== null || !apiReady}
+          onClick={handleGoogleLogin}
           className="w-full min-h-[46px] rounded-xl border border-white/15 bg-obsidian/60 text-frost text-sm font-semibold inline-flex items-center justify-center gap-2.5 hover:bg-white/5 transition-colors disabled:opacity-50"
         >
           {submitting === 'google' && (

@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import { loadProfilesMap, requireAdminPageSession } from '@/lib/admin/auth';
+import { serverApiFetch } from '@/lib/api/server';
 import type { AdminAuditLogRow } from '@/lib/admin/types';
 import { AdminTableContentSkeleton } from '@/components/admin/AdminSkeletons';
 import { AuditLogTable, type AuditScopeFilter } from '@/components/admin/AuditLogTable';
@@ -26,53 +27,28 @@ async function AuditDataSection({
 }) {
   const session = await requireAdminPageSession();
   if (!session) return null;
-  const { supabase } = session;
 
-  let rowsQuery = supabase
-    .from('admin_audit_logs')
-    .select('id, admin_id, action, target_type, target_id, metadata, created_at')
-    .order('created_at', { ascending: false })
-    .limit(PAGE_SIZE + 1);
+  const qs = new URLSearchParams({ limit: String(PAGE_SIZE + 1) });
+  if (scopeFilter !== 'all') qs.set('scope', scopeFilter);
+  if (beforeCursor) qs.set('before', beforeCursor);
 
-  let countQuery = supabase.from('admin_audit_logs').select('id', { count: 'exact', head: true });
+  const res = await serverApiFetch<{ logs?: AdminAuditLogRow[]; totalCount?: number }>(
+    `/v1/admin/audit?${qs.toString()}`,
+  );
 
-  if (scopeFilter === 'report') {
-    rowsQuery = rowsQuery.like('action', 'report.%');
-    countQuery = countQuery.like('action', 'report.%');
-  } else if (scopeFilter === 'student_verification') {
-    rowsQuery = rowsQuery.like('action', 'student_verification.%');
-    countQuery = countQuery.like('action', 'student_verification.%');
-  } else if (scopeFilter === 'other') {
-    rowsQuery = rowsQuery
-      .not('action', 'like', 'report.%')
-      .not('action', 'like', 'student_verification.%');
-    countQuery = countQuery
-      .not('action', 'like', 'report.%')
-      .not('action', 'like', 'student_verification.%');
-  }
-
-  if (beforeCursor) {
-    rowsQuery = rowsQuery.lt('created_at', beforeCursor);
-  }
-
-  const [rowsRes, countRes] = await Promise.all([rowsQuery, countQuery]);
-
-  const rawLogs = (rowsRes.data ?? []) as AdminAuditLogRow[];
+  const rawLogs = res.data?.logs ?? [];
   const hasMore = rawLogs.length > PAGE_SIZE;
   const logs = hasMore ? rawLogs.slice(0, PAGE_SIZE) : rawLogs;
   const nextCursor = hasMore ? logs[logs.length - 1]?.created_at ?? null : null;
 
-  const profilesMap = await loadProfilesMap(
-    supabase,
-    logs.map((l) => l.admin_id)
-  );
+  const profilesMap = await loadProfilesMap(logs.map((l) => l.admin_id));
 
   return (
     <AuditLogTable
       logs={logs}
       profilesMap={profilesMap}
-      totalCount={countRes.count ?? logs.length}
-      loadError={rowsRes.error?.message ?? null}
+      totalCount={res.data?.totalCount ?? logs.length}
+      loadError={!res.ok ? (res.errorMessage ?? 'Gagal memuat log audit.') : null}
       initialScope={scopeFilter}
       hasCursor={Boolean(beforeCursor)}
       nextCursor={nextCursor}

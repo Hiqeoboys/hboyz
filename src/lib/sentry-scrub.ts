@@ -79,7 +79,7 @@ const SENSITIVE_FRAGMENTS = [
 
 const BEARER_REGEX = /Bearer\s+[A-Za-z0-9\-._~+/]+=*/gi;
 const JWT_REGEX = /eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]+/g;
-const SUPABASE_KEY_REGEX = /\b(?:sb_secret|sbp)_[A-Za-z0-9_-]+/g;
+const LEGACY_SECRET_KEY_REGEX = /\b(?:sb_secret|sbp)_[A-Za-z0-9_-]+/g;
 const DISCORD_WEBHOOK_REGEX = /https:\/\/(?:canary\.|ptb\.)?discord(?:app)?\.com\/api\/webhooks\/[0-9]+\/[A-Za-z0-9_-]+/gi;
 const TELEGRAM_BOT_REGEX = /\bbot\d{6,}:[A-Za-z0-9_-]{20,}/g;
 const OAUTH_CODE_REGEX = /([?&]code=)[^&\s#]+/gi;
@@ -106,7 +106,7 @@ export function scrubText(input: string): string {
   return input
     .replace(BEARER_REGEX, `Bearer ${REDACTED}`)
     .replace(JWT_REGEX, '[REDACTED_JWT]')
-    .replace(SUPABASE_KEY_REGEX, '[REDACTED_SECRET]')
+    .replace(LEGACY_SECRET_KEY_REGEX, '[REDACTED_SECRET]')
     .replace(DISCORD_WEBHOOK_REGEX, '[REDACTED_WEBHOOK]')
     .replace(TELEGRAM_BOT_REGEX, '[REDACTED_BOT_TOKEN]')
     .replace(OAUTH_CODE_REGEX, `$1${REDACTED}`)

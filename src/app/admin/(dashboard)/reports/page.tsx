@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import { loadProfilesMap, requireAdminPageSession } from '@/lib/admin/auth';
+import { serverApiFetch } from '@/lib/api/server';
 import type { ReportCategory, ReportStatus, UserReportRow } from '@/lib/admin/types';
 import { AdminTableContentSkeleton } from '@/components/admin/AdminSkeletons';
 import { ReportsManager } from '@/components/admin/ReportsManager';
@@ -29,46 +30,30 @@ async function ReportsDataSection({
 }) {
   const session = await requireAdminPageSession();
   if (!session) return null;
-  const { supabase } = session;
 
-  let rowsQuery = supabase
-    .from('user_reports')
-    .select(
-      'id, reporter_id, target_user_id, reason, details, category, status, admin_notes, resolved_by, content_snippet, target_ref, metadata, created_at, updated_at'
-    )
-    .order('created_at', { ascending: false })
-    .limit(PAGE_SIZE + 1);
+  const qs = new URLSearchParams({ limit: String(PAGE_SIZE + 1) });
+  if (statusFilter !== 'all') qs.set('status', statusFilter);
+  if (categoryFilter !== 'all') qs.set('category', categoryFilter);
+  if (beforeCursor) qs.set('before', beforeCursor);
 
-  let countQuery = supabase.from('user_reports').select('id', { count: 'exact', head: true });
+  const res = await serverApiFetch<{ reports?: UserReportRow[]; totalCount?: number }>(
+    `/v1/admin/reports?${qs.toString()}`,
+  );
 
-  if (statusFilter !== 'all') {
-    rowsQuery = rowsQuery.eq('status', statusFilter);
-    countQuery = countQuery.eq('status', statusFilter);
-  }
-  if (categoryFilter !== 'all') {
-    rowsQuery = rowsQuery.eq('category', categoryFilter);
-    countQuery = countQuery.eq('category', categoryFilter);
-  }
-  if (beforeCursor) {
-    rowsQuery = rowsQuery.lt('created_at', beforeCursor);
-  }
-
-  const [rowsRes, countRes] = await Promise.all([rowsQuery, countQuery]);
-
-  const rawReports = (rowsRes.data ?? []) as UserReportRow[];
+  const rawReports = res.data?.reports ?? [];
   const hasMore = rawReports.length > PAGE_SIZE;
   const reports = hasMore ? rawReports.slice(0, PAGE_SIZE) : rawReports;
   const nextCursor = hasMore ? reports[reports.length - 1]?.created_at ?? null : null;
 
   const profileIds = reports.flatMap((r) => [r.reporter_id, r.target_user_id, r.resolved_by]);
-  const profilesMap = await loadProfilesMap(supabase, profileIds);
+  const profilesMap = await loadProfilesMap(profileIds);
 
   return (
     <ReportsManager
       reports={reports}
       profilesMap={profilesMap}
-      totalCount={countRes.count ?? reports.length}
-      loadError={rowsRes.error?.message ?? null}
+      totalCount={res.data?.totalCount ?? reports.length}
+      loadError={!res.ok ? (res.errorMessage ?? 'Gagal memuat laporan.') : null}
       initialStatus={statusFilter}
       initialCategory={categoryFilter}
       hasCursor={Boolean(beforeCursor)}

@@ -210,11 +210,11 @@ export const GPX_CATALOG: readonly GpxCatalogItem[] = [
     "mountain": "Liman",
     "via": "Pulosari",
     "fileName": "LIMAN VIA PULOSARI.gpx",
-    "distanceKm": 8.6,
-    "startEleM": 1245,
+    "distanceKm": 13.55,
+    "startEleM": 828,
     "maxEleM": 2552,
-    "gainM": 1304,
-    "trackpointCount": 452,
+    "gainM": 1718,
+    "trackpointCount": 643,
     "waypointCount": 7
   },
   {
@@ -234,12 +234,12 @@ export const GPX_CATALOG: readonly GpxCatalogItem[] = [
     "mountain": "Manglayang",
     "via": "Batu Kuda",
     "fileName": "MANGLAYANG VIA BATU KUDA.gpx",
-    "distanceKm": 2.08,
-    "startEleM": 1118,
+    "distanceKm": 1.91,
+    "startEleM": 1165,
     "maxEleM": 1827,
-    "gainM": 717,
-    "trackpointCount": 127,
-    "waypointCount": 1
+    "gainM": 670,
+    "trackpointCount": 121,
+    "waypointCount": 5
   },
   {
     "id": "merbabu_via_selo",
@@ -318,11 +318,11 @@ export const GPX_CATALOG: readonly GpxCatalogItem[] = [
     "mountain": "Raung",
     "via": "Kalibaru",
     "fileName": "RAUNG VIA KALIBARU.gpx",
-    "distanceKm": 10.87,
-    "startEleM": 905,
-    "maxEleM": 3344,
-    "gainM": 2391,
-    "trackpointCount": 367,
+    "distanceKm": 15.81,
+    "startEleM": 612,
+    "maxEleM": 3332,
+    "gainM": 2684,
+    "trackpointCount": 473,
     "waypointCount": 11
   },
   {
@@ -336,6 +336,18 @@ export const GPX_CATALOG: readonly GpxCatalogItem[] = [
     "gainM": 2645,
     "trackpointCount": 644,
     "waypointCount": 6
+  },
+  {
+    "id": "sagara_via_sagara",
+    "mountain": "Sagara",
+    "via": "Sagara",
+    "fileName": "SAGARA VIA SAGARA.gpx",
+    "distanceKm": 3.14,
+    "startEleM": 1270,
+    "maxEleM": 2146,
+    "gainM": 876,
+    "trackpointCount": 101,
+    "waypointCount": 5
   },
   {
     "id": "salak_via_cidahu",

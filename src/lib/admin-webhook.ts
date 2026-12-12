@@ -12,13 +12,9 @@ export interface AdminAlertPayload {
  * Mengirim notifikasi operasional ringan ke Discord atau Telegram melalui
  * `process.env.ADMIN_ALERT_WEBHOOK_URL` (opsional, server-only).
  *
- * Cara menghubungkan Supabase Database Webhook untuk ping instan SOS/Laporan baru:
- * 1. Buka Supabase Dashboard -> Database -> Webhooks -> Create Webhook.
- * 2. Buat webhook untuk tabel `public.sos_events` (Event: INSERT) dan `public.user_reports` (Event: INSERT).
- * 3. Arahkan HTTP Request `POST` ke `https://<domain-web>/api/admin/webhooks/supabase`.
- * 4. Tambahkan HTTP Header `x-hiqeo-webhook-secret` berisi nilai `ADMIN_WEBHOOK_SECRET`.
- * 5. Setel `ADMIN_ALERT_WEBHOOK_URL` (Discord Webhook URL atau Telegram Bot `sendMessage` URL)
- *    serta `ADMIN_ALERT_TELEGRAM_CHAT_ID` bila menggunakan bot Telegram.
+ * Setel `ADMIN_ALERT_WEBHOOK_URL` (Discord Webhook URL atau Telegram Bot
+ * `sendMessage` URL) serta `ADMIN_ALERT_TELEGRAM_CHAT_ID` bila menggunakan
+ * bot Telegram; alert SOS dan laporan dipicu oleh server aksi admin dan backend AWS.
  */
 export async function sendAdminAlertWebhook(
   payload: AdminAlertPayload

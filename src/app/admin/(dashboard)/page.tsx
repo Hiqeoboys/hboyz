@@ -12,8 +12,9 @@ import {
   Users,
 } from 'lucide-react';
 import { loadProfilesMap, requireAdminPageSession } from '@/lib/admin/auth';
+import { serverApiFetch } from '@/lib/api/server';
 import {
-  deriveSupabaseLogsUrl,
+  deriveApiHealthUrl,
   formatAdminTimestamp,
   formatProfileLabel,
 } from '@/lib/admin/types';
@@ -43,65 +44,54 @@ type RecentEvent =
     status: string;
   };
 
+interface OverviewResponse {
+  kpi?: {
+    open_reports: number;
+    pending_verifications: number;
+    active_sos: number;
+    sos_last_24h: number;
+    total_users: number;
+    active_plus_users: number;
+  };
+  recentReports?: Array<{
+    id: string;
+    reporter_id: string;
+    reason: string;
+    category: string;
+    status: string;
+    created_at: string;
+  }>;
+  recentSos?: Array<{
+    id: string;
+    user_id: string;
+    mountain_name: string | null;
+    area_label: string | null;
+    lat: number;
+    lng: number;
+    status: string;
+    received_at: string;
+  }>;
+}
+
 async function OverviewKpiSection() {
   const session = await requireAdminPageSession();
   if (!session) return null;
-  const { supabase } = session;
-  const nowIso = new Date().toISOString();
-  const last24hIso = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
 
-  const [
-    openReportsRes,
-    pendingVerifsRes,
-    sos24hRes,
-    activeSosRes,
-    totalUsersRes,
-    activePlusRes,
-  ] = await Promise.all([
-    supabase
-      .from('user_reports')
-      .select('id', { count: 'exact', head: true })
-      .in('status', ['open', 'in_review']),
-    supabase
-      .from('student_verifications')
-      .select('id', { count: 'exact', head: true })
-      .eq('status', 'pending')
-      .eq('verification_method', 'manual_ktm'),
-    supabase
-      .from('sos_events')
-      .select('id', { count: 'exact', head: true })
-      .gte('received_at', last24hIso),
-    supabase
-      .from('sos_events')
-      .select('id', { count: 'exact', head: true })
-      .eq('status', 'active'),
-    supabase.from('profiles').select('id', { count: 'estimated', head: true }),
-    supabase
-      .from('profiles')
-      .select('id', { count: 'exact', head: true })
-      .eq('is_plus', true)
-      .or(`plus_expires_at.is.null,plus_expires_at.gt.${nowIso}`),
-  ]);
-
-  const queryErrors = [
-    openReportsRes.error?.message,
-    pendingVerifsRes.error?.message,
-    sos24hRes.error?.message,
-  ].filter(Boolean);
+  const res = await serverApiFetch<OverviewResponse>('/v1/admin/overview');
+  const kpi = res.data?.kpi;
 
   return (
     <div className="space-y-4">
-      {queryErrors.length > 0 && (
+      {!res.ok && (
         <div
           role="alert"
           className="rounded-xl bg-amber-400/10 border border-amber-400/35 p-4 flex items-start gap-3 text-sm text-frost"
         >
           <AlertCircle className="w-5 h-5 text-amber-300 shrink-0 mt-0.5" aria-hidden="true" />
           <div>
-            <div className="font-bold">Sebagian kueri admin gagal dimuat</div>
+            <div className="font-bold">Sebagian metrik admin gagal dimuat</div>
             <p className="text-xs text-slateMuted mt-1 leading-relaxed">
-              Pastikan migrasi <code className="font-mono text-frost">20261129210000_admin_monitoring_panel.sql</code> sudah dijalankan.
-              Detail: <span className="font-mono">{queryErrors[0]}</span>
+              Detail: <span className="font-mono">{res.errorMessage || 'API tidak terjangkau'}</span>
             </p>
           </div>
         </div>
@@ -118,7 +108,7 @@ async function OverviewKpiSection() {
             <Flag className="w-4 h-4 text-amber-300" strokeWidth={1.75} aria-hidden="true" />
           </div>
           <div className="mt-3 text-3xl font-mono font-bold text-frost">
-            {openReportsRes.count ?? 0}
+            {kpi?.open_reports ?? 0}
           </div>
           <div className="mt-2 flex items-center justify-between text-xs text-slateMuted">
             <span>Status open &amp; in review</span>
@@ -136,7 +126,7 @@ async function OverviewKpiSection() {
             <GraduationCap className="w-4 h-4 text-alpineTeal" strokeWidth={1.75} aria-hidden="true" />
           </div>
           <div className="mt-3 text-3xl font-mono font-bold text-frost">
-            {pendingVerifsRes.count ?? 0}
+            {kpi?.pending_verifications ?? 0}
           </div>
           <div className="mt-2 flex items-center justify-between text-xs text-slateMuted">
             <span>Antrean KTM Hiqeo Plus</span>
@@ -154,10 +144,10 @@ async function OverviewKpiSection() {
             <Siren className="w-4 h-4 text-sosCrimson" strokeWidth={1.75} aria-hidden="true" />
           </div>
           <div className="mt-3 text-3xl font-mono font-bold text-frost">
-            {sos24hRes.count ?? 0}
+            {kpi?.sos_last_24h ?? 0}
           </div>
           <div className="mt-2 flex items-center justify-between text-xs text-slateMuted">
-            <span>{activeSosRes.count ?? 0} sinyal sedang aktif</span>
+            <span>{kpi?.active_sos ?? 0} sinyal sedang aktif</span>
             <ArrowUpRight className="w-3.5 h-3.5 group-hover:text-alpineTeal transition-colors" aria-hidden="true" />
           </div>
         </Link>
@@ -168,10 +158,10 @@ async function OverviewKpiSection() {
             <Users className="w-4 h-4 text-emeraldCheck" strokeWidth={1.75} aria-hidden="true" />
           </div>
           <div className="mt-3 text-3xl font-mono font-bold text-frost">
-            {totalUsersRes.count ?? 0}
+            {kpi?.total_users ?? 0}
           </div>
           <div className="mt-2 text-xs text-alpineTeal font-mono">
-            {activePlusRes.count ?? 0} Active Hiqeo Plus
+            {kpi?.active_plus_users ?? 0} Active Hiqeo Plus
           </div>
         </div>
       </section>
@@ -182,47 +172,17 @@ async function OverviewKpiSection() {
 async function OverviewRecentEventsSection() {
   const session = await requireAdminPageSession();
   if (!session) return null;
-  const { supabase } = session;
 
-  const [recentReportsRes, recentSosRes] = await Promise.all([
-    supabase
-      .from('user_reports')
-      .select('id, reporter_id, reason, category, status, created_at')
-      .order('created_at', { ascending: false })
-      .limit(5),
-    supabase
-      .from('sos_alerts')
-      .select('id, user_id, mountain_name, area_label, lat, lng, status, received_at')
-      .order('received_at', { ascending: false })
-      .limit(5),
-  ]);
-
-  const queryError = recentReportsRes.error?.message ?? recentSosRes.error?.message ?? null;
-
-  const reportRows = (recentReportsRes.data ?? []) as Array<{
-    id: string;
-    reporter_id: string;
-    reason: string;
-    category: string;
-    status: string;
-    created_at: string;
-  }>;
-  const sosRows = (recentSosRes.data ?? []) as Array<{
-    id: string;
-    user_id: string;
-    mountain_name: string | null;
-    area_label: string | null;
-    lat: number;
-    lng: number;
-    status: string;
-    received_at: string;
-  }>;
+  const res = await serverApiFetch<OverviewResponse>('/v1/admin/overview');
+  const queryError = !res.ok ? (res.errorMessage ?? 'Gagal memuat kejadian terbaru.') : null;
+  const reportRows = res.data?.recentReports ?? [];
+  const sosRows = res.data?.recentSos ?? [];
 
   const actorIds = [
-    ...reportRows.map((r) => r.reporter_id),
-    ...sosRows.map((s) => s.user_id),
+    ...reportRows.map((r) => r.reporter_id).filter(Boolean),
+    ...sosRows.map((s) => s.user_id).filter(Boolean),
   ];
-  const profilesMap = await loadProfilesMap(supabase, actorIds);
+  const profilesMap = await loadProfilesMap(actorIds);
 
   const mergedEvents: RecentEvent[] = [
     ...reportRows.map((r) => ({
@@ -344,7 +304,7 @@ async function OverviewRecentEventsSection() {
 export default function AdminOverviewPage() {
   const sentryDsnConfigured = Boolean(process.env.NEXT_PUBLIC_SENTRY_DSN?.trim());
   const sentryDashboardUrl = process.env.NEXT_PUBLIC_SENTRY_DASHBOARD_URL?.trim() || null;
-  const supabaseLogsUrl = deriveSupabaseLogsUrl();
+  const apiHealthUrl = deriveApiHealthUrl();
   const webhookConfigured = Boolean(process.env.ADMIN_ALERT_WEBHOOK_URL?.trim());
 
   return (
@@ -359,16 +319,16 @@ export default function AdminOverviewPage() {
           </h1>
         </div>
         <div className="text-xs font-mono text-slateMuted">
-          RLS Server-Verified
+          JWT RBAC Server-Verified
         </div>
       </div>
 
+      {/* Sentry & Backend Health Integration Panel */}
       <Suspense fallback={<AdminKpiGridSkeleton />}>
         <OverviewKpiSection />
       </Suspense>
 
-      {/* Sentry & Supabase Logs Integration Panel */}
-      <section aria-label="Integrasi Sentry dan Log Supabase" className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <section aria-label="Integrasi Sentry dan Status Server" className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <div className="rounded-2xl bg-surface border border-white/10 p-5 flex flex-col justify-between gap-4">
           <div>
             <div className="flex items-center justify-between">
@@ -413,30 +373,30 @@ export default function AdminOverviewPage() {
           <div>
             <div className="flex items-center justify-between">
               <span className="text-xs font-mono uppercase tracking-[0.12em] text-slateMuted">
-                Supabase Infrastructure
+                AWS EC2 Infrastructure
               </span>
               <Activity className="w-4 h-4 text-alpineTeal" strokeWidth={1.75} aria-hidden="true" />
             </div>
             <h2 className="mt-2 text-base font-bold text-frost">
-              Supabase Edge &amp; DB Logs
+              Fastify API, Redis &amp; PostgreSQL
             </h2>
             <p className="mt-1.5 text-xs text-slateMuted leading-relaxed">
-              Pantau eksekusi Edge Functions (<span className="font-mono text-frost">send-push-notif</span>, <span className="font-mono text-frost">send-sos-whatsapp</span>) dan kueri Postgres.
+              Worker FCM, pengirim WhatsApp SOS, dan kueri PostGIS 5 km berjalan di instance tunggal <span className="font-mono text-frost">t4g.medium</span>.
             </p>
           </div>
-          {supabaseLogsUrl ? (
+          {apiHealthUrl ? (
             <a
-              href={supabaseLogsUrl}
+              href={apiHealthUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="min-h-[44px] px-4 rounded-xl bg-obsidian border border-white/15 hover:border-alpineTeal/40 text-xs font-semibold text-frost inline-flex items-center justify-between transition-colors"
             >
-              <span>Buka Supabase Edge Logs</span>
+              <span>Periksa Endpoint /health</span>
               <ExternalLink className="w-3.5 h-3.5 text-alpineTeal" aria-hidden="true" />
             </a>
           ) : (
             <div className="text-[11px] font-mono text-slateMuted rounded-xl bg-obsidian/60 border border-white/10 px-3 py-2.5">
-              URL proyek Supabase terdeteksi otomatis setelah env disetel.
+              Endpoint API terdeteksi otomatis setelah env disetel.
             </div>
           )}
         </div>
@@ -461,7 +421,7 @@ export default function AdminOverviewPage() {
               Webhook Notifikasi Kritis
             </h2>
             <p className="mt-1.5 text-xs text-slateMuted leading-relaxed">
-              Endpoint receiver siap di <span className="font-mono text-frost">/api/admin/webhooks/supabase</span> untuk ping SOS dan laporan baru.
+              Notifikasi tindak lanjut moderasi dan verifikasi dikirim ke Discord/Telegram dari server admin.
             </p>
           </div>
           <div className="flex items-center gap-2 text-[11px] font-mono text-slateMuted rounded-xl bg-obsidian/60 border border-white/10 px-3 py-2.5">

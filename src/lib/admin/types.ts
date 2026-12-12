@@ -175,18 +175,18 @@ export function formatCoordinates(lat: number, lng: number): string {
   return `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
 }
 
-export function deriveSupabaseLogsUrl(): string | null {
+export function deriveApiHealthUrl(): string | null {
   const raw = (
-    process.env.NEXT_PUBLIC_SUPABASE_URL ||
-    process.env.SUPABASE_URL ||
+    process.env.HIQEO_API_BASE_URL ||
+    process.env.NEXT_PUBLIC_API_BASE_URL ||
     ''
-  ).trim();
-  if (!raw || raw.includes('YOUR_PROJECT_REF')) return null;
+  )
+    .trim()
+    .replace(/\/+$/, '');
+  if (!raw || raw.includes('YOUR_')) return null;
   try {
-    const host = new URL(raw).hostname;
-    const projectRef = host.split('.')[0];
-    if (!projectRef) return null;
-    return `https://supabase.com/dashboard/project/${projectRef}/logs/edge-logs`;
+    const parsed = new URL(raw);
+    return `${parsed.origin}/health`;
   } catch {
     return null;
   }

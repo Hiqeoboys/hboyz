@@ -1,25 +1,25 @@
 'use client';
 
-import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import type { User } from '@supabase/supabase-js';
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import type { HiqeoPlanId } from '@/data/hiqeo-content';
-import { getSupabaseBrowserClient, isSupabaseConfigured } from '@/lib/supabase/client';
+import { buildOAuthStartUrl, isApiConfigured } from '@/lib/api/client';
 import {
   isProfilePlusActive,
   normalizePlusPlanId,
+  type HiqeoUser,
   type ProfileEntitlementRow,
-} from '@/lib/supabase/types';
+} from '@/lib/api/types';
 
 export type OAuthProvider = 'google' | 'apple';
 
 interface AuthContextValue {
-  user: User | null;
+  user: HiqeoUser | null;
   profile: ProfileEntitlementRow | null;
   activePlanId: HiqeoPlanId;
   hasActivePlus: boolean;
   loading: boolean;
   errorMessage: string | null;
-  supabaseReady: boolean;
+  apiReady: boolean;
   authModalOpen: boolean;
   authModalContext: string | null;
   openAuthModal: (contextNote?: string) => void;
@@ -36,7 +36,7 @@ const AuthContext = createContext<AuthContextValue>({
   hasActivePlus: false,
   loading: false,
   errorMessage: null,
-  supabaseReady: false,
+  apiReady: false,
   authModalOpen: false,
   authModalContext: null,
   openAuthModal: () => {},
@@ -51,113 +51,46 @@ export function useHiqeoAuth() {
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const supabaseReady = isSupabaseConfigured();
-  const [user, setUser] = useState<User | null>(null);
+  const apiReady = isApiConfigured();
+  const [user, setUser] = useState<HiqeoUser | null>(null);
   const [profile, setProfile] = useState<ProfileEntitlementRow | null>(null);
-  const [loading, setLoading] = useState<boolean>(supabaseReady);
+  const [loading, setLoading] = useState<boolean>(apiReady);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authModalContext, setAuthModalContext] = useState<string | null>(null);
-  const inFlightProfileUserIdRef = useRef<string | null>(null);
-  const lastLoadedProfileUserIdRef = useRef<string | null>(null);
-
-  const loadProfileForUser = useCallback(
-    async (targetUser: User | null, options?: { force?: boolean }) => {
-      if (!targetUser) {
-        lastLoadedProfileUserIdRef.current = null;
-        inFlightProfileUserIdRef.current = null;
-        setProfile(null);
-        return;
-      }
-      if (!options?.force && inFlightProfileUserIdRef.current === targetUser.id) {
-        return;
-      }
-      const supabase = getSupabaseBrowserClient();
-      if (!supabase) return;
-      inFlightProfileUserIdRef.current = targetUser.id;
-      try {
-        const { data, error } = await supabase
-          .from('profiles')
-          .select('id, username, full_name, avatar_url, is_plus, plus_plan_id, plus_expires_at')
-          .eq('id', targetUser.id)
-          .maybeSingle();
-
-        if (error) {
-          setErrorMessage('Gagal memuat status langganan akun.');
-          setProfile(null);
-          return;
-        }
-        lastLoadedProfileUserIdRef.current = targetUser.id;
-        setErrorMessage(null);
-        setProfile((data as ProfileEntitlementRow | null) ?? null);
-      } catch {
-        setErrorMessage('Koneksi ke server akun bermasalah.');
-        setProfile(null);
-      } finally {
-        if (inFlightProfileUserIdRef.current === targetUser.id) {
-          inFlightProfileUserIdRef.current = null;
-        }
-      }
-    },
-    []
-  );
 
   const refreshProfile = useCallback(async () => {
-    const supabase = getSupabaseBrowserClient();
-    if (!supabase) {
-      setLoading(false);
-      return;
-    }
     setLoading(true);
     try {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      const currentUser = session?.user ?? null;
-      setUser(currentUser);
-      await loadProfileForUser(currentUser, { force: true });
+      const res = await fetch('/api/auth/me', { cache: 'no-store' });
+      if (!res.ok) {
+        setErrorMessage('Gagal memuat status langganan akun.');
+        return;
+      }
+      const data = (await res.json()) as {
+        configured?: boolean;
+        user?: HiqeoUser | null;
+        profile?: ProfileEntitlementRow | null;
+      };
+      setErrorMessage(null);
+      setUser(data.user ?? null);
+      setProfile(data.profile ?? null);
     } catch {
-      setErrorMessage('Tidak dapat memeriksa sesi akun.');
+      setErrorMessage('Koneksi ke server akun bermasalah.');
+      setUser(null);
+      setProfile(null);
     } finally {
       setLoading(false);
     }
-  }, [loadProfileForUser]);
+  }, []);
 
   useEffect(() => {
-    const supabase = getSupabaseBrowserClient();
-    if (!supabase) {
+    if (!apiReady) {
       setLoading(false);
       return;
     }
-
-    let mounted = true;
     void refreshProfile();
-
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((event, session) => {
-      if (!mounted) return;
-      if (event === 'TOKEN_REFRESHED') return;
-      const nextUser = session?.user ?? null;
-      setUser(nextUser);
-      if (
-        event === 'INITIAL_SESSION' &&
-        nextUser &&
-        (lastLoadedProfileUserIdRef.current === nextUser.id ||
-          inFlightProfileUserIdRef.current === nextUser.id)
-      ) {
-        return;
-      }
-      void loadProfileForUser(nextUser, {
-        force: event === 'SIGNED_IN' || event === 'USER_UPDATED',
-      });
-    });
-
-    return () => {
-      mounted = false;
-      subscription.unsubscribe();
-    };
-  }, [loadProfileForUser, refreshProfile]);
+  }, [apiReady, refreshProfile]);
 
   const openAuthModal = useCallback((contextNote?: string) => {
     setErrorMessage(null);
@@ -171,31 +104,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const signInWithProvider = useCallback(async (provider: OAuthProvider) => {
-    const supabase = getSupabaseBrowserClient();
-    if (!supabase) {
+    const startUrl = buildOAuthStartUrl(provider, window.location.pathname);
+    if (!startUrl) {
       setErrorMessage(
-        'Konfigurasi Supabase belum diisi pada file .env.local. Tambahkan NEXT_PUBLIC_SUPABASE_URL dan NEXT_PUBLIC_SUPABASE_ANON_KEY untuk mengaktifkan login.'
+        'Konfigurasi API belum diisi pada file .env.local. Tambahkan NEXT_PUBLIC_API_BASE_URL untuk mengaktifkan login.',
       );
       return;
     }
-
     setErrorMessage(null);
-    const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(
-      window.location.pathname
-    )}`;
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider,
-      options: { redirectTo },
-    });
-    if (error) {
-      setErrorMessage(error.message || 'Gagal membuka login OAuth.');
-    }
+    window.location.assign(startUrl);
   }, []);
 
   const signOut = useCallback(async () => {
-    const supabase = getSupabaseBrowserClient();
-    if (!supabase) return;
-    await supabase.auth.signOut();
+    await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
     setUser(null);
     setProfile(null);
     setErrorMessage(null);
@@ -215,7 +136,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         hasActivePlus,
         loading,
         errorMessage,
-        supabaseReady,
+        apiReady,
         authModalOpen,
         authModalContext,
         openAuthModal,

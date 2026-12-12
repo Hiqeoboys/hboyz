@@ -70,7 +70,7 @@ export function HiqeoHeader() {
 
   const accountLabel =
     profile?.full_name ||
-    (user?.user_metadata?.full_name as string | undefined) ||
+    user?.full_name ||
     user?.email ||
     'Akun Hiqeo';
 
@@ -79,7 +79,7 @@ export function HiqeoHeader() {
   const initialLetter =
     (profile?.full_name?.trim().charAt(0).toUpperCase() ||
       user?.email?.trim().charAt(0).toUpperCase() ||
-      (user?.user_metadata?.full_name as string | undefined)?.trim().charAt(0).toUpperCase()) ??
+      user?.full_name?.trim().charAt(0).toUpperCase()) ??
     'H';
 
   return (

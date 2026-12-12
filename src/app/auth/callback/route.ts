@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { applySessionCookies, getServerApiBaseUrl } from '@/lib/api/server';
 
 const SAFE_NEXT_PATH_REGEX = /^\/(?!\/)[a-zA-Z0-9/_-]*$/;
 
@@ -24,22 +24,45 @@ function resolveCanonicalOrigin(requestUrl: URL): string {
 export async function GET(request: Request) {
   const requestUrl = new URL(request.url);
   const origin = resolveCanonicalOrigin(requestUrl);
-  const code = requestUrl.searchParams.get('code');
+  const code = requestUrl.searchParams.get('code')?.trim() ?? '';
   const nextRaw = requestUrl.searchParams.get('next') ?? '/langganan';
   const nextPath = SAFE_NEXT_PATH_REGEX.test(nextRaw) ? nextRaw : '/langganan';
+  const failTarget = nextPath.startsWith('/admin')
+    ? '/admin/login?error=auth_failed'
+    : '/?error=auth_failed';
 
-  if (code) {
-    const supabase = await createSupabaseServerClient();
-    if (supabase) {
-      const { error } = await supabase.auth.exchangeCodeForSession(code);
-      if (error) {
-        const failTarget = nextPath.startsWith('/admin')
-          ? '/admin/login?error=auth_failed'
-          : '/?error=auth_failed';
-        return NextResponse.redirect(`${origin}${failTarget}`);
-      }
-    }
+  const baseUrl = getServerApiBaseUrl();
+  if (!code || !baseUrl) {
+    return NextResponse.redirect(`${origin}${failTarget}`);
   }
 
-  return NextResponse.redirect(`${origin}${nextPath}`);
+  try {
+    const exchangeRes = await fetch(`${baseUrl}/v1/auth/oauth/exchange`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code }),
+      cache: 'no-store',
+    });
+
+    if (!exchangeRes.ok) {
+      return NextResponse.redirect(`${origin}${failTarget}`);
+    }
+
+    const tokens = (await exchangeRes.json()) as {
+      accessToken?: string;
+      refreshToken?: string;
+    };
+    if (!tokens.accessToken || !tokens.refreshToken) {
+      return NextResponse.redirect(`${origin}${failTarget}`);
+    }
+
+    const response = NextResponse.redirect(`${origin}${nextPath}`);
+    applySessionCookies(response, {
+      accessToken: tokens.accessToken,
+      refreshToken: tokens.refreshToken,
+    });
+    return response;
+  } catch {
+    return NextResponse.redirect(`${origin}${failTarget}`);
+  }
 }

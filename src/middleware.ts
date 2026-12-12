@@ -1,54 +1,30 @@
-import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
+import {
+  ACCESS_COOKIE,
+  REFRESH_COOKIE,
+  applySessionCookies,
+  getServerApiBaseUrl,
+  refreshTokensWithApi,
+} from '@/lib/api/server';
 
 export async function middleware(request: NextRequest) {
-  const url = (
-    process.env.NEXT_PUBLIC_SUPABASE_URL ||
-    process.env.SUPABASE_URL ||
-    ''
-  ).trim();
-  const key = (
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-    process.env.SUPABASE_ANON_KEY ||
-    process.env.SUPABASE_PUBLISHABLE_KEY ||
-    ''
-  ).trim();
-
-  if (
-    !url ||
-    !key ||
-    url.includes('YOUR_PROJECT_REF') ||
-    key.includes('YOUR_SUPABASE')
-  ) {
+  const baseUrl = getServerApiBaseUrl();
+  if (!baseUrl) {
     return NextResponse.next({ request });
   }
 
-  let supabaseResponse = NextResponse.next({ request });
+  const accessToken = request.cookies.get(ACCESS_COOKIE)?.value?.trim();
+  const refreshToken = request.cookies.get(REFRESH_COOKIE)?.value?.trim();
+  const response = NextResponse.next({ request });
 
-  const supabase = createServerClient(url, key, {
-    cookies: {
-      getAll() {
-        return request.cookies.getAll();
-      },
-      setAll(cookiesToSet: { name: string; value: string; options: CookieOptions }[]) {
-        const isProd = process.env.NODE_ENV === 'production';
-        cookiesToSet.forEach(({ name, value }) => {
-          request.cookies.set(name, value);
-        });
-        supabaseResponse = NextResponse.next({ request });
-        cookiesToSet.forEach(({ name, value, options }) => {
-          supabaseResponse.cookies.set(name, value, {
-            ...options,
-            secure: isProd ? true : options.secure,
-            sameSite: options.sameSite ?? 'lax',
-          });
-        });
-      },
-    },
-  });
+  if (!accessToken && refreshToken) {
+    const refreshed = await refreshTokensWithApi(baseUrl, refreshToken);
+    if (refreshed) {
+      applySessionCookies(response, refreshed);
+    }
+  }
 
-  await supabase.auth.getUser();
-  return supabaseResponse;
+  return response;
 }
 
 export const config = {
