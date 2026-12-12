@@ -1,18 +1,47 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
-import { ArrowRight, MapPin, Mountain, Search, X } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import dynamic from 'next/dynamic';
+import {
+  ArrowRight,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  ListFilter,
+  Minus,
+  Plus,
+  RotateCcw,
+  Search,
+  X,
+} from 'lucide-react';
 import { TransitionLink } from '@/components/BlockTransitionProvider';
 import { GPX_CATALOG, type GpxCatalogItem } from '@/data/gpx-catalog';
+import type { GlobeCameraCommand } from '@/components/OfflineGlobe3D';
 import { cn } from '@/lib/utils';
 
-type ElevationBand = 'all' | 'high' | 'mid' | 'low';
+const OfflineGlobe3D = dynamic(() => import('@/components/OfflineGlobe3D'), {
+  ssr: false,
+  loading: () => (
+    <div className="w-full h-full flex items-center justify-center bg-[#060910]">
+      <div className="flex flex-col items-center gap-3 text-center px-6">
+        <div className="w-9 h-9 rounded-full border-2 border-alpineTeal/25 border-t-alpineTeal animate-spin" />
+        <p className="text-xs text-slateMuted">Memuat globe topografi Nusantara...</p>
+      </div>
+    </div>
+  ),
+});
 
-function formatViaLabel(raw: string): string {
-  const clean = raw.trim();
-  if (!clean) return 'Jalur Utama';
-  return /^via\s/i.test(clean) ? clean : `Via ${clean}`;
-}
+type FilterMode = 'all' | 'high3000' | 'jawa' | 'sumatra' | 'balinusra' | 'timur';
+
+const FILTER_OPTIONS: readonly { id: FilterMode; label: string }[] = [
+  { id: 'all', label: 'Semua' },
+  { id: 'high3000', label: '> 3.000 mdpl' },
+  { id: 'jawa', label: 'Jawa' },
+  { id: 'sumatra', label: 'Sumatra' },
+  { id: 'balinusra', label: 'Bali & Nusra' },
+  { id: 'timur', label: 'Kalimantan & Timur' },
+];
 
 const intFormatter = new Intl.NumberFormat('id-ID');
 const decFormatter = new Intl.NumberFormat('id-ID', {
@@ -20,23 +49,49 @@ const decFormatter = new Intl.NumberFormat('id-ID', {
   maximumFractionDigits: 1,
 });
 
+function formatViaLabel(raw: string): string {
+  const clean = raw.trim();
+  if (!clean) return 'Jalur Utama';
+  return /^via\s/i.test(clean) ? clean : `Via ${clean}`;
+}
+
+function formatDurationMinutes(totalMin: number): string {
+  const h = Math.floor(totalMin / 60);
+  const m = totalMin % 60;
+  if (h <= 0) return `${m} mnt`;
+  if (m === 0) return `${h} jam`;
+  return `${h} jam ${m} mnt`;
+}
+
+function buildMiniElevationPath(profile: readonly number[]): { line: string; area: string } {
+  const safe = profile.length >= 2 ? profile : [0, 35, 70, 100];
+  const pts = safe.map((val, idx) => {
+    const x = (idx / (safe.length - 1)) * 280;
+    const y = 52 - (Math.max(0, Math.min(100, val)) / 100) * 44;
+    return [Number(x.toFixed(1)), Number(y.toFixed(1))] as const;
+  });
+  const line = `M ${pts.map((p) => `${p[0]},${p[1]}`).join(' L ')}`;
+  const area = `${line} L 280,58 L 0,58 Z`;
+  return { line, area };
+}
+
 export function OfflineCatalogView({
   routes = GPX_CATALOG,
 }: {
   routes?: readonly GpxCatalogItem[];
 }) {
-  const [query, setQuery] = useState('');
-  const [band, setBand] = useState<ElevationBand>('all');
-
-  const bandOptions = useMemo<readonly { id: ElevationBand; label: string }[]>(
-    () => [
-      { id: 'all', label: `Semua (${routes.length})` },
-      { id: 'high', label: '> 3.000 mdpl' },
-      { id: 'mid', label: '2.000 - 3.000 mdpl' },
-      { id: 'low', label: '< 2.000 mdpl' },
-    ],
-    [routes.length],
+  const defaultRoute = useMemo(
+    () => routes.find((r) => r.id === 'rinjani_via_sembalun') ?? routes[0],
+    [routes],
   );
+
+  const [query, setQuery] = useState('');
+  const [filterMode, setFilterMode] = useState<FilterMode>('all');
+  const [selectedId, setSelectedId] = useState<string>(defaultRoute.id);
+  const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
+  const [mobileSheetExpanded, setMobileSheetExpanded] = useState<boolean>(false);
+  const [focusSequence, setFocusSequence] = useState<number>(0);
+  const [cameraCommand, setCameraCommand] = useState<GlobeCameraCommand | null>(null);
 
   const filteredRoutes = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -44,239 +99,584 @@ export function OfflineCatalogView({
       const matchesQuery =
         q.length === 0 ||
         item.mountain.toLowerCase().includes(q) ||
-        item.via.toLowerCase().includes(q);
+        item.via.toLowerCase().includes(q) ||
+        item.province.toLowerCase().includes(q);
 
-      const matchesBand =
-        band === 'all' ||
-        (band === 'high' && item.maxEleM >= 3000) ||
-        (band === 'mid' && item.maxEleM >= 2000 && item.maxEleM < 3000) ||
-        (band === 'low' && item.maxEleM < 2000);
+      const matchesFilter =
+        filterMode === 'all' ||
+        (filterMode === 'high3000' && item.maxEleM >= 3000) ||
+        (filterMode === 'jawa' && item.region === 'Jawa') ||
+        (filterMode === 'sumatra' && item.region === 'Sumatra') ||
+        (filterMode === 'balinusra' && item.region === 'Bali & Nusra') ||
+        (filterMode === 'timur' &&
+          (item.region === 'Kalimantan' || item.region === 'Sulawesi' || item.region === 'Maluku'));
 
-      return matchesQuery && matchesBand;
+      return matchesQuery && matchesFilter;
     });
-  }, [query, band, routes]);
+  }, [query, filterMode, routes]);
+
+  const activeRoute = useMemo(() => {
+    const inFiltered = filteredRoutes.find((r) => r.id === selectedId);
+    if (inFiltered) return inFiltered;
+    if (filteredRoutes.length > 0) return filteredRoutes[0];
+    return routes.find((r) => r.id === selectedId) ?? defaultRoute;
+  }, [filteredRoutes, selectedId, routes, defaultRoute]);
+
+  const activeIndexInFiltered = useMemo(() => {
+    const idx = filteredRoutes.findIndex((r) => r.id === activeRoute.id);
+    return idx >= 0 ? idx : 0;
+  }, [filteredRoutes, activeRoute.id]);
+
+  // Sibling trails sharing the same mountain (e.g. Merbabu, Lawu, Sumbing, Salak, Manglayang)
+  const siblingRoutes = useMemo(
+    () =>
+      routes.filter(
+        (r) => r.mountain.toLowerCase() === activeRoute.mountain.toLowerCase(),
+      ),
+    [routes, activeRoute.mountain],
+  );
+
+  const miniElevation = useMemo(
+    () => buildMiniElevationPath(activeRoute.elevationProfile),
+    [activeRoute.elevationProfile],
+  );
+
+  const handleSelectRoute = useCallback((route: GpxCatalogItem) => {
+    setSelectedId(route.id);
+    setFocusSequence((n) => n + 1);
+  }, []);
+
+  const handleStep = (delta: number) => {
+    if (filteredRoutes.length === 0) return;
+    const nextIdx =
+      (activeIndexInFiltered + delta + filteredRoutes.length) % filteredRoutes.length;
+    handleSelectRoute(filteredRoutes[nextIdx]);
+  };
+
+  const triggerCameraCommand = (type: GlobeCameraCommand['type']) => {
+    setCameraCommand((prev) => ({ nonce: (prev?.nonce ?? 0) + 1, type }));
+  };
+
+  const resetFilters = () => {
+    setQuery('');
+    setFilterMode('all');
+  };
+
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setDrawerOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [drawerOpen]);
 
   return (
     <section
-      aria-labelledby="offline-catalog-title"
-      className="min-h-screen bg-obsidian micro-dot-grid pt-28 pb-20 sm:pt-32 sm:pb-24 px-5 sm:px-8"
+      aria-labelledby="peta-offline-title"
+      className="relative w-full h-[100dvh] min-h-[660px] bg-[#060910] overflow-hidden"
     >
-      <div className="max-w-[1200px] mx-auto space-y-10">
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-          <div className="max-w-[680px]">
-            <span className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.22em] text-alpineTeal">
-              <Mountain className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>KATALOG JALUR GPX OFFLINE</span>
-            </span>
+      {/* Full-Viewport 3D Nusantara Globe */}
+      <div className="absolute inset-0 z-0 isolate">
+        <OfflineGlobe3D
+          routes={filteredRoutes}
+          selectedRoute={activeRoute}
+          onSelectRoute={handleSelectRoute}
+          focusSequence={focusSequence}
+          cameraCommand={cameraCommand}
+          hideLabels={mobileSheetExpanded}
+          onOpenListFallback={() => setDrawerOpen(true)}
+        />
+      </div>
+
+      {/* Floating Left Command Bar (Clear of fixed HiqeoHeader at top-4/6) */}
+      <div className="pointer-events-none absolute top-[80px] md:top-[92px] left-3 right-3 sm:left-6 sm:right-auto sm:w-[356px] z-30 flex flex-col gap-2.5">
+        <div className="pointer-events-auto rounded-[18px] bg-[#0B101B]/[0.86] backdrop-blur-md border border-white/[0.12] p-3.5 sm:p-4 shadow-[0_20px_50px_rgba(0,0,0,0.55)] space-y-3">
+          <div>
             <h1
-              id="offline-catalog-title"
-              className="mt-3 font-sans font-extrabold text-[34px] sm:text-[48px] leading-[1.08] tracking-[-0.03em] text-frost"
+              id="peta-offline-title"
+              className="font-sans font-extrabold text-[19px] sm:text-[22px] leading-tight tracking-[-0.025em] text-frost"
             >
-              {routes.length} Rute Gunung Indonesia Siap Unduh
+              Peta Offline Nusantara
             </h1>
-            <p className="mt-3.5 text-sm sm:text-base text-slateMuted leading-relaxed">
-              Setiap rute di bawah berasal langsung dari koleksi file GPX Hiqeo. Unduh wilayah
-              topografi Mapbox per gunung di aplikasi agar peta jalur dan kontur tetap aktif
-              meski ponsel dalam mode pesawat.
+            <p className="mt-1 text-xs text-slateMuted tabular-nums">
+              {routes.length} rute gunung Indonesia siap diunduh di aplikasi Hiqeo.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3 shrink-0">
-            <TransitionLink
-              href="/eksplorasi"
-              className="min-h-[46px] px-5 rounded-full border border-white/15 hover:border-white/35 text-sm font-semibold text-frost transition-colors inline-flex items-center gap-2"
-            >
-              <span>Pratinjau Rinjani</span>
-            </TransitionLink>
-            <TransitionLink
-              href="/unduh"
-              className="min-h-[46px] px-6 rounded-full bg-alabaster text-ctaInk font-bold text-sm hover:bg-white transition-colors inline-flex items-center gap-2"
-            >
-              <span>Unduh di Aplikasi</span>
-              <ArrowRight className="w-4 h-4" aria-hidden="true" />
-            </TransitionLink>
-          </div>
-        </div>
-
-        {/* Mapbox Guardrails Telemetry Strip */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="rounded-2xl bg-surface border border-white/10 p-4 sm:p-5">
-            <div className="font-mono text-[11px] uppercase tracking-[0.16em] text-slateMuted">
-              RENTANG ZOOM OFFLINE
-            </div>
-            <div className="mt-1.5 font-mono text-xl sm:text-2xl font-bold text-frost">
-              Zoom 8 - 16
-            </div>
-            <p className="mt-1 text-xs text-slateMuted">Kontur gunung &amp; detail persimpangan</p>
-          </div>
-          <div className="rounded-2xl bg-surface border border-white/10 p-4 sm:p-5">
-            <div className="font-mono text-[11px] uppercase tracking-[0.16em] text-slateMuted">
-              BATAS LUAS WILAYAH
-            </div>
-            <div className="mt-1.5 font-mono text-xl sm:text-2xl font-bold text-alpineTeal">
-              250 km2 / paket
-            </div>
-            <p className="mt-1 text-xs text-slateMuted">Efisien untuk memori ponsel</p>
-          </div>
-          <div className="rounded-2xl bg-surface border border-white/10 p-4 sm:p-5">
-            <div className="font-mono text-[11px] uppercase tracking-[0.16em] text-slateMuted">
-              KAPASITAS TILE
-            </div>
-            <div className="mt-1.5 font-mono text-xl sm:text-2xl font-bold text-frost">
-              5.000 tile
-            </div>
-            <p className="mt-1 text-xs text-slateMuted">Batas unduhan tiap kawasan</p>
-          </div>
-          <div className="rounded-2xl bg-surface border border-white/10 p-4 sm:p-5">
-            <div className="font-mono text-[11px] uppercase tracking-[0.16em] text-slateMuted">
-              DETEKSI KELUAR JALUR
-            </div>
-            <div className="mt-1.5 font-mono text-xl sm:text-2xl font-bold text-frost">
-              &gt; 50 m
-            </div>
-            <p className="mt-1 text-xs text-slateMuted">Peringatan setelah 3 titik GPS</p>
-          </div>
-        </div>
-
-        {/* Search & Filter Controls */}
-        <div className="rounded-[24px] bg-surface border border-white/10 p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="relative flex-1 min-w-0">
-            <label htmlFor="route-search-input" className="sr-only">
-              Cari gunung atau jalur GPX
+          {/* Search Input */}
+          <div className="relative">
+            <label htmlFor="globe-route-search" className="sr-only">
+              Cari gunung, jalur, atau provinsi
             </label>
             <Search
-              className="w-4 h-4 text-slateMuted absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none"
+              className="w-4 h-4 text-slateMuted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"
             />
             <input
-              id="route-search-input"
+              id="globe-route-search"
               type="text"
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Cari gunung atau jalur (mis. Rinjani, Semeru, Prau)..."
-              className="w-full min-h-[44px] pl-11 pr-10 rounded-full bg-obsidian border border-white/15 text-sm text-frost placeholder:text-slateMuted"
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Cari gunung atau jalur..."
+              className="w-full min-h-[42px] pl-10 pr-9 rounded-full bg-[#060A11]/90 border border-white/[0.14] text-xs sm:text-[13px] text-frost placeholder:text-slateMuted"
             />
             {query.length > 0 && (
               <button
                 type="button"
                 onClick={() => setQuery('')}
                 aria-label="Hapus kata kunci pencarian"
-                className="w-8 h-8 rounded-full flex items-center justify-center text-slateMuted hover:text-frost absolute right-2 top-1/2 -translate-y-1/2"
+                className="w-8 h-8 rounded-full flex items-center justify-center text-slateMuted hover:text-frost absolute right-1.5 top-1/2 -translate-y-1/2"
               >
-                <X className="w-4 h-4" aria-hidden="true" />
+                <X className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
             )}
           </div>
 
+          {/* Region & Elevation Filter Pills */}
           <div
             role="group"
-            aria-label="Filter ketinggian puncak"
+            aria-label="Filter wilayah dan ketinggian"
             className="flex flex-wrap items-center gap-1.5"
           >
-            {bandOptions.map((option) => {
-              const active = band === option.id;
+            {FILTER_OPTIONS.map((opt) => {
+              const active = filterMode === opt.id;
               return (
                 <button
-                  key={option.id}
+                  key={opt.id}
                   type="button"
-                  onClick={() => setBand(option.id)}
                   aria-pressed={active}
+                  onClick={() => setFilterMode(opt.id)}
                   className={cn(
-                    'min-h-[44px] px-3.5 rounded-full text-xs font-semibold transition-colors',
+                    'shrink-0 min-h-[34px] px-3 rounded-full text-[11.5px] font-medium transition-colors whitespace-nowrap',
                     active
-                      ? 'bg-alabaster text-ctaInk'
-                      : 'bg-obsidian/70 border border-white/12 text-slateMuted hover:text-frost',
+                      ? 'bg-alabaster text-ctaInk font-semibold'
+                      : 'bg-[#080C15]/90 border border-white/[0.10] text-slateMuted hover:text-frost hover:border-white/25',
                   )}
                 >
-                  {option.label}
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Collapsible List Drawer Trigger */}
+          <div className="flex items-center justify-between gap-2 pt-0.5">
+            <button
+              type="button"
+              aria-expanded={drawerOpen}
+              aria-controls="route-list-drawer"
+              onClick={() => setDrawerOpen((prev) => !prev)}
+              className="min-h-[40px] flex-1 px-3.5 rounded-xl bg-[#0F1727] hover:bg-[#141F34] border border-white/[0.10] text-xs font-semibold text-frost inline-flex items-center justify-between gap-2 transition-colors tabular-nums"
+            >
+              <span className="inline-flex items-center gap-2">
+                <ListFilter className="w-3.5 h-3.5 text-alpineTeal" aria-hidden="true" />
+                <span>Jelajahi Daftar ({filteredRoutes.length})</span>
+              </span>
+              {drawerOpen ? (
+                <ChevronUp className="w-4 h-4 text-slateMuted" aria-hidden="true" />
+              ) : (
+                <ChevronDown className="w-4 h-4 text-slateMuted" aria-hidden="true" />
+              )}
+            </button>
+
+            {(query.length > 0 || filterMode !== 'all') && (
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="min-h-[40px] px-3 rounded-xl border border-white/[0.12] text-[11.5px] font-medium text-slateMuted hover:text-frost transition-colors"
+              >
+                Reset
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Collapsible Slim Route List Drawer */}
+        {drawerOpen && (
+          <div
+            id="route-list-drawer"
+            className="pointer-events-auto rounded-[18px] bg-[#0B101B]/[0.96] border border-white/[0.12] shadow-[0_24px_60px_rgba(0,0,0,0.7)] overflow-hidden flex flex-col max-h-[44dvh] sm:max-h-[calc(100dvh-345px)]"
+          >
+            <div className="px-4 py-2.5 border-b border-white/[0.08] flex items-center justify-between text-[11px] text-slateMuted tabular-nums">
+              <span>{filteredRoutes.length} rute tersedia</span>
+              <button
+                type="button"
+                onClick={() => setDrawerOpen(false)}
+                aria-label="Tutup daftar rute"
+                className="min-w-[32px] min-h-[32px] rounded-full flex items-center justify-center hover:bg-white/10 text-slateMuted hover:text-frost"
+              >
+                <X className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            </div>
+
+            {filteredRoutes.length === 0 ? (
+              <div className="p-6 text-center space-y-3">
+                <p className="text-xs text-slateMuted">
+                  Tidak ada rute yang cocok dengan kata kunci atau filter saat ini.
+                </p>
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="min-h-[40px] px-4 rounded-full bg-alabaster text-ctaInk text-xs font-bold"
+                >
+                  Tampilkan Semua {routes.length} Rute
+                </button>
+              </div>
+            ) : (
+              <ul className="overflow-y-auto divide-y divide-white/[0.06]">
+                {filteredRoutes.map((item) => {
+                  const selected = item.id === activeRoute.id;
+                  return (
+                    <li key={item.id}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          handleSelectRoute(item);
+                          if (window.innerWidth < 640) {
+                            setDrawerOpen(false);
+                          }
+                        }}
+                        className={cn(
+                          'w-full min-h-[48px] px-4 py-2.5 flex items-center justify-between gap-3 text-left transition-colors',
+                          selected ? 'bg-alpineTeal/[0.12]' : 'hover:bg-white/[0.04]',
+                        )}
+                      >
+                        <div className="min-w-0">
+                          <div
+                            className={cn(
+                              'text-xs font-semibold truncate',
+                              selected ? 'text-alpineTeal' : 'text-frost',
+                            )}
+                          >
+                            Gunung {item.mountain}
+                          </div>
+                          <div className="text-[11px] text-slateMuted truncate">
+                            {formatViaLabel(item.via)} · {item.province}
+                          </div>
+                        </div>
+                        <span className="text-[11px] font-mono font-semibold text-frost shrink-0 tabular-nums">
+                          {intFormatter.format(item.maxEleM)} m
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Globe Zoom & Reset Controls */}
+      <div
+        className={cn(
+          'pointer-events-auto absolute z-20 flex items-center gap-1.5 rounded-full bg-[#0B101B]/[0.92] border border-white/[0.12] p-1 shadow-xl',
+          'right-3 lg:right-auto lg:left-1/2 lg:-translate-x-1/2 lg:bottom-6',
+          mobileSheetExpanded ? 'hidden lg:flex' : 'bottom-[114px]',
+        )}
+      >
+        <button
+          type="button"
+          onClick={() => triggerCameraCommand('zoomIn')}
+          aria-label="Perbesar tampilan globe"
+          className="w-10 h-10 rounded-full flex items-center justify-center text-frost hover:bg-white/10 transition-colors"
+        >
+          <Plus className="w-4 h-4" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          onClick={() => triggerCameraCommand('zoomOut')}
+          aria-label="Perkecil tampilan globe"
+          className="w-10 h-10 rounded-full flex items-center justify-center text-frost hover:bg-white/10 transition-colors"
+        >
+          <Minus className="w-4 h-4" aria-hidden="true" />
+        </button>
+        <span aria-hidden="true" className="w-px h-5 bg-white/[0.12] mx-0.5" />
+        <button
+          type="button"
+          onClick={() => triggerCameraCommand('reset')}
+          aria-label="Reset pandangan ke kepulauan Indonesia"
+          className="h-10 px-3 rounded-full inline-flex items-center gap-1.5 text-xs font-medium text-slateMuted hover:text-frost hover:bg-white/10 transition-colors"
+        >
+          <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+          <span className="hidden sm:inline">Indonesia</span>
+        </button>
+      </div>
+
+      {/* Desktop Floating Mountain Inspector Card (Right) */}
+      <aside
+        aria-label="Detail gunung terpilih"
+        aria-live="polite"
+        className="hidden lg:flex pointer-events-auto absolute right-6 top-[92px] z-30 w-[356px] rounded-[20px] bg-[#0B101B]/95 border border-white/[0.12] p-5 shadow-[0_24px_64px_rgba(0,0,0,0.72)] flex-col gap-4"
+      >
+        <InspectorCardContent
+          route={activeRoute}
+          siblingRoutes={siblingRoutes}
+          miniElevation={miniElevation}
+          activeIndex={activeIndexInFiltered}
+          totalCount={filteredRoutes.length}
+          onSelectRoute={handleSelectRoute}
+          onPrev={() => handleStep(-1)}
+          onNext={() => handleStep(1)}
+        />
+      </aside>
+
+      {/* Mobile Compact Bottom Sheet */}
+      <aside
+        aria-label="Detail gunung terpilih"
+        aria-live="polite"
+        className="lg:hidden pointer-events-auto fixed bottom-3 left-3 right-3 z-40 rounded-[20px] bg-[#0B101B]/[0.96] border border-white/[0.12] shadow-[0_20px_50px_rgba(0,0,0,0.85)] overflow-hidden"
+      >
+        {/* Compact Header Strip */}
+        <div className="px-4 py-3 flex items-center justify-between gap-2.5">
+          <div className="min-w-0 flex-1">
+            <h2 className="font-sans font-bold text-[15px] leading-tight text-frost truncate">
+              Gunung {activeRoute.mountain}
+            </h2>
+            <p className="mt-0.5 text-[11.5px] text-slateMuted truncate tabular-nums">
+              {formatViaLabel(activeRoute.via)} ·{' '}
+              <span className="text-alpineTeal font-mono font-semibold">
+                {intFormatter.format(activeRoute.maxEleM)} mdpl
+              </span>
+            </p>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => handleStep(-1)}
+              aria-label="Gunung sebelumnya"
+              disabled={filteredRoutes.length <= 1}
+              className="w-11 h-11 rounded-full border border-white/15 flex items-center justify-center text-frost disabled:opacity-35"
+            >
+              <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={() => handleStep(1)}
+              aria-label="Gunung berikutnya"
+              disabled={filteredRoutes.length <= 1}
+              className="w-11 h-11 rounded-full border border-white/15 flex items-center justify-center text-frost disabled:opacity-35"
+            >
+              <ChevronRight className="w-4 h-4" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileSheetExpanded((prev) => !prev)}
+              aria-expanded={mobileSheetExpanded}
+              className="min-h-[44px] px-3 rounded-full bg-white/10 text-xs font-semibold text-frost inline-flex items-center gap-1"
+            >
+              <span>{mobileSheetExpanded ? 'Tutup' : 'Detail'}</span>
+              {mobileSheetExpanded ? (
+                <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+              ) : (
+                <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* Expanded Mobile Inspector Body */}
+        {mobileSheetExpanded && (
+          <div className="px-4 pb-4 pt-2.5 border-t border-white/[0.08] max-h-[52dvh] overflow-y-auto space-y-3.5">
+            <div className="flex items-center justify-between text-[11px] text-slateMuted tabular-nums">
+              <span className="text-alpineTeal font-medium">
+                {activeRoute.province} · {activeRoute.region}
+              </span>
+              <span className="font-mono">
+                {filteredRoutes.length > 0 ? `${activeIndexInFiltered + 1} / ${filteredRoutes.length}` : '0 / 0'}
+              </span>
+            </div>
+            <InspectorCardContent
+              route={activeRoute}
+              siblingRoutes={siblingRoutes}
+              miniElevation={miniElevation}
+              activeIndex={activeIndexInFiltered}
+              totalCount={filteredRoutes.length}
+              onSelectRoute={handleSelectRoute}
+              onPrev={() => handleStep(-1)}
+              onNext={() => handleStep(1)}
+              compactMobile
+            />
+          </div>
+        )}
+      </aside>
+    </section>
+  );
+}
+
+function InspectorCardContent({
+  route,
+  siblingRoutes,
+  miniElevation,
+  activeIndex,
+  totalCount,
+  onSelectRoute,
+  onPrev,
+  onNext,
+  compactMobile = false,
+}: {
+  route: GpxCatalogItem;
+  siblingRoutes: readonly GpxCatalogItem[];
+  miniElevation: { line: string; area: string };
+  activeIndex: number;
+  totalCount: number;
+  onSelectRoute: (route: GpxCatalogItem) => void;
+  onPrev: () => void;
+  onNext: () => void;
+  compactMobile?: boolean;
+}) {
+  return (
+    <>
+      {!compactMobile && (
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-[11.5px] font-medium text-alpineTeal truncate">
+              {route.province} · {route.region}
+            </div>
+            <h2 className="mt-1 font-sans font-extrabold text-[22px] leading-tight tracking-[-0.02em] text-frost truncate">
+              Gunung {route.mountain}
+            </h2>
+            <p className="mt-0.5 text-xs text-slateMuted truncate">
+              {formatViaLabel(route.via)}
+            </p>
+          </div>
+          <span className="shrink-0 rounded-xl bg-[#111A2B] border border-alpineTeal/30 px-2.5 py-1.5 text-right tabular-nums">
+            <span className="block font-mono text-sm font-bold text-alpineTeal leading-none">
+              {intFormatter.format(route.maxEleM)}
+            </span>
+            <span className="block text-[10px] text-slateMuted mt-0.5">mdpl</span>
+          </span>
+        </div>
+      )}
+
+      {/* Sibling Trail Switcher for Multi-Route Mountains */}
+      {siblingRoutes.length > 1 && (
+        <div className="space-y-1.5">
+          <div className="text-[11px] text-slateMuted">Pilihan jalur di gunung ini</div>
+          <div className="flex flex-wrap gap-1.5">
+            {siblingRoutes.map((sib) => {
+              const isCurrent = sib.id === route.id;
+              return (
+                <button
+                  key={sib.id}
+                  type="button"
+                  aria-pressed={isCurrent}
+                  onClick={() => onSelectRoute(sib)}
+                  className={cn(
+                    'min-h-[32px] px-2.5 rounded-lg text-[11px] font-medium transition-colors',
+                    isCurrent
+                      ? 'bg-alpineTeal/[0.18] border border-alpineTeal/60 text-frost'
+                      : 'bg-[#080C15] border border-white/[0.10] text-slateMuted hover:text-frost',
+                  )}
+                >
+                  {formatViaLabel(sib.via)}
                 </button>
               );
             })}
           </div>
         </div>
+      )}
 
-        {/* Route Catalog Grid */}
-        {filteredRoutes.length === 0 ? (
-          <div className="rounded-[24px] bg-surface border border-white/10 p-10 text-center space-y-4">
-            <p className="text-base font-semibold text-frost">
-              Tidak ada jalur yang cocok dengan filter tersebut.
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                setQuery('');
-                setBand('all');
-              }}
-              className="min-h-[44px] px-5 rounded-full bg-alabaster text-ctaInk text-sm font-bold hover:bg-white transition-colors"
-            >
-              Tampilkan Semua {routes.length} Rute
-            </button>
+      {/* Core Hiking Metrics */}
+      <div className="grid grid-cols-2 gap-2.5 rounded-2xl bg-[#080C15] border border-white/[0.08] p-3.5 tabular-nums">
+        <div>
+          <div className="text-[11px] text-slateMuted">Jarak tempuh</div>
+          <div className="mt-0.5 font-sans font-bold text-sm text-frost">
+            {decFormatter.format(route.distanceKm)} km
           </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filteredRoutes.map((route) => {
-              const isRinjaniSembalun = route.id === 'rinjani_via_sembalun';
-              return (
-                <article
-                  key={route.id}
-                  className="rounded-[22px] bg-surface border border-white/10 p-5 sm:p-6 flex flex-col justify-between gap-5 hover:border-white/25 transition-colors"
-                >
-                  <div>
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <h2 className="font-sans font-bold text-lg text-frost truncate">
-                          Gunung {route.mountain}
-                        </h2>
-                        <p className="mt-0.5 flex items-center gap-1.5 text-xs text-slateMuted truncate">
-                          <MapPin className="w-3.5 h-3.5 text-alpineTeal shrink-0" aria-hidden="true" />
-                          <span className="truncate">{formatViaLabel(route.via)}</span>
-                        </p>
-                      </div>
-                      <span className="rounded-full bg-obsidian border border-white/12 px-2.5 py-1 font-mono text-[11px] font-semibold text-alpineTeal shrink-0">
-                        {intFormatter.format(route.maxEleM)} m
-                      </span>
-                    </div>
-
-                    <div className="mt-4 pt-4 border-t border-white/10 grid grid-cols-3 gap-2 font-mono text-xs">
-                      <div>
-                        <div className="text-[10px] text-slateMuted">JARAK</div>
-                        <div className="mt-0.5 font-semibold text-frost">
-                          {decFormatter.format(route.distanceKm)} km
-                        </div>
-                      </div>
-                      <div>
-                        <div className="text-[10px] text-slateMuted">GAIN</div>
-                        <div className="mt-0.5 font-semibold text-frost">
-                          +{intFormatter.format(route.gainM)} m
-                        </div>
-                      </div>
-                      <div>
-                        <div className="text-[10px] text-slateMuted">POS / TITIK</div>
-                        <div className="mt-0.5 font-semibold text-frost">
-                          {route.waypointCount} / {route.trackpointCount}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between gap-3 text-xs">
-                    <span className="font-mono text-slateMuted">
-                      Start {intFormatter.format(route.startEleM)} m
-                    </span>
-                    <TransitionLink
-                      href={isRinjaniSembalun ? '/fitur' : '/unduh'}
-                      className="inline-flex items-center gap-1 font-semibold text-frost hover:text-alpineTeal transition-colors py-1"
-                    >
-                      <span>{isRinjaniSembalun ? 'Lihat DEM 3D' : 'Buka di App'}</span>
-                      <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-                    </TransitionLink>
-                  </div>
-                </article>
-              );
-            })}
+        </div>
+        <div>
+          <div className="text-[11px] text-slateMuted">Total tanjakan</div>
+          <div className="mt-0.5 font-sans font-bold text-sm text-frost">
+            +{intFormatter.format(route.gainM)} m
           </div>
-        )}
+        </div>
+        <div>
+          <div className="text-[11px] text-slateMuted">Pos &amp; penanda</div>
+          <div className="mt-0.5 font-sans font-bold text-sm text-frost">
+            {route.waypointCount > 0 ? `${route.waypointCount} pos` : 'Jalur langsung'}
+          </div>
+        </div>
+        <div>
+          <div className="text-[11px] text-slateMuted">Estimasi naik</div>
+          <div className="mt-0.5 font-sans font-bold text-sm text-alpineTeal">
+            {formatDurationMinutes(route.estAscentMin)}
+          </div>
+        </div>
       </div>
-    </section>
+
+      {/* Real GPX Mini Elevation Profile */}
+      <div className="rounded-xl bg-[#080C15] border border-white/[0.08] p-3 space-y-2">
+        <div className="flex items-center justify-between text-[11px] tabular-nums">
+          <span className="text-slateMuted">Profil elevasi GPX</span>
+          <span className="font-mono text-frost">
+            {intFormatter.format(route.startEleM)} m ke {intFormatter.format(route.maxEleM)} m
+          </span>
+        </div>
+        <svg
+          viewBox="0 0 280 58"
+          className="w-full h-12 overflow-visible"
+          preserveAspectRatio="none"
+          aria-label={`Profil elevasi Gunung ${route.mountain}`}
+        >
+          <path d={miniElevation.area} fill="rgba(45,212,191,0.12)" />
+          <path
+            d={miniElevation.line}
+            fill="none"
+            stroke="#2DD4BF"
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
+        </svg>
+        <div className="flex items-center justify-between text-[10.5px] font-mono text-slateMuted tabular-nums">
+          <span>Koordinat puncak</span>
+          <span>
+            {route.lat.toFixed(4)}, {route.lng.toFixed(4)}
+          </span>
+        </div>
+      </div>
+
+      {/* Quick Prev / Next Stepper */}
+      {!compactMobile && (
+        <div className="flex items-center justify-between gap-2 text-xs tabular-nums">
+          <button
+            type="button"
+            onClick={onPrev}
+            disabled={totalCount <= 1}
+            className="min-h-[44px] px-3 rounded-xl border border-white/[0.12] hover:border-white/30 text-frost font-medium inline-flex items-center gap-1 transition-colors disabled:opacity-40"
+          >
+            <ChevronLeft className="w-4 h-4" aria-hidden="true" />
+            <span>Sebelumnya</span>
+          </button>
+
+          <span className="font-mono text-[11px] text-slateMuted">
+            {totalCount > 0 ? `${activeIndex + 1} / ${totalCount}` : '0 / 0'}
+          </span>
+
+          <button
+            type="button"
+            onClick={onNext}
+            disabled={totalCount <= 1}
+            className="min-h-[44px] px-3 rounded-xl border border-white/[0.12] hover:border-white/30 text-frost font-medium inline-flex items-center gap-1 transition-colors disabled:opacity-40"
+          >
+            <span>Berikutnya</span>
+            <ChevronRight className="w-4 h-4" aria-hidden="true" />
+          </button>
+        </div>
+      )}
+
+      {/* Primary Download CTA */}
+      <TransitionLink
+        href="/unduh"
+        className="w-full min-h-[46px] px-5 rounded-full bg-alabaster hover:bg-white text-ctaInk font-bold text-sm inline-flex items-center justify-center gap-2 transition-colors"
+      >
+        <span>Unduh di Aplikasi Hiqeo</span>
+        <ArrowRight className="w-4 h-4" aria-hidden="true" />
+      </TransitionLink>
+    </>
   );
 }

@@ -158,17 +158,32 @@ export async function getPublicOfflineCatalogRoutes(): Promise<readonly GpxCatal
       .replace(/^(?:via|jalur)\s+/i, '')
       .trim();
     const wps = Array.isArray(row.waypoint_names) ? row.waypoint_names.length : 0;
+    const distanceKm = row.distance_km ?? 0;
+    const gainM = row.elevation_gain_m ?? 0;
+    const estAscentMin = Math.max(
+      30,
+      Math.min(1440, Math.round(((distanceKm / 5.0) + (gainM / 600.0)) * 60.0)),
+    );
     merged.set(pairKey, {
       id: row.trail_id,
       mountain: shortMountain || row.mountain_name,
       via: shortVia || row.route_name,
       fileName: row.gpx_filename || `${row.trail_id}.gpx`,
-      distanceKm: row.distance_km ?? 0,
+      province: 'Indonesia',
+      region: 'Jawa',
+      lat: -7.5,
+      lng: 110.5,
+      startLat: -7.5,
+      startLng: 110.5,
+      distanceKm,
       startEleM: 0,
       maxEleM: row.max_elevation_m ?? 0,
-      gainM: row.elevation_gain_m ?? 0,
+      gainM,
+      estAscentMin,
       trackpointCount: 0,
       waypointCount: wps,
+      elevationProfile: [0, 20, 45, 72, 100],
+      trailCoords: [[-7.5, 110.5], [-7.5, 110.5]],
     });
   }
 

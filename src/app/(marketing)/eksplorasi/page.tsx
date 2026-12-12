@@ -3,9 +3,9 @@ import { ShowcaseMultiTab } from '@/components/ShowcaseMultiTab';
 import { SiteFooter } from '@/components/SiteFooter';
 
 export const metadata: Metadata = {
-  title: 'Eksplorasi & Peta Offline | Hiqeo',
+  title: 'Eksplorasi Modul Hiqeo | Navigasi, Telemetri, SOS & Kartu Riwayat',
   description:
-    'Pelajari modul Peta Jalur GPX, Tracking & Analitik, SOS Hybrid, dan Kartu Riwayat pada Hiqeo 2.0.',
+    'Jelajahi simulasi interaktif peta jalur GPX offline, telemetri tanjakan VAM dan ACWR, protokol SOS hybrid, dan studio kartu riwayat 4:5 Hiqeo.',
 };
 
 export default function EksplorasiPage() {

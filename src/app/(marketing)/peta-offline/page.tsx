@@ -8,8 +8,8 @@ export const revalidate = 300;
 const ROUTE_COUNT = GPX_CATALOG.length;
 
 export const metadata: Metadata = {
-  title: `Katalog ${ROUTE_COUNT} Peta Jalur Offline`,
-  description: `Daftar ${ROUTE_COUNT} jalur GPX gunung Indonesia di Hiqeo dengan batas unduhan Mapbox 250 km2, zoom 8-16, dan deteksi keluar jalur.`,
+  title: `Peta Offline Nusantara (${ROUTE_COUNT} Rute Gunung) | Hiqeo`,
+  description: `Jelajahi ${ROUTE_COUNT} rute gunung Indonesia pada globe 3D interaktif Hiqeo lengkap dengan profil elevasi GPX, estimasi waktu naik, dan koordinat puncak untuk navigasi tanpa sinyal.`,
 };
 
 export default async function PetaOfflinePage() {

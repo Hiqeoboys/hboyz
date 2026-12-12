@@ -1,14 +1,18 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import gsap from 'gsap';
-import { Activity, ArrowRight, Radio, Route, ShieldAlert } from 'lucide-react';
+import { ArrowRight, BatteryCharging, EyeOff, Lock, MapPin, PhoneCall, Radio, ShieldAlert } from 'lucide-react';
 import { TransitionLink } from '@/components/BlockTransitionProvider';
+import { GPX_CATALOG } from '@/data/gpx-catalog';
 import { RINJANI_GPX_DATA } from '@/data/rinjani-gpx';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { cn } from '@/lib/utils';
 
 type ShowcaseTabId = 'gpx' | 'tracking' | 'sos' | 'kartu';
+type PowerProfileId = 'normal' | 'hemat' | 'kritis';
+type SosModeId = 'online' | 'offline';
+type KartuLayoutId = 'profil' | 'metrik' | 'peta';
 
 interface ShowcaseSpec {
   label: string;
@@ -19,7 +23,7 @@ interface ShowcaseSpec {
 interface ShowcaseTab {
   id: ShowcaseTabId;
   tabLabel: string;
-  indexTag: string;
+  categoryLabel: string;
   headline: string;
   body: string;
   primaryCtaLabel: string;
@@ -29,392 +33,882 @@ interface ShowcaseTab {
   specs: readonly [ShowcaseSpec, ShowcaseSpec, ShowcaseSpec, ShowcaseSpec];
 }
 
+const ROUTE_COUNT = GPX_CATALOG.length;
+
 const SHOWCASE_TABS: readonly ShowcaseTab[] = [
   {
     id: 'gpx',
     tabLabel: 'Peta Jalur GPX',
-    indexTag: '01 · MODUL NAVIGASI',
-    headline: 'Peta Jalur GPX Siap Tanpa Sinyal',
-    body: 'Simpan peta topografi dan jalur resmi langsung ke perangkat sebelum naik gunung. Detektor jalur, posisi elevasi, dan kompas tetap akurat di tengah kabut tanpa koneksi internet.',
-    primaryCtaLabel: 'Buka Peta Offline',
+    categoryLabel: 'Navigasi offline',
+    headline: 'Peta jalur siap dipakai di tengah kabut',
+    body: `Simpan kontur topografi dan ${ROUTE_COUNT} jalur GPX resmi ke ponsel sebelum berangkat. Posisi ketinggian, arah puncak, dan peringatan keluar jalur tetap aktif tanpa jaringan seluler.`,
+    primaryCtaLabel: `Jelajahi ${ROUTE_COUNT} Peta Offline`,
     primaryCtaHref: '/peta-offline',
-    secondaryCtaLabel: 'Pelajari Protokol SOS',
+    secondaryCtaLabel: 'Lihat Protokol SOS',
     secondaryCtaHref: '/protokol-sos',
     specs: [
       {
-        label: 'KOLEKSI JALUR',
-        value: `${RINJANI_GPX_DATA.totalCatalogRoutes} GPX`,
-        detail: 'Gunung populer Indonesia',
+        label: 'Koleksi rute',
+        value: `${ROUTE_COUNT} jalur gunung`,
+        detail: 'Tersebar dari Aceh hingga Maluku',
       },
       {
-        label: 'AREA PER PAKET',
-        value: '250 km2',
-        detail: 'Batas unduhan peta offline',
+        label: 'Navigasi offline',
+        value: 'Kontur penuh',
+        detail: 'Tetap terbaca dalam mode pesawat',
       },
       {
-        label: 'RENTANG ZOOM',
-        value: '8 - 16',
-        detail: 'Kontur topografi detail',
+        label: 'Penjaga jalur',
+        value: 'Batas 50 m',
+        detail: 'Peringatan otomatis saat melenceng',
       },
       {
-        label: 'ALERT KELUAR JALUR',
-        value: '> 50 m',
-        detail: 'Peringatan 3 titik GPS',
+        label: 'Data rute',
+        value: 'GPX terverifikasi',
+        detail: 'Lengkap dengan pos dan titik sumber air',
       },
     ],
   },
   {
     id: 'tracking',
     tabLabel: 'Tracking & Analitik',
-    indexTag: '02 · MODUL PERFORMA',
-    headline: 'Rekam Jejak & Analitik Medan Terukur',
-    body: 'Pantau jarak, waktu bergerak, dan pace menanjak atau menurun secara real-time di SQLite perangkat. Pelanggan Hiqeo Plus memperoleh analisis VAM, ACWR, dan drift kelelahan.',
-    primaryCtaLabel: 'Lihat Paket Plus',
+    categoryLabel: 'Telemetri pendakian',
+    headline: 'Baca ritme tanjakan dan batas stamina',
+    body: 'Hiqeo merekam jarak, kecepatan vertikal, dan perubahan pace di setiap kemiringan medan tanpa kuota internet. Pengguna Hiqeo Plus memperoleh metrik VAM, beban latihan ACWR, dan pergeseran kelelahan.',
+    primaryCtaLabel: 'Lihat Paket Hiqeo Plus',
     primaryCtaHref: '/langganan',
     secondaryCtaLabel: 'Buka Peta Offline',
     secondaryCtaHref: '/peta-offline',
     specs: [
       {
-        label: 'PROFIL DAYA',
-        value: '3 Level',
-        detail: 'Normal, Hemat, dan Kritis',
+        label: 'Profil daya',
+        value: 'Normal, Hemat, Kritis',
+        detail: 'Menyesuaikan daya baterai secara adaptif',
       },
       {
-        label: 'KELAS KEMIRINGAN',
-        value: '3 Zona',
-        detail: 'Menanjak, Datar, Menurun',
+        label: 'Segmentasi medan',
+        value: '3 zona kemiringan',
+        detail: 'Menanjak, datar, dan menurun',
       },
       {
-        label: 'ANALITIK PLUS',
-        value: 'VAM & ACWR',
-        detail: 'Beban naik & fatigue drift',
+        label: 'Analisis performa',
+        value: 'VAM, ACWR & Drift',
+        detail: 'Tersedia penuh di paket Hiqeo Plus',
       },
       {
-        label: 'PENYIMPANAN',
-        value: 'SQLite Lokal',
-        detail: 'Tersimpan aman tanpa sinyal',
+        label: 'Rekam mandiri',
+        value: 'Tanpa sinyal',
+        detail: 'Tersimpan aman langsung di perangkat',
       },
     ],
   },
   {
     id: 'sos',
     tabLabel: 'SOS Hybrid',
-    indexTag: '03 · MODUL KESELAMATAN',
-    headline: 'Sinyal Darurat Hybrid Online & Offline',
-    body: 'Geser slider SOS untuk mengirim notifikasi darurat ke pengguna Hiqeo radius 5 km dan kontak darurat saat online. Saat tanpa internet, langsung akses panggilan bebas pulsa 112 / Basarnas 115 serta opsi SMS koordinat GPS.',
+    categoryLabel: 'Keselamatan darurat',
+    headline: 'Protokol darurat saat sinyal ada maupun hilang',
+    body: 'Geser tuas SOS untuk mengirim koordinat ke sesama pendaki Hiqeo dalam radius 5 km dan kontak darurat saat terhubung internet. Ketika jaringan data terputus, akses panggilan bebas pulsa 112, Basarnas 115, dan draf SMS koordinat.',
     primaryCtaLabel: 'Pelajari Protokol SOS',
-    secondaryCtaLabel: 'Buka Peta Offline',
     primaryCtaHref: '/protokol-sos',
+    secondaryCtaLabel: 'Buka Peta Offline',
     secondaryCtaHref: '/peta-offline',
     specs: [
       {
-        label: 'AKTIVASI',
-        value: 'Geser SOS',
-        detail: 'Slider darurat anti salah sentuh',
+        label: 'Pemicu aman',
+        value: 'Tuas geser SOS',
+        detail: 'Mencegah sinyal darurat tertekan di saku',
       },
       {
-        label: 'MODE ONLINE',
+        label: 'Siaran terdekat',
         value: 'Radius 5 km',
-        detail: 'Notifikasi pengguna & kontak darurat',
+        detail: 'Menjangkau pendaki dan kontak darurat',
       },
       {
-        label: 'MODE OFFLINE',
-        value: '112 & 115',
-        detail: 'Panggilan bebas pulsa & Basarnas',
+        label: 'Saluran bebas pulsa',
+        value: '112 & Basarnas 115',
+        detail: 'Aktif meski paket internet tidak tersedia',
       },
       {
-        label: 'CADANGAN GPS',
-        value: 'SMS Lokasi',
-        detail: 'Kirim koordinat GPS tanpa internet',
+        label: 'Cadangan teks',
+        value: 'SMS koordinat GPS',
+        detail: 'Membawa lintang, bujur, dan elevasi akhir',
       },
     ],
   },
   {
     id: 'kartu',
     tabLabel: 'Kartu Riwayat',
-    indexTag: '04 · MODUL DOKUMENTASI',
-    headline: 'Kartu Pendakian Siap Simpan & Bagikan',
-    body: 'Ubah sesi selesai menjadi kartu grafis 4:5 resolusi 1080x1350 dengan tiga tata letak (Profil, Tengah, Peta), lengkap dengan sakelar sembunyikan titik awal dan akhir demi privasi.',
-    primaryCtaLabel: 'Unduh Aplikasi',
+    categoryLabel: 'Dokumentasi perjalanan',
+    headline: 'Ringkas perjalanan jadi kartu siap bagikan',
+    body: 'Ubah catatan pendakian menjadi kartu visual rasio 4:5 dengan tiga pilihan tata letak. Aktifkan penyamaran titik awal dan akhir untuk menjaga privasi lokasi basecamp sebelum mengunggah ke media sosial.',
+    primaryCtaLabel: 'Unduh Aplikasi Hiqeo',
     primaryCtaHref: '/unduh',
     secondaryCtaLabel: 'Buka Peta Offline',
     secondaryCtaHref: '/peta-offline',
     specs: [
       {
-        label: 'EKSPOR GAMBAR',
-        value: '1080x1350',
-        detail: 'PNG transparan rasio 4:5',
+        label: 'Rasio kanvas',
+        value: 'Potret 4:5',
+        detail: 'Siap unggah dengan detail tajam',
       },
       {
-        label: 'GAYA KARTU',
-        value: '3 Tata Letak',
-        detail: 'Profil, Tengah, dan Peta',
+        label: 'Pilihan gaya',
+        value: '3 tata letak',
+        detail: 'Profil elevasi, fokus metrik, dan peta rute',
       },
       {
-        label: 'PRIVASI RUTE',
-        value: 'Masking Titik',
-        detail: 'Sembunyikan awal & akhir',
+        label: 'Privasi basecamp',
+        value: 'Samarkan ujung rute',
+        detail: 'Menjaga lokasi awal dan titik pulang',
       },
       {
-        label: 'PENYIMPANAN',
-        value: 'Pictures/Hiqeo',
-        detail: 'Simpan PNG langsung ke galeri',
+        label: 'Simpan cepat',
+        value: 'Langsung ke galeri',
+        detail: 'Siap pakai tanpa penyuntingan tambahan',
       },
     ],
   },
 ];
 
+interface KeyWaypointPlacement {
+  name: string;
+  shortLabel: string;
+  side: 'left' | 'right';
+  calloutX: number;
+  calloutY: number;
+}
+
+const KEY_WAYPOINT_PLACEMENTS: readonly KeyWaypointPlacement[] = [
+  {
+    name: 'Basecamp Sembalun',
+    shortLabel: 'Basecamp',
+    side: 'right',
+    calloutX: 562,
+    calloutY: 48,
+  },
+  {
+    name: 'Pos 2',
+    shortLabel: 'Pos 2',
+    side: 'left',
+    calloutX: 332,
+    calloutY: 118,
+  },
+  {
+    name: 'Pos 4',
+    shortLabel: 'Pos 4',
+    side: 'right',
+    calloutX: 432,
+    calloutY: 192,
+  },
+  {
+    name: 'Pelawangan Sembalun',
+    shortLabel: 'Pelawangan',
+    side: 'left',
+    calloutX: 234,
+    calloutY: 232,
+  },
+  {
+    name: 'Puncak Rinjani',
+    shortLabel: 'Puncak',
+    side: 'right',
+    calloutX: 406,
+    calloutY: 330,
+  },
+];
+
+const intFmt = new Intl.NumberFormat('id-ID');
+
 function GpxMapShowcaseVisual() {
-  const summitWpt = RINJANI_GPX_DATA.waypoints[RINJANI_GPX_DATA.waypoints.length - 1];
+  const [selectedName, setSelectedName] = useState<string>('Pelawangan Sembalun');
+
+  const keyWaypoints = useMemo(() => {
+    return KEY_WAYPOINT_PLACEMENTS.map((placement) => {
+      const wpt =
+        RINJANI_GPX_DATA.waypoints.find((item) => item.name === placement.name) ??
+        RINJANI_GPX_DATA.waypoints[0];
+      return {
+        ...wpt,
+        ...placement,
+      };
+    });
+  }, []);
+
+  const activeWpt =
+    keyWaypoints.find((w) => w.name === selectedName) ??
+    keyWaypoints[3];
+
+  const chartPoints = useMemo(() => {
+    const series = RINJANI_GPX_DATA.elevationSeries;
+    const minEle = Math.min(...series.map((s) => s.eleM));
+    const maxEle = Math.max(...series.map((s) => s.eleM));
+    const span = Math.max(1, maxEle - minEle);
+
+    const pts = series.map((pt) => {
+      const cx = pt.frac * 600;
+      const cy = 82 - ((pt.eleM - minEle) / span) * 66;
+      return { ...pt, cx, cy };
+    });
+
+    const activeX = activeWpt.distFraction * 600;
+    const activeY = 82 - ((activeWpt.eleM - minEle) / span) * 66;
+
+    const splitIdx = Math.max(
+      1,
+      pts.findIndex((p) => p.frac >= activeWpt.distFraction),
+    );
+    const activeSlice = pts.slice(0, splitIdx + 1);
+    const activePath =
+      activeSlice.length > 0
+        ? `M ${activeSlice.map((p) => `${p.cx.toFixed(1)},${p.cy.toFixed(1)}`).join(' L ')}`
+        : '';
+
+    const wptMarkers = keyWaypoints.map((w) => ({
+      ...w,
+      cx: w.distFraction * 600,
+      cy: 82 - ((w.eleM - minEle) / span) * 66,
+    }));
+
+    return {
+      fullLine: `M ${pts.map((p) => `${p.cx.toFixed(1)},${p.cy.toFixed(1)}`).join(' L ')}`,
+      fullArea: `M ${pts.map((p) => `${p.cx.toFixed(1)},${p.cy.toFixed(1)}`).join(' L ')} L 600,92 L 0,92 Z`,
+      activePath,
+      activeX,
+      activeY,
+      wptMarkers,
+    };
+  }, [activeWpt, keyWaypoints]);
+
+  // Split trail polyline up to active waypoint for highlighted progress trace
+  const highlightedMapTrail = useMemo(() => {
+    const pts = RINJANI_GPX_DATA.trailPoints;
+    const endIdx = Math.max(
+      2,
+      Math.round(activeWpt.distFraction * (pts.length - 1)) + 1,
+    );
+    return pts
+      .slice(0, endIdx)
+      .map((pair) => `${pair[0]},${pair[1]}`)
+      .join(' ');
+  }, [activeWpt.distFraction]);
 
   return (
-    <div className="relative w-full aspect-[16/10] lg:aspect-[16/9.5] lg:max-h-[390px] xl:max-h-[420px] rounded-[18px] bg-[#111622] border border-white/[0.14] overflow-hidden shadow-2xl">
-      <div className="absolute inset-0 bg-[#0C101A]">
+    <div className="relative w-full rounded-[20px] bg-[#0C121E] border border-white/[0.09] overflow-hidden shadow-[0_24px_60px_rgba(0,0,0,0.45)]">
+      {/* Dedicated Top Route Header Strip (Prevents GPX path colliding with floating label) */}
+      <div className="border-b border-white/[0.08] bg-[#0A0F1A] px-4 py-2.5 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <MapPin className="w-3.5 h-3.5 text-alpineTeal shrink-0" aria-hidden="true" />
+          <span className="text-xs font-semibold text-frost truncate">
+            Gunung Rinjani, Via Sembalun
+          </span>
+        </div>
+        <span className="text-xs font-mono tabular-nums text-slateMuted shrink-0">
+          {RINJANI_GPX_DATA.distanceLabel}
+        </span>
+      </div>
+
+      {/* Top Topographic Map Canvas */}
+      <div className="relative w-full h-[252px] sm:h-[296px] bg-[#0B101B]">
         <svg
           className="w-full h-full"
-          viewBox="0 0 800 500"
+          viewBox="0 0 800 380"
           preserveAspectRatio="xMidYMid slice"
           xmlns="http://www.w3.org/2000/svg"
-          aria-label="Pratinjau jalur GPX Rinjani via Sembalun"
+          aria-label="Peta kontur jalur Gunung Rinjani via Sembalun"
         >
           <defs>
-            <radialGradient id="rinjaniMapGlow" cx="50%" cy="50%" r="55%">
-              <stop offset="0%" stopColor="#2DD4BF" stopOpacity="0.14" />
-              <stop offset="65%" stopColor="#111622" stopOpacity="0" />
+            <radialGradient id="rinjaniAmbientGlow" cx="46%" cy="54%" r="48%">
+              <stop offset="0%" stopColor="#2DD4BF" stopOpacity="0.09" />
+              <stop offset="70%" stopColor="#0B101B" stopOpacity="0" />
             </radialGradient>
           </defs>
 
-          <rect width="800" height="500" fill="#0C101A" />
-          <rect width="800" height="500" fill="url(#rinjaniMapGlow)" />
+          <rect width="800" height="380" fill="#0B101B" />
+          <rect width="800" height="380" fill="url(#rinjaniAmbientGlow)" />
 
-          {/* Coordinate grid lines */}
-          <g stroke="rgba(255,255,255,0.035)" strokeWidth="1">
-            <line x1="160" y1="0" x2="160" y2="500" />
-            <line x1="320" y1="0" x2="320" y2="500" />
-            <line x1="480" y1="0" x2="480" y2="500" />
-            <line x1="640" y1="0" x2="640" y2="500" />
-            <line x1="0" y1="125" x2="800" y2="125" />
-            <line x1="0" y1="250" x2="800" y2="250" />
-            <line x1="0" y1="375" x2="800" y2="375" />
-          </g>
-
-          {/* Subtle elevation contour bands around caldera & summit */}
-          <g fill="none" stroke="rgba(238,242,247,0.12)" strokeWidth="1.1">
-            <path d="M 140,390 C 170,310 240,210 340,185 C 430,165 510,200 560,260 C 600,310 570,385 480,415 C 370,445 210,435 140,390 Z" />
-            <path d="M 185,365 C 215,305 265,235 345,215 C 415,198 475,225 515,275 C 545,315 515,370 445,390 C 355,412 245,400 185,365 Z" />
+          {/* Fine natural topographic contour rings centered on Rinjani ridge & caldera */}
+          <g fill="none" stroke="rgba(238,242,247,0.085)" strokeWidth="1">
+            <path d="M 110,275 C 145,175 235,95 365,80 C 485,68 585,115 638,195 C 685,265 635,342 520,360 C 375,380 180,350 110,275 Z" />
+            <path d="M 155,265 C 185,180 262,115 366,104 C 466,94 548,134 590,200 C 626,258 585,322 486,338 C 362,356 212,326 155,265 Z" />
             <path
-              stroke="rgba(238,242,247,0.18)"
-              d="M 235,345 C 255,295 290,255 348,245 C 402,235 445,260 470,295 C 490,325 468,360 415,372 C 345,388 275,375 235,345 Z"
+              stroke="rgba(238,242,247,0.12)"
+              d="M 205,254 C 232,188 292,138 368,130 C 442,122 504,154 536,204 C 562,248 532,300 452,314 C 354,328 242,304 205,254 Z"
+            />
+            <path
+              stroke="rgba(238,242,247,0.15)"
+              d="M 248,246 C 272,198 316,164 368,158 C 418,152 460,178 480,214 C 496,246 472,282 414,292 C 344,304 268,284 248,246 Z"
+            />
+            <path
+              stroke="rgba(45,212,191,0.16)"
+              d="M 288,240 C 304,210 330,188 364,184 C 396,180 422,198 434,222 C 444,244 426,268 388,274 C 342,282 298,266 288,240 Z"
             />
           </g>
 
-          {/* Real Rinjani GPX Track Polyline extracted from assets/gpx/RINJANI VIA SEMBALUN.gpx */}
+          {/* Leader lines from trail points to non-overlapping outer callout anchors (sm+) */}
+          <g className="hidden sm:inline" strokeWidth="1" strokeLinecap="round">
+            {keyWaypoints.map((wpt) => {
+              const isSelected = wpt.name === activeWpt.name;
+              const elbowX = wpt.side === 'right' ? wpt.calloutX - 10 : wpt.calloutX + 10;
+              return (
+                <polyline
+                  key={`leader-${wpt.name}`}
+                  points={`${wpt.x},${wpt.y} ${elbowX},${wpt.calloutY} ${wpt.calloutX},${wpt.calloutY}`}
+                  fill="none"
+                  stroke={isSelected ? 'rgba(45,212,191,0.72)' : 'rgba(238,242,247,0.18)'}
+                  strokeDasharray={isSelected ? undefined : '2 3'}
+                />
+              );
+            })}
+          </g>
+
+          {/* Base full GPX path */}
           <polyline
             points={RINJANI_GPX_DATA.trailPolyline}
             fill="none"
-            stroke="#2DD4BF"
-            strokeOpacity="0.28"
-            strokeWidth="6"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <polyline
-            points={RINJANI_GPX_DATA.trailPolyline}
-            fill="none"
-            stroke="#2DD4BF"
+            stroke="rgba(45,212,191,0.28)"
             strokeWidth="2.5"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
 
-          {/* Real GPX Waypoints */}
-          {RINJANI_GPX_DATA.waypoints.map((wpt) => {
-            if (wpt.name === 'Pos 1' || wpt.name === 'Pos 3') {
-              return (
-                <circle
-                  key={wpt.name}
-                  cx={wpt.x}
-                  cy={wpt.y}
-                  r="3.5"
-                  fill="#080B12"
-                  stroke="#2DD4BF"
-                  strokeWidth="1.5"
-                />
-              );
-            }
+          {/* Active progress GPX segment */}
+          <polyline
+            points={highlightedMapTrail}
+            fill="none"
+            stroke="#2DD4BF"
+            strokeWidth="3"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+
+          {/* Subtle minor trail nodes (Pos 1, Pos 3) */}
+          {RINJANI_GPX_DATA.waypoints
+            .filter((w) => w.name === 'Pos 1' || w.name === 'Pos 3')
+            .map((w) => (
+              <circle
+                key={`minor-${w.name}`}
+                cx={w.x}
+                cy={w.y}
+                r="3"
+                fill="#0B101B"
+                stroke="rgba(45,212,191,0.55)"
+                strokeWidth="1.5"
+              />
+            ))}
+
+          {/* Interactive trail dots on SVG */}
+          {keyWaypoints.map((wpt) => {
+            const isSelected = wpt.name === activeWpt.name;
             return (
-              <g key={wpt.name} transform={`translate(${wpt.x}, ${wpt.y})`}>
+              <g
+                key={`dot-${wpt.name}`}
+                transform={`translate(${wpt.x}, ${wpt.y})`}
+                onClick={() => setSelectedName(wpt.name)}
+                className="cursor-pointer"
+              >
+                {isSelected && (
+                  <circle
+                    cx="0"
+                    cy="0"
+                    r="11"
+                    fill="rgba(45,212,191,0.16)"
+                    stroke="rgba(45,212,191,0.45)"
+                    strokeWidth="1"
+                  />
+                )}
                 <circle
                   cx="0"
                   cy="0"
-                  r={wpt.isSummit ? 6.5 : 4.5}
-                  fill={wpt.isSummit ? '#2DD4BF' : '#080B12'}
-                  stroke={wpt.isSummit ? '#080B12' : '#2DD4BF'}
-                  strokeWidth="2"
+                  r={isSelected ? 5.5 : wpt.isSummit ? 4.8 : 4}
+                  fill={isSelected || wpt.isSummit ? '#2DD4BF' : '#0B101B'}
+                  stroke={isSelected ? '#EEF2F7' : '#2DD4BF'}
+                  strokeWidth={isSelected ? '2' : '1.6'}
                 />
-                <rect
-                  x="10"
-                  y="-14"
-                  width={wpt.isSummit ? 175 : 150}
-                  height="22"
-                  rx="5"
-                  fill="#0B0F19"
-                  stroke={wpt.isSummit ? '#2DD4BF' : 'rgba(255,255,255,0.16)'}
-                  strokeWidth="1"
-                />
-                <text
-                  x="18"
-                  y="1"
-                  fill={wpt.isSummit ? '#2DD4BF' : '#EEF2F7'}
-                  fontFamily="var(--font-jakarta), sans-serif"
-                  fontSize="10"
-                  fontWeight="700"
-                >
-                  {wpt.name}
-                </text>
-                <text
-                  x={wpt.isSummit ? 132 : 114}
-                  y="1"
-                  fill="#9BA6B8"
-                  fontFamily="var(--font-space-mono), monospace"
-                  fontSize="8.5"
-                >
-                  {wpt.eleM}m
-                </text>
               </g>
             );
           })}
 
-          {/* North indicator */}
-          <g transform="translate(736, 26)">
+          {/* Minimal bottom-right compass indicator */}
+          <g transform="translate(744, 326)" aria-hidden="true">
             <circle
-              cx="18"
-              cy="18"
-              r="15"
-              fill="rgba(11,15,25,0.85)"
-              stroke="rgba(255,255,255,0.16)"
+              cx="16"
+              cy="16"
+              r="14"
+              fill="rgba(11,16,27,0.85)"
+              stroke="rgba(255,255,255,0.12)"
               strokeWidth="1"
             />
-            <path d="M 18,8 L 22,18 L 18,16 L 14,18 Z" fill="#2DD4BF" />
-            <path d="M 18,28 L 22,18 L 18,20 L 14,18 Z" fill="#64748B" />
+            <path d="M 16,7 L 19.5,16 L 16,14.5 L 12.5,16 Z" fill="#2DD4BF" />
+            <path d="M 16,25 L 19.5,16 L 16,17.5 L 12.5,16 Z" fill="#64748B" />
           </g>
         </svg>
+
+        {/* Interactive Non-Overlapping Desktop/Tablet Callout Pills (hidden on xs, clean row below) */}
+        <div className="hidden sm:block absolute inset-0 pointer-events-none">
+          {keyWaypoints.map((wpt) => {
+            const isSelected = wpt.name === activeWpt.name;
+            const leftPct = (wpt.calloutX / 800) * 100;
+            const topPct = (wpt.calloutY / 380) * 100;
+            const positionStyle: React.CSSProperties =
+              wpt.side === 'right'
+                ? { left: `${leftPct}%`, top: `${topPct}%`, transform: 'translateY(-50%)' }
+                : { right: `${100 - leftPct}%`, top: `${topPct}%`, transform: 'translateY(-50%)' };
+
+            return (
+              <button
+                key={`pill-${wpt.name}`}
+                type="button"
+                style={positionStyle}
+                aria-pressed={isSelected}
+                onMouseEnter={() => setSelectedName(wpt.name)}
+                onFocus={() => setSelectedName(wpt.name)}
+                onClick={() => setSelectedName(wpt.name)}
+                className={cn(
+                  'pointer-events-auto absolute z-10 min-h-[28px] px-2.5 py-1 rounded-lg border text-[11px] leading-none flex items-center gap-2 whitespace-nowrap tabular-nums transition-all',
+                  isSelected
+                    ? 'bg-[#101B2D] border-alpineTeal/70 text-frost shadow-[0_6px_18px_rgba(0,0,0,0.5)]'
+                    : 'bg-[#090E18]/[0.92] border-white/[0.12] text-slateMuted hover:text-frost hover:border-white/30'
+                )}
+              >
+                <span className={cn('font-semibold', isSelected ? 'text-alpineTeal' : 'text-frost')}>
+                  {wpt.name}
+                </span>
+                <span className="text-[10px] font-mono text-slateMuted">
+                  {intFmt.format(wpt.eleM)} m
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      {/* Matte top-left trail badge (NO backdrop-blur per Finding #4) */}
-      <div className="absolute top-3.5 left-3.5 z-20 flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#0B0F19]/92 border border-white/15">
-        <span className="w-2 h-2 rounded-full bg-alpineTeal" aria-hidden="true" />
-        <span className="font-mono text-[10px] sm:text-[11px] text-frost font-bold tracking-wider">
-          RINJANI VIA SEMBALUN
-        </span>
-        <span className="font-mono text-[10px] text-slateMuted">
-          · {RINJANI_GPX_DATA.distanceLabel.toUpperCase()}
-        </span>
+      {/* Mobile Compact Waypoint Switcher (wraps cleanly on 360-430px screens with zero clipping) */}
+      <div className="sm:hidden border-t border-white/[0.08] bg-[#0A0F1A] px-3 py-2.5 flex flex-wrap items-center gap-1.5">
+        {keyWaypoints.map((wpt) => {
+          const isSelected = wpt.name === activeWpt.name;
+          return (
+            <button
+              key={`mob-wpt-${wpt.name}`}
+              type="button"
+              aria-pressed={isSelected}
+              onClick={() => setSelectedName(wpt.name)}
+              className={cn(
+                'min-h-[34px] px-2.5 py-1 rounded-lg border text-[11.5px] font-medium whitespace-nowrap tabular-nums transition-colors',
+                isSelected
+                  ? 'bg-alpineTeal/[0.15] border-alpineTeal/60 text-frost'
+                  : 'bg-[#0E1524] border-white/10 text-slateMuted'
+              )}
+            >
+              {wpt.shortLabel} · {intFmt.format(wpt.eleM)} m
+            </button>
+          );
+        })}
       </div>
 
-      {/* Matte bottom-left real elevation profile card */}
-      <div className="hidden sm:block absolute bottom-3 left-3 z-20 w-[258px] rounded-xl bg-[#090D16]/94 border border-white/15 p-3 shadow-xl">
-        <div className="flex items-center justify-between pb-2 border-b border-white/10">
-          <span className="font-mono text-[9.5px] uppercase tracking-[0.14em] text-alpineTeal font-bold">
-            DATA GPX AKTUAL
-          </span>
-          <span className="font-mono text-[10px] text-slateMuted">
-            {RINJANI_GPX_DATA.trackpointCount} TITIK
-          </span>
-        </div>
-
-        <div className="pt-2.5">
-          <div className="flex items-baseline justify-between mb-1.5">
-            <span className="font-mono text-[9px] uppercase tracking-wider text-slateMuted">
-              PROFIL ELEVASI
-            </span>
-            <span className="font-mono text-[11.5px] font-bold text-frost">
-              {RINJANI_GPX_DATA.startElevationM}m{' '}
-              <span className="text-alpineTeal">
-                -&gt; {summitWpt.eleM}m
-              </span>
+      {/* Docked Interactive Elevation Profile */}
+      <div className="border-t border-white/[0.08] bg-[#090E18] px-4 sm:px-5 py-3.5 space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="w-2 h-2 rounded-full bg-alpineTeal shrink-0" aria-hidden="true" />
+            <span className="text-xs sm:text-[13px] font-semibold text-frost truncate">
+              {activeWpt.name}
             </span>
           </div>
-
-          <svg className="w-full h-9 overflow-visible" viewBox="0 0 240 36" fill="none">
-            <path d={RINJANI_GPX_DATA.sparklineArea} fill="rgba(45,212,191,0.09)" />
-            <path
-              d={RINJANI_GPX_DATA.sparklineLine}
-              stroke="#2DD4BF"
-              strokeWidth="1.6"
-              strokeLinecap="round"
-            />
-          </svg>
-
-          <div className="grid grid-cols-2 gap-2 mt-2 pt-2 border-t border-white/10 text-[10px] font-mono text-slateMuted">
-            <div>
-              TANJAKAN:{' '}
-              <span className="text-frost font-bold">+{RINJANI_GPX_DATA.elevationGainM}m</span>
-            </div>
-            <div className="text-right">
-              GRADIENT:{' '}
-              <span className="text-frost font-bold">+{RINJANI_GPX_DATA.averageGradientPct}%</span>
-            </div>
+          <div className="flex items-center gap-3 sm:gap-4 text-xs font-mono tabular-nums text-slateMuted">
+            <span>
+              <strong className="text-frost">{intFmt.format(activeWpt.eleM)}</strong> mdpl
+            </span>
+            <span>
+              <strong className="text-frost">{activeWpt.distKm.toFixed(1).replace('.', ',')}</strong> km
+            </span>
+            <span className="text-alpineTeal">
+              +{intFmt.format(activeWpt.gainFromStartM)} m
+            </span>
           </div>
         </div>
+
+        <svg
+          className="w-full h-[64px] overflow-visible"
+          viewBox="0 0 600 94"
+          preserveAspectRatio="none"
+          aria-label="Profil elevasi interaktif Gunung Rinjani"
+        >
+          {/* Baseline */}
+          <line x1="0" y1="90" x2="600" y2="90" stroke="rgba(255,255,255,0.08)" strokeWidth="1" />
+          {/* Full terrain fill & trace */}
+          <path d={chartPoints.fullArea} fill="rgba(45,212,191,0.08)" />
+          <path d={chartPoints.fullLine} fill="none" stroke="rgba(155,166,184,0.38)" strokeWidth="1.5" />
+          {/* Highlighted climb up to active waypoint */}
+          {chartPoints.activePath && (
+            <path d={chartPoints.activePath} fill="none" stroke="#2DD4BF" strokeWidth="2.4" strokeLinecap="round" />
+          )}
+          {/* Vertical marker at active waypoint */}
+          <line
+            x1={chartPoints.activeX}
+            y1={chartPoints.activeY}
+            x2={chartPoints.activeX}
+            y2="90"
+            stroke="rgba(45,212,191,0.55)"
+            strokeWidth="1"
+            strokeDasharray="3 3"
+          />
+          {/* Clickable waypoint nodes along curve */}
+          {chartPoints.wptMarkers.map((marker) => {
+            const isSelected = marker.name === activeWpt.name;
+            return (
+              <g
+                key={`chart-node-${marker.name}`}
+                onClick={() => setSelectedName(marker.name)}
+                className="cursor-pointer"
+              >
+                <circle cx={marker.cx} cy={marker.cy} r="10" fill="transparent" />
+                <circle
+                  cx={marker.cx}
+                  cy={marker.cy}
+                  r={isSelected ? 4.5 : 3}
+                  fill={isSelected ? '#2DD4BF' : '#090E18'}
+                  stroke={isSelected ? '#EEF2F7' : 'rgba(45,212,191,0.75)'}
+                  strokeWidth={isSelected ? '2' : '1.4'}
+                />
+              </g>
+            );
+          })}
+        </svg>
       </div>
     </div>
   );
 }
 
+interface PowerProfileSpec {
+  id: PowerProfileId;
+  label: string;
+  gpsInterval: string;
+  syncInterval: string;
+  enduranceLabel: string;
+  endurancePct: number;
+  note: string;
+}
+
+const POWER_PROFILES: readonly PowerProfileSpec[] = [
+  {
+    id: 'normal',
+    label: 'Normal',
+    gpsInterval: '1 detik',
+    syncInterval: '60 detik',
+    enduranceLabel: '~10 jam',
+    endurancePct: 46,
+    note: 'Presisi penuh untuk navigasi jalur teknis',
+  },
+  {
+    id: 'hemat',
+    label: 'Hemat',
+    gpsInterval: '1 detik',
+    syncInterval: '3 menit',
+    enduranceLabel: '~14 jam',
+    endurancePct: 68,
+    note: 'Akurasi rute terjaga dengan efisiensi sinkronisasi',
+  },
+  {
+    id: 'kritis',
+    label: 'Kritis',
+    gpsInterval: '5 detik',
+    syncInterval: '10 menit',
+    enduranceLabel: '~22 jam',
+    endurancePct: 94,
+    note: 'Prioritas daya tahan baterai di sisa di bawah 20%',
+  },
+];
+
+const VAM_BARS = [
+  { label: '0-2', pct: 48 },
+  { label: '2-4', pct: 62 },
+  { label: '4-6', pct: 74 },
+  { label: '6-8', pct: 86 },
+  { label: '8-10', pct: 95 },
+  { label: '10-12', pct: 78 },
+];
+
+const TELEMETRY_ZONES = [
+  { label: 'Pos 1', distKm: 3.2, eleM: 1423, slopeLabel: '+11%', pace: "18'40\"/km", color: '#F97316' },
+  { label: 'Pos 3', distKm: 6.3, eleM: 1789, slopeLabel: '+14%', pace: "21'15\"/km", color: '#F97316' },
+  { label: 'Pelawangan', distKm: 8.8, eleM: 2613, slopeLabel: '+26%', pace: "26'50\"/km", color: '#F97316' },
+  { label: 'Puncak', distKm: 12.8, eleM: 3726, slopeLabel: '+28%', pace: "29'20\"/km", color: '#2DD4BF' },
+];
+
 function TrackingShowcaseVisual() {
+  const [powerId, setPowerId] = useState<PowerProfileId>('hemat');
+  const [zoneIdx, setZoneIdx] = useState<number>(2);
+
+  const activePower = POWER_PROFILES.find((p) => p.id === powerId) ?? POWER_PROFILES[1];
+  const activeSegment = TELEMETRY_ZONES[zoneIdx] ?? TELEMETRY_ZONES[2];
+
+  const segments = useMemo(() => {
+    const series = RINJANI_GPX_DATA.elevationSeries;
+    const minE = Math.min(...series.map((s) => s.eleM));
+    const maxE = Math.max(...series.map((s) => s.eleM));
+    const span = Math.max(1, maxE - minE);
+
+    const coords = series.map((pt, i) => {
+      const x = pt.frac * 560;
+      const y = 84 - ((pt.eleM - minE) / span) * 68;
+      // Pace proxy curve reacting inversely to steep grades
+      const paceY = 26 + Math.min(48, Math.max(6, Math.abs(pt.gradePct) * 1.35 + (i / series.length) * 14));
+      return { ...pt, x, y, paceY };
+    });
+
+    const strokeSegs = [];
+    for (let i = 0; i < coords.length - 1; i++) {
+      const a = coords[i];
+      const b = coords[i + 1];
+      const color =
+        b.zone === 'uphill' ? '#F97316' : b.zone === 'downhill' ? '#60A5FA' : '#2DD4BF';
+      strokeSegs.push({
+        key: i,
+        x1: a.x,
+        y1: a.y,
+        x2: b.x,
+        y2: b.y,
+        color,
+      });
+    }
+
+    const paceLine = `M ${coords.map((c) => `${c.x.toFixed(1)},${c.paceY.toFixed(1)}`).join(' L ')}`;
+    const areaPath = `M ${coords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' L ')} L 560,92 L 0,92 Z`;
+
+    return { strokeSegs, paceLine, areaPath };
+  }, []);
+
   return (
-    <div className="relative w-full aspect-[16/10] lg:aspect-[16/9.5] lg:max-h-[390px] xl:max-h-[420px] rounded-[18px] bg-[#111622] border border-white/[0.14] overflow-hidden p-4 sm:p-5 flex flex-col justify-between">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Activity className="w-4 h-4 text-alpineTeal" aria-hidden="true" />
-          <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-frost">
-            ANALITIK VAM &amp; BEBAN PENDAKIAN
+    <div className="relative w-full rounded-[20px] bg-[#0C121E] border border-white/[0.09] overflow-hidden p-4 sm:p-5 space-y-4 shadow-[0_24px_60px_rgba(0,0,0,0.45)]">
+      {/* Header + Slope Legend */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <div className="text-sm font-semibold text-frost">Telemetri Pendakian</div>
+          <div className="text-xs text-slateMuted tabular-nums">
+            Simulasi rute Rinjani · {RINJANI_GPX_DATA.distanceLabel}
+          </div>
+        </div>
+        <div className="flex items-center gap-3 text-[11px] text-slateMuted">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="w-2 h-2 rounded-full bg-safetyOrange" aria-hidden="true" />
+            <span>Menanjak</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="w-2 h-2 rounded-full bg-alpineTeal" aria-hidden="true" />
+            <span>Datar</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="w-2 h-2 rounded-full bg-[#60A5FA]" aria-hidden="true" />
+            <span>Menurun</span>
           </span>
         </div>
-        <span className="font-mono text-[10px] px-2.5 py-1 rounded-full bg-obsidian border border-white/15 text-slateMuted">
-          SQLITE LOKAL
-        </span>
       </div>
 
-      <div className="grid grid-cols-3 gap-3 my-auto">
-        <div className="rounded-xl bg-obsidian/80 border border-white/10 p-3.5">
-          <span className="font-mono text-[10px] text-slateMuted uppercase">MENANJAK (&gt; 3%)</span>
-          <div className="mt-1.5 font-mono font-bold text-lg sm:text-xl text-frost">
-            VAM &amp; Pace
+      {/* Multi-Segment Elevation & Pace Telemetry Graph */}
+      <div className="rounded-xl bg-[#090E18] border border-white/[0.07] p-3.5 space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums">
+          <div className="flex items-center gap-1.5">
+            {TELEMETRY_ZONES.map((z, idx) => (
+              <button
+                key={z.label}
+                type="button"
+                aria-pressed={zoneIdx === idx}
+                onClick={() => setZoneIdx(idx)}
+                className={cn(
+                  'min-h-[28px] px-2.5 rounded-md text-[11px] font-medium transition-colors',
+                  zoneIdx === idx
+                    ? 'bg-white/10 text-frost'
+                    : 'text-slateMuted hover:text-frost'
+                )}
+              >
+                {z.label}
+              </button>
+            ))}
           </div>
-          <p className="mt-1 text-[11px] text-slateMuted">
-            Segmen ketinggian terfilter jeda &lt; 60 dtk
-          </p>
+          <div className="flex items-center gap-3 font-mono text-[11px] text-slateMuted">
+            <span>
+              Elev <strong className="text-frost">{intFmt.format(activeSegment.eleM)} m</strong>
+            </span>
+            <span>
+              Kemiringan <strong className="text-safetyOrange">{activeSegment.slopeLabel}</strong>
+            </span>
+            <span>
+              Pace <strong className="text-alpineTeal">{activeSegment.pace}</strong>
+            </span>
+          </div>
         </div>
-        <div className="rounded-xl bg-obsidian/80 border border-white/10 p-3.5">
-          <span className="font-mono text-[10px] text-slateMuted uppercase">BEBAN ACWR</span>
-          <div className="mt-1.5 font-mono font-bold text-lg sm:text-xl text-alpineTeal">
-            7 vs 28 Hr
+
+        <svg
+          className="w-full h-[84px] overflow-visible"
+          viewBox="0 0 560 94"
+          preserveAspectRatio="none"
+          aria-label="Grafik elevasi multi-segmen dan kurva pace"
+        >
+          <path d={segments.areaPath} fill="rgba(249,115,22,0.06)" />
+          {/* Dashed Pace Curve */}
+          <path
+            d={segments.paceLine}
+            fill="none"
+            stroke="rgba(238,242,247,0.34)"
+            strokeWidth="1.2"
+            strokeDasharray="4 3"
+          />
+          {/* Multi-color Slope-coded Elevation Trace */}
+          {segments.strokeSegs.map((seg) => (
+            <line
+              key={seg.key}
+              x1={seg.x1}
+              y1={seg.y1}
+              x2={seg.x2}
+              y2={seg.y2}
+              stroke={seg.color}
+              strokeWidth="2.4"
+              strokeLinecap="round"
+            />
+          ))}
+        </svg>
+      </div>
+
+      {/* 3 Precision Telemetry Instruments (Data Visualizations, Zero Empty Prose Boxes) */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        {/* VAM Instrument */}
+        <div className="rounded-xl bg-[#0F1625] p-3.5 flex flex-col justify-between gap-2.5">
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="text-xs text-slateMuted">Kecepatan VAM</span>
+            <span className="text-[11px] font-mono text-alpineTeal tabular-nums">Zona tanjak</span>
           </div>
-          <p className="mt-1 text-[11px] text-slateMuted">
-            Rasio beban akut terhadap kronis
-          </p>
+          <div className="font-sans font-bold text-xl text-frost tabular-nums">
+            462 <span className="text-xs font-medium text-slateMuted">m/jam</span>
+          </div>
+          <div className="flex items-end gap-1.5 h-6 pt-1" aria-hidden="true">
+            {VAM_BARS.map((bar, idx) => (
+              <div
+                key={bar.label}
+                className="flex-1 rounded-sm transition-all"
+                style={{
+                  height: `${bar.pct}%`,
+                  backgroundColor: idx >= 3 ? '#2DD4BF' : 'rgba(155,166,184,0.28)',
+                }}
+              />
+            ))}
+          </div>
         </div>
-        <div className="rounded-xl bg-obsidian/80 border border-white/10 p-3.5">
-          <span className="font-mono text-[10px] text-slateMuted uppercase">FATIGUE DRIFT</span>
-          <div className="mt-1.5 font-mono font-bold text-lg sm:text-xl text-frost">
-            Paruh 1 vs 2
+
+        {/* ACWR Gauge */}
+        <div className="rounded-xl bg-[#0F1625] p-3.5 flex flex-col justify-between gap-2.5">
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="text-xs text-slateMuted">Beban ACWR</span>
+            <span className="text-[11px] font-medium text-emeraldCheck">Optimal</span>
           </div>
-          <p className="mt-1 text-[11px] text-slateMuted">
-            Perbandingan laju paruh awal dan akhir
-          </p>
+          <div className="font-sans font-bold text-xl text-frost tabular-nums">
+            1,08 <span className="text-xs font-medium text-slateMuted">7 vs 28 hr</span>
+          </div>
+          <div className="space-y-1">
+            <div className="relative h-2 rounded-full bg-[#192338] overflow-hidden flex">
+              <div className="w-[30%] bg-white/10" />
+              <div className="w-[45%] bg-alpineTeal/45" />
+              <div className="w-[25%] bg-safetyOrange/45" />
+              <span
+                aria-hidden="true"
+                className="absolute top-0 bottom-0 w-1.5 rounded-full bg-frost shadow"
+                style={{ left: '54%' }}
+              />
+            </div>
+            <div className="flex justify-between text-[10px] font-mono text-slateMuted tabular-nums">
+              <span>0,8</span>
+              <span>1,3</span>
+              <span>1,5+</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Fatigue Drift Split Bar */}
+        <div className="rounded-xl bg-[#0F1625] p-3.5 flex flex-col justify-between gap-2.5">
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="text-xs text-slateMuted">Fatigue Drift</span>
+            <span className="text-[11px] font-mono text-frost tabular-nums">+7,4%</span>
+          </div>
+          <div className="space-y-1.5 text-[11px] tabular-nums">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-slateMuted">Paruh 1</span>
+              <span className="font-mono text-frost">24&apos;10&quot;/km</span>
+            </div>
+            <div className="h-1.5 rounded-full bg-[#192338] overflow-hidden">
+              <div className="h-full rounded-full bg-alpineTeal w-[76%]" />
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-slateMuted">Paruh 2</span>
+              <span className="font-mono text-frost">25&apos;58&quot;/km</span>
+            </div>
+            <div className="h-1.5 rounded-full bg-[#192338] overflow-hidden">
+              <div className="h-full rounded-full bg-safetyOrange w-[82%]" />
+            </div>
+          </div>
         </div>
       </div>
 
-      <div className="rounded-xl bg-obsidian/70 border border-white/10 p-4 flex items-center justify-between text-xs font-mono">
-        <span className="text-slateMuted">PROFIL DAYA ADAPTIF</span>
-        <div className="flex items-center gap-3 text-frost">
-          <span>Normal &gt;40%</span>
-          <span className="text-slateMuted">/</span>
-          <span>Hemat 20-40%</span>
-          <span className="text-slateMuted">/</span>
-          <span className="text-sosCrimson">Kritis &lt;20%</span>
+      {/* Interactive Power Profile Simulator */}
+      <div className="rounded-xl bg-[#090E18] border border-white/[0.07] p-3.5 space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2">
+            <BatteryCharging className="w-4 h-4 text-alpineTeal shrink-0" aria-hidden="true" />
+            <span className="text-xs font-semibold text-frost">Simulasi Profil Daya</span>
+          </div>
+          <div
+            role="radiogroup"
+            aria-label="Pilih profil daya GPS"
+            className="inline-flex items-center gap-1 rounded-full bg-[#0F1625] p-1 self-start sm:self-auto"
+          >
+            {POWER_PROFILES.map((profile) => {
+              const selected = profile.id === activePower.id;
+              return (
+                <button
+                  key={profile.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  onClick={() => setPowerId(profile.id)}
+                  className={cn(
+                    'min-h-[34px] px-3 rounded-full text-xs font-semibold transition-colors',
+                    selected
+                      ? profile.id === 'kritis'
+                        ? 'bg-sosCrimson/20 text-sosCrimson'
+                        : 'bg-alabaster text-ctaInk'
+                      : 'text-slateMuted hover:text-frost'
+                  )}
+                >
+                  {profile.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-3 gap-2 text-xs tabular-nums">
+          <div>
+            <div className="text-[11px] text-slateMuted">Sampling GPS</div>
+            <div className="font-mono font-bold text-frost">{activePower.gpsInterval}</div>
+          </div>
+          <div>
+            <div className="text-[11px] text-slateMuted">Interval sinkron</div>
+            <div className="font-mono font-bold text-frost">{activePower.syncInterval}</div>
+          </div>
+          <div className="text-right">
+            <div className="text-[11px] text-slateMuted">Estimasi tahan</div>
+            <div className="font-mono font-bold text-alpineTeal">{activePower.enduranceLabel}</div>
+          </div>
+        </div>
+
+        <div className="space-y-1">
+          <div className="h-1.5 w-full rounded-full bg-[#151E30] overflow-hidden">
+            <div
+              className={cn(
+                'h-full rounded-full transition-all duration-300',
+                activePower.id === 'kritis' ? 'bg-safetyOrange' : 'bg-alpineTeal'
+              )}
+              style={{ width: `${activePower.endurancePct}%` }}
+            />
+          </div>
+          <p className="text-[11px] text-slateMuted">{activePower.note}</p>
         </div>
       </div>
     </div>
@@ -422,106 +916,480 @@ function TrackingShowcaseVisual() {
 }
 
 function SosShowcaseVisual() {
+  const [sosMode, setSosMode] = useState<SosModeId>('online');
+  const reducedMotion = usePrefersReducedMotion();
+
+  const flowSteps =
+    sosMode === 'online'
+      ? [
+          {
+            step: '1',
+            title: 'Koordinat GPS terkunci',
+            detail: '-8,3881°, 116,4427° · 2.613 mdpl',
+            active: true,
+          },
+          {
+            step: '2',
+            title: 'Siaran radius 5 km aktif',
+            detail: 'Notifikasi darurat terkirim ke pengguna Hiqeo terdekat',
+            active: true,
+          },
+          {
+            step: '3',
+            title: 'Kontak darurat diberitahu',
+            detail: 'Tautan koordinat langsung menuju kontak keluarga',
+            active: true,
+          },
+        ]
+      : [
+          {
+            step: '1',
+            title: 'Titik lokasi terakhir tersimpan',
+            detail: '-8,3881°, 116,4427° · 2.613 mdpl',
+            active: true,
+          },
+          {
+            step: '2',
+            title: 'Panggilan bebas pulsa 112 & 115',
+            detail: 'Dial langsung ke layanan darurat nasional dan Basarnas',
+            active: true,
+          },
+          {
+            step: '3',
+            title: 'Draf SMS koordinat GPS siap kirim',
+            detail: 'Mengirim posisi dan ketinggian lewat SMS standar',
+            active: true,
+          },
+        ];
+
   return (
-    <div className="relative w-full aspect-[16/10] lg:aspect-[16/9.5] lg:max-h-[390px] xl:max-h-[420px] rounded-[18px] bg-[#111622] border border-white/[0.14] overflow-hidden p-4 sm:p-5 flex flex-col justify-between">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0">
+    <div className="relative w-full rounded-[20px] bg-[#0C121E] border border-white/[0.09] overflow-hidden p-4 sm:p-5 space-y-4 shadow-[0_24px_60px_rgba(0,0,0,0.45)]">
+      {/* Header + Mode Switch */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
           <ShieldAlert className="w-4 h-4 text-sosCrimson shrink-0" aria-hidden="true" />
-          <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-frost truncate">
-            PROTOKOL SOS HYBRID ONLINE &amp; OFFLINE
-          </span>
+          <span className="text-sm font-semibold text-frost">Alur Eskalasi SOS</span>
         </div>
-        <span className="font-mono text-[10px] px-2.5 py-1 rounded-full bg-sosCrimson/15 border border-sosCrimson/40 text-sosCrimson shrink-0">
-          GESER SLIDER SOS
-        </span>
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 my-auto">
-        <div className="rounded-xl bg-obsidian/85 border border-white/10 p-3.5 space-y-2.5">
-          <div className="font-mono text-[10px] uppercase tracking-wider text-slateMuted">
-            ALUR HYBRID ONLINE &amp; OFFLINE
-          </div>
-          <div className="space-y-1.5 text-xs">
-            <div className="flex items-center justify-between gap-2 text-emeraldCheck">
-              <span>1. Notifikasi Radius 5 km + Kontak</span>
-              <span className="font-mono shrink-0">ONLINE</span>
-            </div>
-            <div className="flex items-center justify-between gap-2 text-frost">
-              <span>2. Panggilan 112 &amp; Basarnas 115</span>
-              <span className="font-mono shrink-0 text-alpineTeal">BEBAS PULSA</span>
-            </div>
-            <div className="flex items-center justify-between gap-2 text-slateMuted">
-              <span>3. Opsi SMS Koordinat GPS</span>
-              <span className="font-mono shrink-0">OFFLINE</span>
-            </div>
-          </div>
-        </div>
-
-        <div className="rounded-xl bg-obsidian/85 border border-white/10 p-3.5 flex flex-col justify-between gap-2">
-          <div className="font-mono text-[10px] uppercase tracking-wider text-slateMuted">
-            AKSES DARURAT TANPA INTERNET
-          </div>
-          <div className="space-y-1.5">
-            <div className="h-8 rounded-full bg-surface border border-white/15 px-3 flex items-center justify-between text-xs font-mono">
-              <span className="text-frost">Basarnas 115</span>
-              <Radio className="w-3.5 h-3.5 text-slateMuted" aria-hidden="true" />
-            </div>
-            <div className="h-8 rounded-full bg-surface border border-white/15 px-3 flex items-center justify-between text-xs font-mono">
-              <span className="text-frost">Darurat Nasional 112</span>
-              <Radio className="w-3.5 h-3.5 text-slateMuted" aria-hidden="true" />
-            </div>
-            <div className="h-8 rounded-full bg-surface border border-white/15 px-3 flex items-center justify-between text-xs font-mono">
-              <span className="text-frost">SMS Koordinat GPS</span>
-              <Radio className="w-3.5 h-3.5 text-alpineTeal" aria-hidden="true" />
-            </div>
-          </div>
+        <div
+          role="radiogroup"
+          aria-label="Pilih skenario konektivitas SOS"
+          className="inline-flex items-center gap-1 rounded-full bg-[#090E18] border border-white/10 p-1"
+        >
+          <button
+            type="button"
+            role="radio"
+            aria-checked={sosMode === 'online'}
+            onClick={() => setSosMode('online')}
+            className={cn(
+              'min-h-[34px] px-3 rounded-full text-xs font-semibold transition-colors',
+              sosMode === 'online' ? 'bg-alpineTeal/20 text-alpineTeal' : 'text-slateMuted hover:text-frost'
+            )}
+          >
+            Mode Online
+          </button>
+          <button
+            type="button"
+            role="radio"
+            aria-checked={sosMode === 'offline'}
+            onClick={() => setSosMode('offline')}
+            className={cn(
+              'min-h-[34px] px-3 rounded-full text-xs font-semibold transition-colors',
+              sosMode === 'offline' ? 'bg-sosCrimson/20 text-sosCrimson' : 'text-slateMuted hover:text-frost'
+            )}
+          >
+            Mode Offline
+          </button>
         </div>
       </div>
 
-      <p className="font-mono text-[10px] text-slateMuted">
-        Koordinat GPS nyata dibaca dari perangkat. Panggilan 112 / Basarnas 115 bebas pulsa dan opsi SMS membuka pesan siap kirim.
-      </p>
+      {/* Main Split: Beacon Stage + Escalation Steps */}
+      <div className="grid grid-cols-1 sm:grid-cols-[1.05fr_1fr] gap-4 items-center">
+        {/* Topographic Radar Beacon / Cellular Fallback */}
+        <div className="relative rounded-2xl bg-[#090E18] border border-white/[0.07] p-3 aspect-[4/3] sm:aspect-square max-h-[250px] w-full mx-auto flex items-center justify-center overflow-hidden">
+          {sosMode === 'online' ? (
+            <svg
+              viewBox="0 0 260 220"
+              className="w-full h-full"
+              aria-label="Visualisasi jangkauan siaran darurat radius 5 km"
+            >
+              {/* Subtle topographic contours */}
+              <g fill="none" stroke="rgba(238,242,247,0.08)" strokeWidth="1">
+                <path d="M 35,165 C 55,105 98,68 148,65 C 195,62 228,96 236,138 C 242,175 204,198 145,200 C 86,202 25,192 35,165 Z" />
+                <path d="M 62,155 C 76,112 108,85 144,82 C 180,80 202,106 208,136 C 212,162 182,178 142,180 C 98,182 54,172 62,155 Z" />
+              </g>
+
+              {/* Concentric 1km, 3km, 5km radius rings */}
+              <circle cx="130" cy="112" r="88" fill="none" stroke="rgba(45,212,191,0.22)" strokeDasharray="3 4" />
+              <circle cx="130" cy="112" r="58" fill="none" stroke="rgba(45,212,191,0.32)" />
+              <circle cx="130" cy="112" r="30" fill="rgba(248,113,113,0.08)" stroke="rgba(248,113,113,0.45)" />
+
+              {/* Calm single expanding pulse ring when motion allowed */}
+              {!reducedMotion && (
+                <circle
+                  cx="130"
+                  cy="112"
+                  r="42"
+                  fill="none"
+                  stroke="#F87171"
+                  strokeOpacity="0.45"
+                  strokeWidth="1.2"
+                >
+                  <animate attributeName="r" from="16" to="86" dur="3.4s" repeatCount="indefinite" />
+                  <animate attributeName="stroke-opacity" from="0.55" to="0" dur="3.4s" repeatCount="indefinite" />
+                </circle>
+              )}
+
+              {/* Nearby Hiqeo responder nodes inside 5 km */}
+              <g>
+                <circle cx="84" cy="76" r="4" fill="#2DD4BF" />
+                <circle cx="186" cy="88" r="4" fill="#2DD4BF" />
+                <circle cx="164" cy="164" r="4" fill="#2DD4BF" />
+                <line x1="130" y1="112" x2="84" y2="76" stroke="rgba(45,212,191,0.35)" strokeWidth="1" />
+                <line x1="130" y1="112" x2="186" y2="88" stroke="rgba(45,212,191,0.35)" strokeWidth="1" />
+                <line x1="130" y1="112" x2="164" y2="164" stroke="rgba(45,212,191,0.35)" strokeWidth="1" />
+              </g>
+
+              {/* Center locked SOS beacon */}
+              <circle cx="130" cy="112" r="7" fill="#F87171" stroke="#090E18" strokeWidth="2.5" />
+
+              {/* Ring scale labels */}
+              <text x="130" y="18" textAnchor="middle" fill="#9BA6B8" fontSize="9.5" fontFamily="var(--font-space-mono), monospace">
+                Radius 5 km · Pelawangan Sembalun
+              </text>
+              <text x="192" y="128" fill="#2DD4BF" fontSize="8.5" fontFamily="var(--font-space-mono), monospace">
+                3 perangkat
+              </text>
+            </svg>
+          ) : (
+            <div className="w-full h-full flex flex-col justify-between p-2">
+              <div className="flex items-center justify-between text-[11px] font-mono text-slateMuted">
+                <span>Tanpa internet</span>
+                <span className="text-sosCrimson">Seluler / SMS</span>
+              </div>
+              <div className="space-y-2 my-auto">
+                <div className="rounded-xl bg-[#0F1625] border border-white/10 px-3 py-2.5 flex items-center justify-between">
+                  <div>
+                    <div className="text-xs font-semibold text-frost">Basarnas 115</div>
+                    <div className="text-[11px] text-slateMuted">Panggilan pencarian &amp; pertolongan</div>
+                  </div>
+                  <PhoneCall className="w-4 h-4 text-sosCrimson shrink-0" aria-hidden="true" />
+                </div>
+                <div className="rounded-xl bg-[#0F1625] border border-white/10 px-3 py-2.5 flex items-center justify-between">
+                  <div>
+                    <div className="text-xs font-semibold text-frost">Darurat Nasional 112</div>
+                    <div className="text-[11px] text-slateMuted">Bebas pulsa operator</div>
+                  </div>
+                  <Radio className="w-4 h-4 text-alpineTeal shrink-0" aria-hidden="true" />
+                </div>
+              </div>
+              <div className="rounded-lg bg-[#11192A] px-2.5 py-2 text-[10.5px] font-mono text-slateMuted tabular-nums">
+                SMS: HIQEO SOS -8.3881, 116.4427 (2613m)
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Clean 3-Step Vertical Escalation Flow */}
+        <div className="space-y-3.5 py-1">
+          {flowSteps.map((item, idx) => (
+            <div key={item.title} className="relative flex items-start gap-3">
+              {idx < flowSteps.length - 1 && (
+                <span
+                  aria-hidden="true"
+                  className="absolute left-[13px] top-7 bottom-[-16px] w-px bg-white/[0.12]"
+                />
+              )}
+              <span
+                className={cn(
+                  'relative z-10 w-7 h-7 rounded-full flex items-center justify-center text-xs font-mono font-bold shrink-0 tabular-nums',
+                  idx === 0
+                    ? 'bg-sosCrimson/20 text-sosCrimson border border-sosCrimson/40'
+                    : 'bg-[#121B2D] text-alpineTeal border border-alpineTeal/35'
+                )}
+              >
+                {item.step}
+              </span>
+              <div className="min-w-0 pt-0.5">
+                <div className="text-xs sm:text-[13px] font-semibold text-frost">
+                  {item.title}
+                </div>
+                <div className="mt-0.5 text-[11.5px] text-slateMuted leading-snug tabular-nums">
+                  {item.detail}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }
 
-function KartuShowcaseVisual() {
-  return (
-    <div className="relative w-full aspect-[16/10] lg:aspect-[16/9.5] lg:max-h-[390px] xl:max-h-[420px] rounded-[18px] bg-[#111622] border border-white/[0.14] overflow-hidden p-4 sm:p-5 flex items-center justify-between gap-6">
-      <div className="flex-1 space-y-4">
-        <div className="flex items-center gap-2">
-          <Route className="w-4 h-4 text-alpineTeal" aria-hidden="true" />
-          <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-frost">
-            KARTU PENDAKIAN 4:5 (1080X1350)
-          </span>
-        </div>
-        <div className="space-y-2 text-sm text-slateMuted">
-          <p className="text-frost font-semibold">Tiga pilihan komposisi resmi:</p>
-          <p>Profil Elevasi · Fokus Metrik Tengah · Rute 2D GPX</p>
-          <p className="text-xs">
-            Sakelar sembunyikan titik awal dan akhir melindungi koordinat basecamp sebelum disimpan ke Pictures/Hiqeo.
-          </p>
-        </div>
-      </div>
+const KARTU_LAYOUT_OPTIONS: readonly { id: KartuLayoutId; label: string; hint: string }[] = [
+  { id: 'profil', label: 'Profil Elevasi', hint: 'Menampilkan kurva tanjakan dari kaki hingga puncak' },
+  { id: 'metrik', label: 'Fokus Metrik', hint: 'Menyorot angka elevasi dan jarak dengan tipografi besar' },
+  { id: 'peta', label: 'Peta Rute', hint: 'Menampilkan lintasan 2D GPX di atas kontur gelap' },
+];
 
-      {/* Mini 4:5 Kartu Preview */}
-      <div className="hidden sm:flex w-[180px] aspect-[4/5] rounded-2xl bg-gradient-to-b from-[#3F4765] via-[#27314A] to-[#111726] border border-white/20 p-4 flex-col justify-between shrink-0 shadow-xl">
-        <div className="flex items-center justify-between text-[9px] font-mono text-frost/80">
-          <span>RINJANI</span>
-          <span>12,8 KM</span>
-        </div>
-        <svg viewBox="0 0 120 70" className="w-full h-16" fill="none" aria-hidden="true">
-          <path
-            d="M 8,62 L 28,50 L 52,44 L 74,28 L 96,22 L 112,8"
-            stroke="#EEF2F7"
-            strokeWidth="2"
-            strokeLinecap="round"
+function KartuShowcaseVisual() {
+  const [layout, setLayout] = useState<KartuLayoutId>('profil');
+  const [hideEndpoints, setHideEndpoints] = useState<boolean>(false);
+
+  // Real Rinjani 2D coordinates scaled nicely inside 180x140 canvas for Kartu 'Peta Rute'
+  const miniRoute = useMemo(() => {
+    const pts = RINJANI_GPX_DATA.trailPoints;
+    const xs = pts.map((p) => p[0]);
+    const ys = pts.map((p) => p[1]);
+    const minX = Math.min(...xs);
+    const maxX = Math.max(...xs);
+    const minY = Math.min(...ys);
+    const maxY = Math.max(...ys);
+    const w = Math.max(1, maxX - minX);
+    const h = Math.max(1, maxY - minY);
+
+    const mapped = pts.map(([x, y]) => {
+      const mx = 18 + ((x - minX) / w) * 144;
+      const my = 14 + ((y - minY) / h) * 108;
+      return [Number(mx.toFixed(1)), Number(my.toFixed(1))] as const;
+    });
+
+    const startTrim = Math.floor(mapped.length * 0.16);
+    const endTrim = Math.ceil(mapped.length * 0.86);
+    const fullStr = mapped.map((p) => `${p[0]},${p[1]}`).join(' ');
+    const safeStr = mapped
+      .slice(startTrim, endTrim)
+      .map((p) => `${p[0]},${p[1]}`)
+      .join(' ');
+
+    return {
+      fullStr,
+      safeStr,
+      startPt: mapped[0],
+      endPt: mapped[mapped.length - 1],
+      safeStartPt: mapped[startTrim],
+      safeEndPt: mapped[endTrim - 1],
+    };
+  }, []);
+
+  return (
+    <div className="relative w-full rounded-[20px] bg-[#0C121E] border border-white/[0.09] overflow-hidden p-4 sm:p-6 shadow-[0_24px_60px_rgba(0,0,0,0.45)]">
+      <div className="flex flex-col sm:flex-row items-center gap-6">
+        {/* Centerpiece Live 4:5 Shareable Card */}
+        <div className="relative w-[224px] sm:w-[238px] aspect-[4/5] rounded-[18px] overflow-hidden border border-white/20 shadow-[0_22px_50px_rgba(0,0,0,0.65)] shrink-0 bg-[#0A0F1A]">
+          <img
+            src="/images/hero-mountain.jpg"
+            alt="Latar puncak gunung pada kartu riwayat Hiqeo"
+            width={1376}
+            height={768}
+            className="absolute inset-0 w-full h-full object-cover object-center opacity-55 scale-105"
           />
-          <circle cx="112" cy="8" r="3" fill="#2DD4BF" />
-        </svg>
-        <div className="space-y-0.5">
-          <div className="font-mono font-bold text-sm text-frost">+2.713 m</div>
-          <div className="font-mono text-[9px] text-frost/70">HIQEO · KARTU RIWAYAT</div>
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-b from-[#080B12]/70 via-[#080B12]/55 to-[#080B12]/95"
+          />
+
+          {/* Subtle Topographic Watermark Layer */}
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 240 300"
+            className="absolute inset-0 w-full h-full opacity-25 pointer-events-none"
+          >
+            <g fill="none" stroke="#EEF2F7" strokeWidth="0.7">
+              <path d="M -20,210 C 40,165 110,150 185,175 C 230,190 250,210 265,230" />
+              <path d="M -10,235 C 55,190 120,175 190,200 C 235,215 255,235 270,255" />
+            </g>
+          </svg>
+
+          <div className="relative z-10 h-full p-4 flex flex-col justify-between">
+            {/* Card Header */}
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <div className="text-[11px] font-semibold text-alpineTeal">Gunung Rinjani</div>
+                <div className="text-[10.5px] text-frost/80">
+                  {hideEndpoints ? 'Jalur disamarkan' : 'Via Sembalun'}
+                </div>
+              </div>
+              <span className="text-[11px] font-bold tracking-[0.06em] text-frost/90">Hiqeo</span>
+            </div>
+
+            {/* Center Dynamic Composition based on selected 3 layouts */}
+            <div className="my-auto">
+              {layout === 'profil' && (
+                <div className="space-y-2">
+                  <svg viewBox="0 0 200 78" className="w-full h-[76px]" aria-hidden="true">
+                    <path
+                      d="M 8,66 L 34,62 L 62,55 L 92,48 L 120,38 L 148,26 L 172,18 L 192,10"
+                      fill="none"
+                      stroke={hideEndpoints ? 'rgba(238,242,247,0.22)' : '#2DD4BF'}
+                      strokeWidth="2.4"
+                      strokeLinecap="round"
+                      strokeDasharray={hideEndpoints ? '4 4' : undefined}
+                    />
+                    {hideEndpoints && (
+                      <path
+                        d="M 42,60 L 62,55 L 92,48 L 120,38 L 148,26 L 164,20"
+                        fill="none"
+                        stroke="#2DD4BF"
+                        strokeWidth="2.8"
+                        strokeLinecap="round"
+                      />
+                    )}
+                    <circle
+                      cx={hideEndpoints ? 164 : 192}
+                      cy={hideEndpoints ? 20 : 10}
+                      r="3.5"
+                      fill="#2DD4BF"
+                    />
+                  </svg>
+                  <div className="text-[10px] font-mono text-frost/75 tabular-nums flex justify-between">
+                    <span>{hideEndpoints ? 'Awal tersembunyi' : '1.060 m'}</span>
+                    <span>{hideEndpoints ? 'Akhir tersembunyi' : '3.726 m'}</span>
+                  </div>
+                </div>
+              )}
+
+              {layout === 'metrik' && (
+                <div className="py-2 space-y-1 text-left">
+                  <div className="text-[11px] text-frost/75">Elevasi puncak</div>
+                  <div className="font-sans font-extrabold text-[34px] leading-none tracking-tight text-frost tabular-nums">
+                    3.726 <span className="text-sm font-semibold text-alpineTeal">mdpl</span>
+                  </div>
+                  <div className="pt-2 flex items-center gap-2 text-[11px] text-frost/80 tabular-nums">
+                    <span>Gradien rata-rata +21%</span>
+                  </div>
+                </div>
+              )}
+
+              {layout === 'peta' && (
+                <div className="rounded-xl bg-[#080C14]/75 border border-white/10 p-2">
+                  <svg viewBox="0 0 180 130" className="w-full h-[108px]" aria-hidden="true">
+                    {hideEndpoints && (
+                      <polyline
+                        points={miniRoute.fullStr}
+                        fill="none"
+                        stroke="rgba(238,242,247,0.2)"
+                        strokeWidth="2"
+                        strokeDasharray="3 4"
+                      />
+                    )}
+                    <polyline
+                      points={hideEndpoints ? miniRoute.safeStr : miniRoute.fullStr}
+                      fill="none"
+                      stroke="#2DD4BF"
+                      strokeWidth="2.6"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                    <circle
+                      cx={hideEndpoints ? miniRoute.safeStartPt[0] : miniRoute.startPt[0]}
+                      cy={hideEndpoints ? miniRoute.safeStartPt[1] : miniRoute.startPt[1]}
+                      r="3.5"
+                      fill="#EEF2F7"
+                    />
+                    <circle
+                      cx={hideEndpoints ? miniRoute.safeEndPt[0] : miniRoute.endPt[0]}
+                      cy={hideEndpoints ? miniRoute.safeEndPt[1] : miniRoute.endPt[1]}
+                      r="4"
+                      fill="#2DD4BF"
+                    />
+                  </svg>
+                </div>
+              )}
+            </div>
+
+            {/* Card Footer Metrics */}
+            <div className="pt-2.5 border-t border-white/15 space-y-1.5">
+              <div className="grid grid-cols-3 gap-1 tabular-nums">
+                <div>
+                  <div className="text-[9.5px] text-frost/70">Jarak</div>
+                  <div className="text-xs font-bold text-frost">12,8 km</div>
+                </div>
+                <div>
+                  <div className="text-[9.5px] text-frost/70">Tanjakan</div>
+                  <div className="text-xs font-bold text-frost">+2.643 m</div>
+                </div>
+                <div className="text-right">
+                  <div className="text-[9.5px] text-frost/70">Puncak</div>
+                  <div className="text-xs font-bold text-alpineTeal">3.726 m</div>
+                </div>
+              </div>
+              {hideEndpoints && (
+                <div className="flex items-center gap-1.5 text-[10px] text-alpineTeal">
+                  <Lock className="w-3 h-3 shrink-0" aria-hidden="true" />
+                  <span>Titik awal &amp; akhir disamarkan</span>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Studio Controls Panel */}
+        <div className="flex-1 w-full space-y-5">
+          <div className="space-y-2.5">
+            <div className="text-xs font-semibold text-frost">Pilih tata letak kartu</div>
+            <div
+              role="radiogroup"
+              aria-label="Tata letak kartu riwayat"
+              className="grid grid-cols-1 gap-2"
+            >
+              {KARTU_LAYOUT_OPTIONS.map((opt) => {
+                const selected = layout === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    onClick={() => setLayout(opt.id)}
+                    className={cn(
+                      'min-h-[44px] w-full px-3.5 py-2 rounded-xl border text-left transition-colors',
+                      selected
+                        ? 'bg-[#121C2E] border-alpineTeal/65 text-frost'
+                        : 'bg-[#090E18] border-white/[0.08] text-slateMuted hover:text-frost hover:border-white/20'
+                    )}
+                  >
+                    <div className="text-xs font-semibold">{opt.label}</div>
+                    <div className="text-[11px] text-slateMuted mt-0.5">{opt.hint}</div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="pt-1 border-t border-white/[0.08] space-y-3">
+            <button
+              type="button"
+              role="switch"
+              aria-checked={hideEndpoints}
+              onClick={() => setHideEndpoints((prev) => !prev)}
+              className="w-full min-h-[44px] flex items-center justify-between gap-3 rounded-xl bg-[#090E18] border border-white/[0.08] hover:border-white/20 px-3.5 py-2.5 text-left transition-colors"
+            >
+              <div className="flex items-start gap-2.5 min-w-0">
+                <EyeOff className="w-4 h-4 text-alpineTeal shrink-0 mt-0.5" aria-hidden="true" />
+                <div>
+                  <div className="text-xs font-semibold text-frost">
+                    Sembunyikan titik awal &amp; akhir
+                  </div>
+                  <div className="text-[11px] text-slateMuted">
+                    Melindungi koordinat basecamp saat dibagikan
+                  </div>
+                </div>
+              </div>
+              <span
+                aria-hidden="true"
+                className={cn(
+                  'w-10 h-6 rounded-full p-0.5 transition-colors shrink-0 flex items-center',
+                  hideEndpoints ? 'bg-alpineTeal justify-end' : 'bg-white/15 justify-start'
+                )}
+              >
+                <span className="w-5 h-5 rounded-full bg-obsidian shadow" />
+              </span>
+            </button>
+
+            <p className="text-[11px] text-slateMuted tabular-nums">
+              Pratinjau langsung kanvas potret 4:5 (1080 x 1350 piksel).
+            </p>
+          </div>
         </div>
       </div>
     </div>
@@ -575,19 +1443,28 @@ export function ShowcaseMultiTab() {
       const prev = (idx - 1 + SHOWCASE_TABS.length) % SHOWCASE_TABS.length;
       setActiveTabId(SHOWCASE_TABS[prev].id);
       tabRefs.current[prev]?.focus();
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      setActiveTabId(SHOWCASE_TABS[0].id);
+      tabRefs.current[0]?.focus();
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      const last = SHOWCASE_TABS.length - 1;
+      setActiveTabId(SHOWCASE_TABS[last].id);
+      tabRefs.current[last]?.focus();
     }
   };
 
   return (
     <section
       aria-label="Eksplorasi Modul Hiqeo"
-      className="w-full max-w-[1440px] mx-auto px-6 md:px-14 pt-20 md:pt-[84px] pb-6 md:pb-8 lg:min-h-[calc(100svh-1px)] flex flex-col justify-between gap-5 lg:gap-6"
+      className="w-full max-w-[1400px] mx-auto px-5 sm:px-8 md:px-14 pt-24 md:pt-28 pb-10 md:pb-12 lg:min-h-[calc(100svh-1px)] flex flex-col justify-between gap-7 lg:gap-8"
     >
-      {/* 4 Semantic Editorial Horizontal Tabs (Finding #1) */}
+      {/* Editorial Horizontal Tabs (wraps cleanly on narrow mobile so no tab label clips) */}
       <div
         role="tablist"
         aria-label="Pilih modul fitur Hiqeo"
-        className="w-full flex items-center gap-6 md:gap-10 overflow-x-auto border-b border-white/[0.12] pb-0 no-scrollbar"
+        className="w-full flex flex-wrap sm:flex-nowrap items-center gap-x-5 gap-y-1 sm:gap-8 md:gap-10 sm:overflow-x-auto border-b border-white/[0.10] pb-0 no-scrollbar"
       >
         {SHOWCASE_TABS.map((tab, idx) => {
           const selected = tab.id === activeTabId;
@@ -606,8 +1483,8 @@ export function ShowcaseMultiTab() {
               onClick={() => setActiveTabId(tab.id)}
               onKeyDown={(e) => handleTabKeyDown(e, idx)}
               className={cn(
-                'relative shrink-0 min-h-[44px] pb-2.5 pt-1 font-sans font-bold text-[18px] sm:text-[22px] md:text-[25px] tracking-[-0.02em] transition-colors',
-                selected ? 'text-frost' : 'text-[#64748B] hover:text-slateMuted'
+                'relative shrink-0 min-h-[44px] pb-2.5 pt-1 font-sans font-bold text-[15px] sm:text-[21px] md:text-[24px] tracking-[-0.02em] transition-colors',
+                selected ? 'text-frost' : 'text-slateMuted/75 hover:text-frost'
               )}
             >
               <span>{tab.tabLabel}</span>
@@ -622,26 +1499,26 @@ export function ShowcaseMultiTab() {
         })}
       </div>
 
-      {/* Main Split Layout (44% Left / 56% Right) */}
+      {/* Main Split Layout (43% Left Copy / 57% Right Interactive Stage) */}
       <div
         id={`showcase-panel-${activeTab.id}`}
         role="tabpanel"
         aria-labelledby={`showcase-tab-${activeTab.id}`}
-        className="grid grid-cols-1 lg:grid-cols-[44%_56%] gap-6 lg:gap-10 items-center my-auto"
+        className="grid grid-cols-1 lg:grid-cols-[43%_57%] gap-7 lg:gap-12 items-center my-auto"
       >
-        <div ref={textColRef} className="flex flex-col justify-center gap-3.5 md:gap-4 lg:pr-4">
-          <div data-stagger className="font-mono text-[11px] uppercase tracking-[0.14em] text-slateMuted">
-            {activeTab.indexTag}
+        <div ref={textColRef} className="flex flex-col justify-center gap-4 lg:pr-4">
+          <div data-stagger className="text-[13px] font-medium text-alpineTeal">
+            {activeTab.categoryLabel}
           </div>
 
           <h1
             data-stagger
-            className="font-sans font-extrabold text-[30px] sm:text-[36px] md:text-[38px] leading-[1.06] tracking-[-0.025em] text-frost"
+            className="font-sans font-extrabold text-[30px] sm:text-[38px] md:text-[42px] leading-[1.07] tracking-[-0.028em] text-frost"
           >
             {activeTab.headline}
           </h1>
 
-          <p data-stagger className="text-[14.5px] md:text-[15px] leading-[1.55] text-slateMuted">
+          <p data-stagger className="text-[15px] leading-[1.6] text-slateMuted max-w-[50ch]">
             {activeTab.body}
           </p>
 
@@ -656,15 +1533,14 @@ export function ShowcaseMultiTab() {
 
             <TransitionLink
               href={activeTab.secondaryCtaHref}
-              className="min-h-[46px] px-6 rounded-full bg-transparent hover:bg-white/[0.05] text-frost font-medium text-[14px] border border-white/[0.22] hover:border-white/[0.38] inline-flex items-center justify-center gap-2 transition-colors"
+              className="min-h-[46px] px-6 rounded-full bg-transparent hover:bg-white/[0.05] text-frost font-medium text-[14px] border border-white/[0.20] hover:border-white/[0.38] inline-flex items-center justify-center transition-colors"
             >
               <span>{activeTab.secondaryCtaLabel}</span>
-              <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </TransitionLink>
           </div>
         </div>
 
-        {/* Visual Showcase Frame (Zero caption underneath per skill House Rule 1) */}
+        {/* Interactive Stage */}
         <div ref={visualRef} className="w-full">
           {activeTabId === 'gpx' && <GpxMapShowcaseVisual />}
           {activeTabId === 'tracking' && <TrackingShowcaseVisual />}
@@ -673,9 +1549,9 @@ export function ShowcaseMultiTab() {
         </div>
       </div>
 
-      {/* Bottom 4-Column Technical Spec Grid */}
-      <div className="w-full border-t border-white/[0.12] pt-4">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-y-5 lg:gap-y-0 lg:divide-x lg:divide-white/[0.12]">
+      {/* Minimalist Editorial Specification Row */}
+      <div className="w-full border-t border-white/[0.10] pt-5">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-5 lg:gap-y-0 lg:divide-x lg:divide-white/[0.10]">
           {activeTab.specs.map((spec, idx) => (
             <div
               key={spec.label}
@@ -684,13 +1560,13 @@ export function ShowcaseMultiTab() {
                 idx === 0 ? 'lg:pr-6' : idx === 3 ? 'lg:pl-6' : 'lg:px-6'
               )}
             >
-              <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-slateMuted">
+              <span className="text-[12px] font-medium text-slateMuted">
                 {spec.label}
               </span>
-              <span className="font-mono font-bold text-[20px] sm:text-[23px] tracking-tight text-frost leading-tight">
+              <span className="font-sans font-bold text-[19px] sm:text-[22px] tracking-tight text-frost leading-tight tabular-nums">
                 {spec.value}
               </span>
-              <span className="text-[12px] text-slateMuted">{spec.detail}</span>
+              <span className="text-[12px] text-slateMuted/85">{spec.detail}</span>
             </div>
           ))}
         </div>
