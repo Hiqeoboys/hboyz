@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import Link from 'next/link';
 import * as Sentry from '@sentry/nextjs';
+import Error from "next/error";
 import { AlertTriangle, RotateCcw } from 'lucide-react';
 
 export default function GlobalError({
