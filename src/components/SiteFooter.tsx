@@ -16,6 +16,7 @@ const COMPANY_LINKS = [
   { label: 'Tentang Hiqeo', href: '/tentang', external: false },
   { label: 'Kebijakan Privasi', href: '/privasi', external: false },
   { label: 'Syarat & Ketentuan', href: '/syarat', external: false },
+  { label: 'Kebijakan Cookie', href: '/cookie', external: false },
   { label: 'Kontak', href: `mailto:${SITE_CONFIG.contactEmail}`, external: true },
 ] as const;
 

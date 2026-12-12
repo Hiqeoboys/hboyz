@@ -52,6 +52,60 @@ const nextConfig: NextConfig = {
   images: {
     unoptimized: true,
   },
+  async redirects() {
+    return [
+      {
+        source: '/privacy',
+        destination: '/privasi',
+        permanent: true,
+      },
+      {
+        source: '/privacy-policy',
+        destination: '/privasi',
+        permanent: true,
+      },
+      {
+        source: '/kebijakan-privasi',
+        destination: '/privasi',
+        permanent: true,
+      },
+      {
+        source: '/terms',
+        destination: '/syarat',
+        permanent: true,
+      },
+      {
+        source: '/terms-of-service',
+        destination: '/syarat',
+        permanent: true,
+      },
+      {
+        source: '/syarat-ketentuan',
+        destination: '/syarat',
+        permanent: true,
+      },
+      {
+        source: '/syarat-dan-ketentuan',
+        destination: '/syarat',
+        permanent: true,
+      },
+      {
+        source: '/cookies',
+        destination: '/cookie',
+        permanent: true,
+      },
+      {
+        source: '/cookie-policy',
+        destination: '/cookie',
+        permanent: true,
+      },
+      {
+        source: '/kebijakan-cookie',
+        destination: '/cookie',
+        permanent: true,
+      },
+    ];
+  },
   async headers() {
     return [
       {

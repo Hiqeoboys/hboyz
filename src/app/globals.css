@@ -11,7 +11,7 @@
   body {
     background-color: #080B12;
     color: #EEF2F7;
-    overflow-x: hidden;
+    overflow-x: clip;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
