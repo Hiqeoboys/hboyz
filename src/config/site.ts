@@ -1,5 +1,5 @@
 const rawApkUrl = (process.env.NEXT_PUBLIC_ANDROID_APK_URL ?? '').trim();
-const rawApkVersion = (process.env.NEXT_PUBLIC_ANDROID_APK_VERSION ?? '').trim() || 'v2.1.0';
+const rawApkVersion = (process.env.NEXT_PUBLIC_ANDROID_APK_VERSION ?? '').trim() || 'v1.0';
 const minorMatch = rawApkVersion.match(/^v?\d+\.\d+/i);
 const shortVersion = minorMatch
   ? minorMatch[0].startsWith('v')
