@@ -9,9 +9,11 @@ import { buildOAuthStartUrl } from '@/lib/api/client';
 
 export function AdminLoginForm({
   apiReady,
+  missingBffSecret = false,
   initialError,
 }: {
   apiReady: boolean;
+  missingBffSecret?: boolean;
   initialError: string | null;
 }) {
   const router = useRouter();
@@ -62,11 +64,15 @@ export function AdminLoginForm({
   }
 
   function handleGoogleLogin() {
-    const startUrl = buildOAuthStartUrl('google', '/admin');
-    if (!startUrl) {
-      setErrorMsg('Konfigurasi NEXT_PUBLIC_API_BASE_URL belum aktif.');
+    if (!apiReady) {
+      setErrorMsg(
+        missingBffSecret
+          ? 'Konfigurasi BFF_HMAC_SECRET server belum aktif.'
+          : 'Konfigurasi HIQEO_API_BASE_URL belum aktif di server.',
+      );
       return;
     }
+    const startUrl = buildOAuthStartUrl('google', '/admin');
     setSubmitting('google');
     setErrorMsg(null);
     window.location.assign(startUrl);
@@ -94,8 +100,17 @@ export function AdminLoginForm({
           <div className="mt-4 rounded-xl bg-amber-400/10 border border-amber-400/30 px-4 py-3 text-xs text-frost flex items-start gap-2.5">
             <ShieldAlert className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" aria-hidden="true" />
             <span>
-              Setel <code className="font-mono">NEXT_PUBLIC_API_BASE_URL</code> dan{' '}
-              <code className="font-mono">HIQEO_API_BASE_URL</code> terlebih dahulu.
+              {missingBffSecret ? (
+                <>
+                  Setel <code className="font-mono">BFF_HMAC_SECRET</code> pada environment server
+                  Next.js terlebih dahulu.
+                </>
+              ) : (
+                <>
+                  Setel <code className="font-mono">HIQEO_API_BASE_URL</code> (dan{' '}
+                  <code className="font-mono">NEXT_PUBLIC_API_BASE_URL</code>) terlebih dahulu.
+                </>
+              )}
             </span>
           </div>
         )}

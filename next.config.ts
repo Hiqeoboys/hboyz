@@ -1,72 +1,23 @@
 import type { NextConfig } from 'next';
 import { withSentryConfig } from '@sentry/nextjs/config';
+import { buildCspHeader } from './src/lib/api/csp';
 
 const resolvedApiUrl = (
   process.env.NEXT_PUBLIC_API_BASE_URL ||
   process.env.HIQEO_API_BASE_URL ||
-  'https://api.hiqeo.com'
+  ''
 )
   .trim()
   .replace(/\/+$/, '');
-
-let resolvedApiOrigin = 'https://api.hiqeo.com';
-let resolvedApiWsOrigin = 'wss://api.hiqeo.com';
-try {
-  const parsed = new URL(resolvedApiUrl);
-  resolvedApiOrigin = parsed.origin;
-  resolvedApiWsOrigin = `${parsed.protocol === 'https:' ? 'wss:' : 'ws:'}//${parsed.host}`;
-} catch {
-  // Keep production default origins when env value is malformed.
-}
-
-const apiHttpSources =
-  resolvedApiOrigin === 'https://api.hiqeo.com'
-    ? 'https://api.hiqeo.com'
-    : `${resolvedApiOrigin} https://api.hiqeo.com`;
-const apiWsSources =
-  resolvedApiWsOrigin === 'wss://api.hiqeo.com'
-    ? 'wss://api.hiqeo.com'
-    : `${resolvedApiWsOrigin} wss://api.hiqeo.com`;
-
-const resolvedPublicR2Url = (
-  process.env.NEXT_PUBLIC_R2_PUBLIC_URL ||
-  process.env.R2_PUBLIC_BASE_URL ||
-  'https://cdn.hiqeo.app'
-)
-  .trim()
-  .replace(/\/+$/, '');
-
-let resolvedR2Origin = 'https://cdn.hiqeo.app';
-try {
-  const parsedR2 = new URL(resolvedPublicR2Url);
-  if (parsedR2.protocol === 'https:') {
-    resolvedR2Origin = parsedR2.origin;
-  }
-} catch {
-  // Keep default public R2 origin when env is malformed.
-}
 
 const resolvedPublicEnv: Record<string, string> = {};
-if (process.env.NEXT_PUBLIC_API_BASE_URL || process.env.HIQEO_API_BASE_URL) {
+if (resolvedApiUrl && !resolvedApiUrl.includes('YOUR_')) {
   resolvedPublicEnv.NEXT_PUBLIC_API_BASE_URL = resolvedApiUrl;
 }
 
-// Fallback CSP for static assets not executed through dynamic middleware.
-// Dynamic page/API responses override this header with a per-request cryptographic nonce in src/middleware.ts.
-const staticFallbackCsp = [
-  "default-src 'self'",
-  "script-src 'self' 'wasm-unsafe-eval'",
-  "style-src 'self' 'unsafe-inline'",
-  "font-src 'self' data:",
-  `img-src 'self' data: blob: ${resolvedR2Origin}`,
-  `connect-src 'self' ${apiHttpSources} ${apiWsSources} ${resolvedR2Origin} https://*.ingest.sentry.io https://*.ingest.us.sentry.io https://*.ingest.de.sentry.io`,
-  "worker-src 'self' blob:",
-  "frame-ancestors 'none'",
-  "object-src 'none'",
-  "base-uri 'self'",
-  "form-action 'self' https://accounts.google.com",
-  'upgrade-insecure-requests',
-].join('; ');
+// Keep fallback CSP identical to `src/middleware.ts` so static assets, prefetches, and
+// edge responses never emit a stricter/conflicting policy.
+const contentSecurityPolicy = buildCspHeader();
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
@@ -145,7 +96,7 @@ const nextConfig: NextConfig = {
             value:
               'camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()',
           },
-          { key: 'Content-Security-Policy', value: staticFallbackCsp },
+          { key: 'Content-Security-Policy', value: contentSecurityPolicy },
         ],
       },
     ];

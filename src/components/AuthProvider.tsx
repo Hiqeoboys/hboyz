@@ -51,10 +51,10 @@ export function useHiqeoAuth() {
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const apiReady = isApiConfigured();
+  const [apiReady, setApiReady] = useState<boolean>(() => isApiConfigured());
   const [user, setUser] = useState<HiqeoUser | null>(null);
   const [profile, setProfile] = useState<ProfileEntitlementRow | null>(null);
-  const [loading, setLoading] = useState<boolean>(apiReady);
+  const [loading, setLoading] = useState<boolean>(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authModalContext, setAuthModalContext] = useState<string | null>(null);
@@ -72,6 +72,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         user?: HiqeoUser | null;
         profile?: ProfileEntitlementRow | null;
       };
+      setApiReady(Boolean(data.configured) || isApiConfigured());
       setErrorMessage(null);
       setUser(data.user ?? null);
       setProfile(data.profile ?? null);
@@ -85,12 +86,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (!apiReady) {
-      setLoading(false);
-      return;
-    }
     void refreshProfile();
-  }, [apiReady, refreshProfile]);
+  }, [refreshProfile]);
 
   const openAuthModal = useCallback((contextNote?: string) => {
     setErrorMessage(null);
@@ -104,16 +101,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const signInWithProvider = useCallback(async (provider: OAuthProvider) => {
-    const startUrl = buildOAuthStartUrl(provider, window.location.pathname);
-    if (!startUrl) {
+    if (!apiReady && !loading) {
       setErrorMessage(
-        'Konfigurasi API belum diisi pada file .env.local. Tambahkan NEXT_PUBLIC_API_BASE_URL untuk mengaktifkan login.',
+        'Konfigurasi API backend belum aktif. Setel HIQEO_API_BASE_URL dan NEXT_PUBLIC_API_BASE_URL untuk mengaktifkan login.',
       );
       return;
     }
+    const startUrl = buildOAuthStartUrl(provider, window.location.pathname);
     setErrorMessage(null);
     window.location.assign(startUrl);
-  }, []);
+  }, [apiReady, loading]);
 
   const signOut = useCallback(async () => {
     await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});

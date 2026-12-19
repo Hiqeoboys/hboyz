@@ -133,7 +133,7 @@ export function AuthModal() {
             </button>
             {!apiReady && (
               <p className="pt-2 text-xs text-slateMuted text-center leading-relaxed">
-                Autentikasi aktif setelah NEXT_PUBLIC_API_BASE_URL dikonfigurasi.
+                Autentikasi aktif setelah HIQEO_API_BASE_URL / NEXT_PUBLIC_API_BASE_URL dikonfigurasi.
               </p>
             )}
           </div>

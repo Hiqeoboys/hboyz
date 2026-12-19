@@ -82,6 +82,11 @@ export async function GET(request: Request) {
         const ttl = adminSess.expiresInSec ?? 60 * 60 * 8;
         applyAdminSessionCookie(response, adminSess.adminSessionToken, ttl);
         applyAdminCsrfCookie(response, generateCsrfToken(), ttl);
+      } else if (nextPath.startsWith('/admin')) {
+        const errCode = adminSess.errorMessage?.includes('BFF_HMAC_SECRET')
+          ? 'bff_unconfigured'
+          : 'auth_failed';
+        return NextResponse.redirect(`${origin}/admin/login?error=${errCode}`);
       }
     }
 

@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { generateCspNonce, generateCsrfToken } from '@/lib/api/bffSignature';
+import { generateCsrfToken } from '@/lib/api/bffSignature';
+import { buildCspHeader } from '@/lib/api/csp';
 import {
   ADMIN_CSRF_COOKIE,
   applyAdminCsrfCookie,
@@ -12,70 +13,6 @@ import {
   getServerApiBaseUrl,
   refreshTokensWithApi,
 } from '@/lib/api/server';
-
-function resolveOrigin(rawUrl: string | undefined, fallback: string): string {
-  if (!rawUrl?.trim()) return fallback;
-  try {
-    const parsed = new URL(rawUrl.trim());
-    if (parsed.protocol === 'https:' || (process.env.NODE_ENV !== 'production' && parsed.protocol === 'http:')) {
-      return parsed.origin;
-    }
-  } catch {
-    // fallback below
-  }
-  return fallback;
-}
-
-function buildNonceCsp(nonce: string): string {
-  const apiBase =
-    process.env.NEXT_PUBLIC_API_BASE_URL ||
-    process.env.HIQEO_API_BASE_URL ||
-    'https://api.hiqeo.com';
-  const apiOrigin = resolveOrigin(apiBase, 'https://api.hiqeo.com');
-  const apiWsOrigin = apiOrigin.replace(/^http/, 'ws');
-  const r2Origin = resolveOrigin(
-    process.env.NEXT_PUBLIC_R2_PUBLIC_URL || process.env.R2_PUBLIC_BASE_URL,
-    'https://cdn.hiqeo.app',
-  );
-
-  // Also permit public R2 custom download host if configured via NEXT_PUBLIC_ANDROID_APK_URL
-  let extraConnect = '';
-  const apkUrl = process.env.NEXT_PUBLIC_ANDROID_APK_URL?.trim();
-  if (apkUrl) {
-    try {
-      const apkOrigin = new URL(apkUrl).origin;
-      if (apkOrigin !== r2Origin && apkOrigin.startsWith('https://')) {
-        extraConnect = ` ${apkOrigin}`;
-      }
-    } catch {
-      // ignore invalid apk url
-    }
-  }
-
-  const sentryConnect = process.env.NEXT_PUBLIC_SENTRY_DSN?.trim()
-    ? ' https://*.ingest.sentry.io https://*.ingest.us.sentry.io https://*.ingest.de.sentry.io'
-    : '';
-
-  const directives = [
-    "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' 'wasm-unsafe-eval'`,
-    "style-src 'self' 'unsafe-inline'",
-    "font-src 'self' data:",
-    `img-src 'self' data: blob: ${r2Origin}`,
-    `connect-src 'self' ${apiOrigin} ${apiWsOrigin} ${r2Origin}${extraConnect}${sentryConnect}`,
-    "worker-src 'self' blob:",
-    "frame-ancestors 'none'",
-    "object-src 'none'",
-    "base-uri 'self'",
-    "form-action 'self' https://accounts.google.com",
-  ];
-
-  if (process.env.NODE_ENV === 'production') {
-    directives.push('upgrade-insecure-requests');
-  }
-
-  return directives.join('; ');
-}
 
 function applySecurityHeaders(response: NextResponse, csp: string): void {
   response.headers.set('Content-Security-Policy', csp);
@@ -94,14 +31,11 @@ function applySecurityHeaders(response: NextResponse, csp: string): void {
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const nonce = generateCspNonce();
-  const csp = buildNonceCsp(nonce);
+  const csp = buildCspHeader();
 
-  // Strip spoofed internal headers and propagate fresh per-request CSP nonce
+  // Strip spoofed internal middleware header (defense-in-depth)
   const requestHeaders = new Headers(request.headers);
   requestHeaders.delete('x-middleware-subrequest');
-  requestHeaders.set('x-nonce', nonce);
-  requestHeaders.set('Content-Security-Policy', csp);
 
   const isAdminPath = pathname.startsWith('/admin') || pathname.startsWith('/api/admin');
   const isAdminApiPath = pathname.startsWith('/api/admin');
@@ -161,7 +95,7 @@ export async function middleware(request: NextRequest) {
 export const config = {
   matcher: [
     /*
-     * Apply CSP nonce & security headers to all routes except static assets and Sentry tunnel (/monitoring).
+     * Apply CSP & security headers to all routes except static assets and Sentry tunnel (/monitoring).
      */
     {
       source: '/((?!_next/static|_next/image|monitoring|favicon\\.ico|favicon\\.png|icon-.*\\.png|apple-touch-icon\\.png|manifest\\.json|robots\\.txt|sitemap\\.xml).*)',
