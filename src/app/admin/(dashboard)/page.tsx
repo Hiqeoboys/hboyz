@@ -305,7 +305,16 @@ async function OverviewRecentEventsSection() {
 
 export default function AdminOverviewPage() {
   const sentryDsnConfigured = Boolean(process.env.NEXT_PUBLIC_SENTRY_DSN?.trim());
-  const sentryDashboardUrl = process.env.NEXT_PUBLIC_SENTRY_DASHBOARD_URL?.trim() || null;
+  const rawSentryDashboardUrl = process.env.NEXT_PUBLIC_SENTRY_DASHBOARD_URL?.trim() || null;
+  let sentryDashboardUrl: string | null = null;
+  if (rawSentryDashboardUrl) {
+    try {
+      const parsed = new URL(rawSentryDashboardUrl);
+      if (parsed.protocol === 'https:') sentryDashboardUrl = parsed.toString();
+    } catch {
+      sentryDashboardUrl = null;
+    }
+  }
   const apiHealthUrl = deriveApiHealthUrl();
   const webhookConfigured = Boolean(process.env.ADMIN_ALERT_WEBHOOK_URL?.trim());
 

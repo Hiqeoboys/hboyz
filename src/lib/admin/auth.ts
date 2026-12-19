@@ -188,8 +188,8 @@ export async function requireAdminUser(
         allowMissingOriginOnSafeMethod: false,
         method: 'POST',
       });
-      // Enforce Origin/Referer whenever browser request headers are present
-      if ((hdrs.has('origin') || hdrs.has('referer') || hdrs.has('sec-fetch-site')) && !check.ok) {
+      // Fail closed inside any real HTTP request context (even if Origin/Referer were stripped)
+      if (hdrs.has('host') && !check.ok) {
         throw new AdminAuthError(403, check.reason);
       }
     } catch (err) {

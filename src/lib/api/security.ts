@@ -66,15 +66,16 @@ export function verifyStrictOriginHeaders(
   }
 
   const allowed = resolveAllowedSiteOrigins(requestUrl);
-  const host = (hdrs.get('x-forwarded-host') || hdrs.get('host') || '').trim();
-  const proto = (hdrs.get('x-forwarded-proto') || (IS_PROD ? 'https' : 'http'))
-    .split(',')[0]
-    .trim();
-  if (host) {
-    try {
-      allowed.add(new URL(`${proto}://${host}`).origin);
-    } catch {
-      // ignore invalid host header
+  // Never trust client-spoofable X-Forwarded-Host; only allow direct Host header as fallback when no explicit site origin is configured.
+  if (allowed.size === 0) {
+    const host = (hdrs.get('host') || '').trim();
+    const proto = IS_PROD ? 'https' : 'http';
+    if (host) {
+      try {
+        allowed.add(new URL(`${proto}://${host}`).origin);
+      } catch {
+        // ignore invalid host header
+      }
     }
   }
 

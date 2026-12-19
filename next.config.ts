@@ -21,6 +21,7 @@ const contentSecurityPolicy = buildCspHeader();
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  productionBrowserSourceMaps: false,
   transpilePackages: ['three'],
   images: {
     unoptimized: true,
@@ -120,6 +121,11 @@ export default withSentryConfig(nextConfig, {
 
   // Upload a larger set of source maps for prettier stack traces (increases build time)
   widenClientFileUpload: true,
+
+  // Never serve raw client source maps publicly after uploading them to Sentry
+  sourcemaps: {
+    deleteSourcemapsAfterUpload: true,
+  },
 
   // Route browser requests to Sentry through a Next.js rewrite to circumvent ad-blockers.
   // This can increase your server load as well as your hosting bill.
