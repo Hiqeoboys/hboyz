@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 import { getAdminAuthState } from '@/lib/admin/auth';
 import { AdminAccessDenied } from '@/components/admin/AdminAccessDenied';
+import { AdminMfaGate } from '@/components/admin/AdminMfaGate';
 import { AdminShell } from '@/components/admin/AdminShell';
 
 export default async function AdminDashboardLayout({
@@ -21,8 +22,9 @@ export default async function AdminDashboardLayout({
             Backend API Belum Dikonfigurasi
           </h1>
           <p className="mt-2 text-sm text-slateMuted leading-relaxed">
-            Lengkapi variabel <code className="font-mono text-frost">HIQEO_API_BASE_URL</code>{' '}
-            dan <code className="font-mono text-frost">NEXT_PUBLIC_API_BASE_URL</code> sebelum membuka panel admin.
+            Lengkapi variabel <code className="font-mono text-frost">HIQEO_API_BASE_URL</code>,{' '}
+            <code className="font-mono text-frost">BFF_HMAC_SECRET</code>, dan{' '}
+            <code className="font-mono text-frost">NEXT_PUBLIC_API_BASE_URL</code> sebelum membuka panel admin.
           </p>
         </div>
       </main>
@@ -31,6 +33,15 @@ export default async function AdminDashboardLayout({
 
   if (auth.status === 'unauthenticated') {
     redirect('/admin/login');
+  }
+
+  if (auth.status === 'mfa_required') {
+    return (
+      <AdminMfaGate
+        userEmail={auth.user.email}
+        mfaEnrolled={auth.mfaEnrolled}
+      />
+    );
   }
 
   if (auth.status === 'forbidden') {

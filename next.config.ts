@@ -28,26 +28,48 @@ const apiWsSources =
     ? 'wss://api.hiqeo.com'
     : `${resolvedApiWsOrigin} wss://api.hiqeo.com`;
 
+const resolvedPublicR2Url = (
+  process.env.NEXT_PUBLIC_R2_PUBLIC_URL ||
+  process.env.R2_PUBLIC_BASE_URL ||
+  'https://cdn.hiqeo.app'
+)
+  .trim()
+  .replace(/\/+$/, '');
+
+let resolvedR2Origin = 'https://cdn.hiqeo.app';
+try {
+  const parsedR2 = new URL(resolvedPublicR2Url);
+  if (parsedR2.protocol === 'https:') {
+    resolvedR2Origin = parsedR2.origin;
+  }
+} catch {
+  // Keep default public R2 origin when env is malformed.
+}
+
 const resolvedPublicEnv: Record<string, string> = {};
 if (process.env.NEXT_PUBLIC_API_BASE_URL || process.env.HIQEO_API_BASE_URL) {
   resolvedPublicEnv.NEXT_PUBLIC_API_BASE_URL = resolvedApiUrl;
 }
 
-const contentSecurityPolicy = [
+// Fallback CSP for static assets not executed through dynamic middleware.
+// Dynamic page/API responses override this header with a per-request cryptographic nonce in src/middleware.ts.
+const staticFallbackCsp = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
-  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-  "font-src 'self' https://fonts.gstatic.com data:",
-  `img-src 'self' data: blob: ${apiHttpSources} https://*.r2.dev https://*.googleusercontent.com`,
-  `connect-src 'self' ${apiHttpSources} ${apiWsSources} https://*.r2.dev https://*.ingest.sentry.io https://*.ingest.us.sentry.io https://*.ingest.de.sentry.io`,
+  "script-src 'self' 'wasm-unsafe-eval'",
+  "style-src 'self' 'unsafe-inline'",
+  "font-src 'self' data:",
+  `img-src 'self' data: blob: ${resolvedR2Origin}`,
+  `connect-src 'self' ${apiHttpSources} ${apiWsSources} ${resolvedR2Origin} https://*.ingest.sentry.io https://*.ingest.us.sentry.io https://*.ingest.de.sentry.io`,
   "worker-src 'self' blob:",
   "frame-ancestors 'none'",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self' https://accounts.google.com",
+  'upgrade-insecure-requests',
 ].join('; ');
 
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
   transpilePackages: ['three'],
   images: {
     unoptimized: true,
@@ -117,12 +139,13 @@ const nextConfig: NextConfig = {
           },
           { key: 'X-Frame-Options', value: 'DENY' },
           { key: 'X-Content-Type-Options', value: 'nosniff' },
-          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          { key: 'Referrer-Policy', value: 'no-referrer' },
           {
             key: 'Permissions-Policy',
-            value: 'camera=(), microphone=(), geolocation=()',
+            value:
+              'camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()',
           },
-          { key: 'Content-Security-Policy', value: contentSecurityPolicy },
+          { key: 'Content-Security-Policy', value: staticFallbackCsp },
         ],
       },
     ];

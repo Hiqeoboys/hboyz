@@ -5,9 +5,11 @@ import {
   AlertCircle,
   ArrowUpRight,
   Bell,
+  Database,
   ExternalLink,
   Flag,
   GraduationCap,
+  ShieldAlert,
   Siren,
   Users,
 } from 'lucide-react';
@@ -434,6 +436,44 @@ export default function AdminOverviewPage() {
       <Suspense fallback={<AdminRecentEventsSkeleton />}>
         <OverviewRecentEventsSection />
       </Suspense>
+
+      <section aria-label="Pintasan Modul Keamanan dan Database" className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <Link
+          href="/admin/monitoring"
+          prefetch={false}
+          className="group rounded-2xl bg-surface border border-white/10 hover:border-alpineTeal/40 p-5 flex items-center justify-between gap-4 transition-colors"
+        >
+          <div className="space-y-1 min-w-0">
+            <div className="flex items-center gap-2 text-alpineTeal text-xs font-mono uppercase">
+              <ShieldAlert className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>Incident Response</span>
+            </div>
+            <h2 className="text-base font-bold text-frost">Monitoring Log &amp; Aktivitas Tidak Wajar</h2>
+            <p className="text-xs text-slateMuted">
+              Pantau error backend/Flutter, deteksi brute-force/probe/GPS anomaly, blokir IP, dan revoke sesi.
+            </p>
+          </div>
+          <ArrowUpRight className="w-5 h-5 text-slateMuted group-hover:text-alpineTeal shrink-0" aria-hidden="true" />
+        </Link>
+
+        <Link
+          href="/admin/database"
+          prefetch={false}
+          className="group rounded-2xl bg-surface border border-white/10 hover:border-alpineTeal/40 p-5 flex items-center justify-between gap-4 transition-colors"
+        >
+          <div className="space-y-1 min-w-0">
+            <div className="flex items-center gap-2 text-alpineTeal text-xs font-mono uppercase">
+              <Database className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>PostgreSQL Safe CRUD</span>
+            </div>
+            <h2 className="text-base font-bold text-frost">Admin Database Explorer</h2>
+            <p className="text-xs text-slateMuted">
+              Eksplorasi dan ubah tabel allowlist secara terparameterisasi dengan audit trail append-only.
+            </p>
+          </div>
+          <ArrowUpRight className="w-5 h-5 text-slateMuted group-hover:text-alpineTeal shrink-0" aria-hidden="true" />
+        </Link>
+      </section>
     </div>
   );
 }

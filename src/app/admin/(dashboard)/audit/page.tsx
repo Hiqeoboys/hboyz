@@ -6,7 +6,13 @@ import { AdminTableContentSkeleton } from '@/components/admin/AdminSkeletons';
 import { AuditLogTable, type AuditScopeFilter } from '@/components/admin/AuditLogTable';
 
 const PAGE_SIZE = 50;
-const VALID_SCOPES = new Set<AuditScopeFilter>(['report', 'student_verification', 'other']);
+const VALID_SCOPES = new Set<AuditScopeFilter>([
+  'report',
+  'student_verification',
+  'db',
+  'security',
+  'other',
+]);
 
 function readSingleParam(v: string | string[] | undefined): string {
   return (Array.isArray(v) ? v[0] : v)?.trim() ?? '';

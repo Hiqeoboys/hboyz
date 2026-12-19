@@ -1,7 +1,11 @@
 import {
   isGuideNeedsCompletion,
+  type ErrorLogLevel,
+  type ErrorLogSource,
   type ReportCategory,
   type ReportStatus,
+  type SecurityEventStatus,
+  type SecuritySeverity,
   type SosStatus,
   type TrailStatus,
   type VerificationMethod,
@@ -195,6 +199,92 @@ export function GuideCompletionBadge({
       )}
     >
       {needsCompletion ? 'Perlu Dilengkapi' : 'Terverifikasi'}
+    </span>
+  );
+}
+
+export function SecuritySeverityBadge({ severity }: { severity: SecuritySeverity | string }) {
+  const styles: Record<string, string> = {
+    critical: 'bg-sosCrimson/20 text-sosCrimson border-sosCrimson/45',
+    high: 'bg-amber-400/15 text-amber-300 border-amber-400/40',
+    medium: 'bg-alpineTeal/15 text-alpineTeal border-alpineTeal/35',
+    low: 'bg-white/5 text-slateMuted border-white/15',
+  };
+  const labels: Record<string, string> = {
+    critical: 'Critical',
+    high: 'High',
+    medium: 'Medium',
+    low: 'Low',
+  };
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center px-2.5 py-0.5 rounded-md border text-[11px] font-mono uppercase tracking-[0.06em]',
+        styles[severity] ?? 'bg-white/5 text-slateMuted border-white/15',
+      )}
+    >
+      {labels[severity] ?? severity}
+    </span>
+  );
+}
+
+export function SecurityStatusBadge({ status }: { status: SecurityEventStatus | string }) {
+  const styles: Record<string, string> = {
+    open: 'bg-sosCrimson/15 text-sosCrimson border-sosCrimson/35',
+    acknowledged: 'bg-amber-400/15 text-amber-300 border-amber-400/35',
+    mitigated: 'bg-emeraldCheck/15 text-emeraldCheck border-emeraldCheck/35',
+    false_positive: 'bg-white/5 text-slateMuted border-white/15',
+  };
+  const labels: Record<string, string> = {
+    open: 'Terbuka',
+    acknowledged: 'Dipantau',
+    mitigated: 'Ditangani',
+    false_positive: 'False Positive',
+  };
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center px-2.5 py-0.5 rounded-md border text-[11px] font-mono uppercase tracking-[0.05em]',
+        styles[status] ?? 'bg-white/5 text-slateMuted border-white/15',
+      )}
+    >
+      {labels[status] ?? status}
+    </span>
+  );
+}
+
+export function ErrorLevelBadge({ level }: { level: ErrorLogLevel | string }) {
+  const styles: Record<string, string> = {
+    fatal: 'bg-sosCrimson/20 text-sosCrimson border-sosCrimson/45',
+    error: 'bg-amber-400/15 text-amber-300 border-amber-400/35',
+    warn: 'bg-white/5 text-slateMuted border-white/20',
+  };
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center px-2 py-0.5 rounded-md border text-[11px] font-mono uppercase tracking-[0.06em]',
+        styles[level] ?? 'bg-white/5 text-slateMuted border-white/15',
+      )}
+    >
+      {level}
+    </span>
+  );
+}
+
+export function ErrorSourceBadge({ source }: { source: ErrorLogSource | string }) {
+  const styles: Record<string, string> = {
+    backend: 'bg-alpineTeal/12 text-alpineTeal border-alpineTeal/30',
+    flutter: 'bg-sky-400/12 text-sky-300 border-sky-400/30',
+    web: 'bg-emeraldCheck/12 text-emeraldCheck border-emeraldCheck/30',
+  };
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center px-2 py-0.5 rounded border text-[11px] font-mono uppercase tracking-[0.05em]',
+        styles[source] ?? 'bg-white/5 text-slateMuted border-white/15',
+      )}
+    >
+      {source}
     </span>
   );
 }

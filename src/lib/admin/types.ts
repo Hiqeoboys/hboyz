@@ -90,9 +90,206 @@ export interface AdminAuditLogRow {
   admin_id: string;
   action: string;
   target_type: string;
+  target_table?: string | null;
   target_id: string;
+  before_snapshot?: Record<string, unknown> | null;
+  after_snapshot?: Record<string, unknown> | null;
+  ip_address?: string | null;
+  user_agent?: string | null;
   metadata: Record<string, unknown> | null;
   created_at: string;
+  admin_username?: string | null;
+  admin_email?: string | null;
+}
+
+export type AdminDbColumnType =
+  | 'uuid'
+  | 'text'
+  | 'boolean'
+  | 'integer'
+  | 'number'
+  | 'timestamptz'
+  | 'enum';
+
+export type AdminDbDeleteMode = 'none' | 'soft' | 'typed_confirm';
+export type AdminDbFilterOp = 'eq' | 'neq' | 'ilike' | 'is_null' | 'not_null';
+
+export interface AdminDbColumnDescriptor {
+  name: string;
+  label: string;
+  type: AdminDbColumnType;
+  enumValues: string[] | null;
+  nullable: boolean;
+  maxLength: number | null;
+  min: number | null;
+  max: number | null;
+  httpsOnly: boolean;
+  editable: boolean;
+  creatable: boolean;
+  requiredOnCreate: boolean;
+  searchable: boolean;
+  filterable: boolean;
+  sortable: boolean;
+  maskedInList: boolean;
+}
+
+export interface AdminDbTableDescriptor {
+  name: string;
+  label: string;
+  description: string;
+  category: 'users' | 'catalog' | 'moderation' | 'community' | 'activity';
+  primaryKey: string;
+  primaryKeyType: 'uuid' | 'text' | 'bigint';
+  defaultSort: {
+    column: string;
+    direction: 'ASC' | 'DESC';
+  };
+  sensitiveRead: boolean;
+  canCreate: boolean;
+  canUpdate: boolean;
+  deleteMode: AdminDbDeleteMode;
+  softDeleteLabel: string | null;
+  columns: AdminDbColumnDescriptor[];
+}
+
+export interface AdminDbTablesResponse {
+  tables: AdminDbTableDescriptor[];
+  excludedTables: string[];
+  roleIsolation: 'dedicated_pool' | 'shared_fallback';
+  maxRowsPerRequest: number;
+}
+
+export interface AdminDbRowsResponse {
+  table: string;
+  rows: Record<string, unknown>[];
+  hasMore: boolean;
+  nextCursor: string | null;
+  limit: number;
+  sortCol: string;
+  sortDir: 'ASC' | 'DESC';
+}
+
+export type ErrorLogSource = 'backend' | 'flutter' | 'web';
+export type ErrorLogLevel = 'warn' | 'error' | 'fatal';
+export type SecuritySeverity = 'low' | 'medium' | 'high' | 'critical';
+export type SecurityEventStatus = 'open' | 'acknowledged' | 'mitigated' | 'false_positive';
+export type SecurityEventType =
+  | 'auth_bruteforce'
+  | 'rate_limit_spike'
+  | 'injection_probe'
+  | 'idor_enumeration'
+  | 'honeypot_hit'
+  | 'scraper_anomaly'
+  | 'gps_speed_anomaly'
+  | 'leaderboard_manipulation'
+  | 'token_reuse_detected'
+  | 'ir_state_change';
+
+export interface AppErrorLogRow {
+  id: string;
+  source: ErrorLogSource;
+  level: ErrorLogLevel;
+  error_code: string | null;
+  message: string;
+  stack_trace: string | null;
+  fingerprint: string;
+  route: string | null;
+  http_method: string | null;
+  http_status: number | null;
+  user_id: string | null;
+  user_username?: string | null;
+  user_full_name?: string | null;
+  ip_hash: string | null;
+  app_version: string | null;
+  platform: string | null;
+  request_id: string | null;
+  metadata: Record<string, unknown> | null;
+  resolved_at: string | null;
+  resolved_by: string | null;
+  created_at: string;
+}
+
+export interface SecurityEventRow {
+  id: string;
+  event_type: SecurityEventType;
+  severity: SecuritySeverity;
+  risk_score: number;
+  status: SecurityEventStatus;
+  ip_address: string | null;
+  ip_hash: string;
+  user_id: string | null;
+  user_username?: string | null;
+  user_full_name?: string | null;
+  http_method: string | null;
+  target_endpoint: string;
+  user_agent: string | null;
+  evidence_summary: string;
+  evidence_metadata: Record<string, unknown> | null;
+  mitigated_action: string | null;
+  handled_by: string | null;
+  handler_username?: string | null;
+  handled_at: string | null;
+  handler_notes: string | null;
+  created_at: string;
+}
+
+export interface BlockedIpRow {
+  id: string;
+  ip_address: string;
+  ip_hash: string;
+  reason: string;
+  blocked_by: string;
+  blocked_by_username?: string | null;
+  expires_at: string;
+  revoked_at: string | null;
+  revoked_by: string | null;
+  created_at: string;
+  is_active: boolean;
+}
+
+export interface MonitoringSummaryResponse {
+  errors24h: {
+    total_24h: number;
+    fatal_24h: number;
+    error_24h: number;
+    warn_24h: number;
+    backend_24h: number;
+    flutter_24h: number;
+    web_24h: number;
+    unresolved_24h: number;
+  };
+  security24h: {
+    total_24h: number;
+    critical_open_24h: number;
+    high_open_24h: number;
+    open_total: number;
+    mitigated_24h: number;
+    avg_mitigation_sec: number | null;
+  };
+  activeIpBlocks: number;
+  topOffendingIps: Array<{
+    ip_address: string | null;
+    ip_hash: string;
+    event_count: number;
+    max_risk_score: number;
+    critical_count: number;
+    last_seen: string;
+    is_blocked: boolean;
+  }>;
+  topOffendingAccounts: Array<{
+    user_id: string;
+    username: string | null;
+    full_name: string | null;
+    role: string | null;
+    event_count: number;
+    max_risk_score: number;
+    last_seen: string;
+  }>;
+  hourlyTrend: Array<{
+    bucket: string;
+    error_count: number;
+    security_count: number;
+  }>;
 }
 
 export interface MountainTrailGuideRow {

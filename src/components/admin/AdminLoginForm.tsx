@@ -40,9 +40,16 @@ export function AdminLoginForm({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: cleanEmail, password }),
       });
-      const payload = (await res.json().catch(() => null)) as { error?: string } | null;
+      const payload = (await res.json().catch(() => null)) as {
+        error?: string;
+        mfaRequired?: boolean;
+      } | null;
       if (!res.ok) {
         setErrorMsg(payload?.error || 'Gagal masuk. Periksa kredensial Anda.');
+        return;
+      }
+      if (payload?.mfaRequired) {
+        router.refresh();
         return;
       }
       router.replace('/admin');

@@ -4,6 +4,7 @@ import { isApiConfigured } from '@/lib/api/client';
 import { isServerApiConfigured } from '@/lib/api/server';
 import { AdminLoginForm } from '@/components/admin/AdminLoginForm';
 import { AdminAccessDenied } from '@/components/admin/AdminAccessDenied';
+import { AdminMfaGate } from '@/components/admin/AdminMfaGate';
 
 const LOGIN_ERROR_MESSAGES: Record<string, string> = {
   auth_failed: 'Autentikasi OAuth gagal. Silakan coba masuk lagi.',
@@ -22,6 +23,15 @@ export default async function AdminLoginPage({
 
   if (auth.status === 'authorized') {
     redirect('/admin');
+  }
+
+  if (auth.status === 'mfa_required') {
+    return (
+      <AdminMfaGate
+        userEmail={auth.user.email}
+        mfaEnrolled={auth.mfaEnrolled}
+      />
+    );
   }
 
   if (auth.status === 'forbidden') {

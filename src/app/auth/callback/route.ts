@@ -1,5 +1,11 @@
 import { NextResponse } from 'next/server';
-import { applySessionCookies, getServerApiBaseUrl } from '@/lib/api/server';
+import { generateCsrfToken } from '@/lib/api/bffSignature';
+import { applyAdminCsrfCookie, applyAdminSessionCookie } from '@/lib/api/security';
+import {
+  applySessionCookies,
+  createAdminSessionWithApi,
+  getServerApiBaseUrl,
+} from '@/lib/api/server';
 
 const SAFE_NEXT_PATH_REGEX = /^\/(?!\/)[a-zA-Z0-9/_-]*$/;
 
@@ -51,16 +57,34 @@ export async function GET(request: Request) {
     const tokens = (await exchangeRes.json()) as {
       accessToken?: string;
       refreshToken?: string;
+      user?: { role?: string };
     };
     if (!tokens.accessToken || !tokens.refreshToken) {
       return NextResponse.redirect(`${origin}${failTarget}`);
     }
 
     const response = NextResponse.redirect(`${origin}${nextPath}`);
+    response.headers.set('Cache-Control', 'no-store');
     applySessionCookies(response, {
       accessToken: tokens.accessToken,
       refreshToken: tokens.refreshToken,
     });
+
+    if (
+      tokens.user?.role === 'admin' ||
+      tokens.user?.role === 'moderator'
+    ) {
+      const adminSess = await createAdminSessionWithApi({
+        accessToken: tokens.accessToken,
+        cfAccessJwt: request.headers.get('cf-access-jwt-assertion'),
+      });
+      if (adminSess.ok && adminSess.adminSessionToken) {
+        const ttl = adminSess.expiresInSec ?? 60 * 60 * 8;
+        applyAdminSessionCookie(response, adminSess.adminSessionToken, ttl);
+        applyAdminCsrfCookie(response, generateCsrfToken(), ttl);
+      }
+    }
+
     return response;
   } catch {
     return NextResponse.redirect(`${origin}${failTarget}`);

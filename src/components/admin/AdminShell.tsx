@@ -1,10 +1,11 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   Activity,
+  Database,
   ExternalLink,
   Flag,
   GraduationCap,
@@ -12,7 +13,10 @@ import {
   LogOut,
   Menu,
   Mountain,
+  PanelLeftClose,
+  PanelLeftOpen,
   ScrollText,
+  ShieldAlert,
   Siren,
   X,
 } from 'lucide-react';
@@ -21,14 +25,38 @@ import { HiqeoBrandMark } from '@/components/HiqeoBrandMark';
 import type { AdminProfile } from '@/lib/admin/types';
 import { cn } from '@/lib/utils';
 
-const NAV_ITEMS = [
-  { href: '/admin', label: 'Overview', icon: LayoutDashboard, exact: true },
-  { href: '/admin/mountains', label: 'Info Gunung', icon: Mountain, exact: false },
-  { href: '/admin/reports', label: 'Reports', icon: Flag, exact: false },
-  { href: '/admin/verifications', label: 'Verifications', icon: GraduationCap, exact: false },
-  { href: '/admin/sos', label: 'SOS Audit Log', icon: Siren, exact: false },
-  { href: '/admin/audit', label: 'Activity Log', icon: ScrollText, exact: false },
-] as const;
+interface NavItemDef {
+  href: string;
+  label: string;
+  icon: React.ComponentType<{
+    className?: string;
+    strokeWidth?: number;
+    'aria-hidden'?: React.AriaAttributes['aria-hidden'];
+  }>;
+  exact: boolean;
+  adminOnly?: boolean;
+}
+
+const NAV_GROUPS: ReadonlyArray<{ label: string; items: readonly NavItemDef[] }> = [
+  {
+    label: 'Operasional',
+    items: [
+      { href: '/admin', label: 'Overview', icon: LayoutDashboard, exact: true },
+      { href: '/admin/mountains', label: 'Info Gunung', icon: Mountain, exact: false },
+      { href: '/admin/reports', label: 'Reports', icon: Flag, exact: false },
+      { href: '/admin/verifications', label: 'Verifications', icon: GraduationCap, exact: false },
+    ],
+  },
+  {
+    label: 'Keamanan & Data',
+    items: [
+      { href: '/admin/sos', label: 'SOS Audit Log', icon: Siren, exact: false },
+      { href: '/admin/monitoring', label: 'Monitoring & Log', icon: ShieldAlert, exact: false },
+      { href: '/admin/database', label: 'Database Explorer', icon: Database, exact: false, adminOnly: true },
+      { href: '/admin/audit', label: 'Activity Log', icon: ScrollText, exact: false },
+    ],
+  },
+];
 
 export function AdminShell({
   profile,
@@ -39,7 +67,9 @@ export function AdminShell({
 }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
   const [pendingHref, setPendingHref] = useState<string | null>(null);
+  const mobileMenuTriggerRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     setPendingHref(null);
@@ -57,26 +87,58 @@ export function AdminShell({
   useEffect(() => {
     if (!mobileOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMobileOpen(false);
+      if (e.key === 'Escape') {
+        setMobileOpen(false);
+        mobileMenuTriggerRef.current?.focus();
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [mobileOpen]);
 
-  const displayName = profile.full_name?.trim() || (profile.username ? `@${profile.username}` : 'Admin Hiqeo');
+  const closeMobile = () => {
+    setMobileOpen(false);
+    window.requestAnimationFrame(() => mobileMenuTriggerRef.current?.focus());
+  };
 
-  const sidebarContent = (
+  const displayName =
+    profile.full_name?.trim() || (profile.username ? `@${profile.username}` : 'Admin Hiqeo');
+
+  const renderSidebarContent = (isCompact: boolean) => (
     <div className="flex flex-col h-full">
-      <div className="px-5 h-16 flex items-center justify-between border-b border-white/10 shrink-0">
-        <div className="flex items-center gap-2.5">
-          <HiqeoBrandMark />
-          <span className="px-2 py-0.5 rounded bg-alpineTeal/15 border border-alpineTeal/30 text-[10px] font-mono uppercase tracking-[0.14em] text-alpineTeal">
-            OPS
-          </span>
-        </div>
+      <div
+        className={cn(
+          'h-16 flex items-center border-b border-white/10 shrink-0',
+          isCompact ? 'px-2 justify-center' : 'px-5 justify-between',
+        )}
+      >
+        {!isCompact && (
+          <div className="flex items-center gap-2.5 min-w-0">
+            <HiqeoBrandMark />
+            <span className="px-2 py-0.5 rounded bg-alpineTeal/15 border border-alpineTeal/30 text-[10px] font-mono uppercase tracking-[0.12em] text-alpineTeal shrink-0">
+              OPS
+            </span>
+          </div>
+        )}
+
         <button
           type="button"
-          onClick={() => setMobileOpen(false)}
+          onClick={() => setCollapsed((prev) => !prev)}
+          aria-expanded={!collapsed}
+          aria-label={collapsed ? 'Perluas bilah navigasi' : 'Ringkas bilah navigasi'}
+          title={collapsed ? 'Perluas navigasi' : 'Ringkas navigasi'}
+          className="hidden lg:inline-flex min-w-[44px] min-h-[44px] rounded-lg items-center justify-center text-slateMuted hover:text-frost hover:bg-white/5 transition-colors"
+        >
+          {collapsed ? (
+            <PanelLeftOpen className="w-4 h-4" aria-hidden="true" />
+          ) : (
+            <PanelLeftClose className="w-4 h-4" aria-hidden="true" />
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={closeMobile}
           aria-label="Tutup navigasi admin"
           className="lg:hidden min-w-[44px] min-h-[44px] -mr-2 rounded-lg flex items-center justify-center text-slateMuted hover:text-frost hover:bg-white/5"
         >
@@ -84,70 +146,112 @@ export function AdminShell({
         </button>
       </div>
 
-      <nav aria-label="Navigasi Panel Admin" className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
-        {NAV_ITEMS.map((item) => {
-          const isActive = item.exact
-            ? activePath === item.href
-            : activePath === item.href || activePath.startsWith(`${item.href}/`);
-          const Icon = item.icon;
+      <nav
+        aria-label="Navigasi Panel Admin"
+        className="flex-1 px-2.5 py-4 space-y-5 overflow-y-auto"
+      >
+        {NAV_GROUPS.map((group) => {
+          const visibleItems = group.items.filter(
+            (item) => !item.adminOnly || profile.role === 'admin',
+          );
+          if (visibleItems.length === 0) return null;
           return (
-            <Link
-              key={item.href}
-              href={item.href}
-              prefetch={false}
-              onClick={(e) => {
-                if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
-                  return;
-                }
-                setMobileOpen(false);
-                if (pathname !== item.href) {
-                  setPendingHref(item.href);
-                }
-              }}
-              className={cn(
-                'min-h-[44px] px-3.5 rounded-xl flex items-center gap-3 text-sm font-semibold transition-colors',
-                isActive
-                  ? 'bg-alpineTeal/15 text-alpineTeal border border-alpineTeal/30'
-                  : 'text-slateMuted hover:text-frost hover:bg-white/5 border border-transparent'
+            <div key={group.label} className="space-y-1">
+              {!isCompact ? (
+                <div className="px-3 pb-1 text-[11px] font-mono uppercase tracking-[0.08em] text-slateMuted">
+                  {group.label}
+                </div>
+              ) : (
+                <div className="h-px mx-2 mb-2 bg-white/10" aria-hidden="true" />
               )}
-            >
-              <Icon className="w-4 h-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-              <span>{item.label}</span>
-            </Link>
+              {visibleItems.map((item) => {
+                const isActive = item.exact
+                  ? activePath === item.href
+                  : activePath === item.href || activePath.startsWith(`${item.href}/`);
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    prefetch={false}
+                    aria-current={isActive ? 'page' : undefined}
+                    aria-label={isCompact ? item.label : undefined}
+                    title={isCompact ? item.label : undefined}
+                    onClick={(e) => {
+                      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+                        return;
+                      }
+                      setMobileOpen(false);
+                      if (pathname !== item.href) {
+                        setPendingHref(item.href);
+                      }
+                    }}
+                    className={cn(
+                      'relative min-h-[44px] rounded-xl flex items-center text-sm transition-colors border',
+                      isCompact ? 'justify-center px-2' : 'gap-3 px-3.5',
+                      isActive
+                        ? 'bg-alpineTeal/15 text-alpineTeal border-alpineTeal/35 font-bold'
+                        : 'text-slateMuted hover:text-frost hover:bg-white/5 active:bg-white/10 border-transparent font-medium',
+                    )}
+                  >
+                    {isActive && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r bg-alpineTeal"
+                      />
+                    )}
+                    <Icon className="w-4 h-4 shrink-0" strokeWidth={isActive ? 2.1 : 1.75} aria-hidden="true" />
+                    {!isCompact && <span className="truncate">{item.label}</span>}
+                  </Link>
+                );
+              })}
+            </div>
           );
         })}
       </nav>
 
-      <div className="p-4 border-t border-white/10 space-y-3 shrink-0">
-        <div className="rounded-xl bg-obsidian/70 border border-white/10 p-3">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold text-frost truncate">{displayName}</span>
-            <span className="px-2 py-0.5 rounded bg-white/5 border border-white/10 text-[10px] font-mono uppercase text-alpineTeal shrink-0">
-              {profile.role}
-            </span>
-          </div>
-          {profile.username && (
-            <div className="mt-1 text-[11px] font-mono text-slateMuted truncate">
-              @{profile.username}
+      <div className="p-3 border-t border-white/10 space-y-2.5 shrink-0">
+        {!isCompact && (
+          <div className="rounded-xl bg-obsidian/70 border border-white/10 p-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-bold text-frost truncate">{displayName}</span>
+              <span className="px-2 py-0.5 rounded bg-white/5 border border-white/10 text-[10px] font-mono uppercase text-alpineTeal shrink-0">
+                {profile.role}
+              </span>
             </div>
-          )}
-        </div>
+            {profile.username && (
+              <div className="mt-1 text-[11px] font-mono text-slateMuted truncate">
+                @{profile.username}
+              </div>
+            )}
+          </div>
+        )}
 
-        <div className="flex items-center gap-2">
+        <div className={cn('flex gap-2', isCompact ? 'flex-col items-center' : 'items-center')}>
           <Link
             href="/"
-            className="flex-1 min-h-[44px] px-3 rounded-xl border border-white/10 text-xs font-semibold text-slateMuted hover:text-frost hover:bg-white/5 inline-flex items-center justify-center gap-1.5 transition-colors"
+            aria-label={isCompact ? 'Buka Situs Web' : undefined}
+            title={isCompact ? 'Situs Web' : undefined}
+            className={cn(
+              'min-h-[44px] rounded-xl border border-white/10 text-xs font-semibold text-slateMuted hover:text-frost hover:bg-white/5 inline-flex items-center justify-center gap-1.5 transition-colors',
+              isCompact ? 'w-11' : 'flex-1 px-3',
+            )}
           >
-            <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Situs Web</span>
+            <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            {!isCompact && <span>Situs Web</span>}
           </Link>
-          <form action={signOutAdminAction} className="flex-1">
+          <form action={signOutAdminAction} className={isCompact ? 'w-11' : 'flex-1'}>
             <button
               type="submit"
-              className="w-full min-h-[44px] px-3 rounded-xl border border-white/10 text-xs font-semibold text-slateMuted hover:text-sosCrimson hover:border-sosCrimson/30 hover:bg-sosCrimson/5 inline-flex items-center justify-center gap-1.5 transition-colors"
+              aria-label={isCompact ? 'Keluar dari panel admin' : undefined}
+              title={isCompact ? 'Keluar' : undefined}
+              className={cn(
+                'w-full min-h-[44px] rounded-xl border border-white/10 text-xs font-semibold text-slateMuted hover:text-sosCrimson hover:border-sosCrimson/30 hover:bg-sosCrimson/5 inline-flex items-center justify-center gap-1.5 transition-colors',
+                isCompact ? 'px-0' : 'px-3',
+              )}
             >
-              <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Keluar</span>
+              <LogOut className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              {!isCompact && <span>Keluar</span>}
             </button>
           </form>
         </div>
@@ -162,11 +266,17 @@ export function AdminShell({
           aria-hidden="true"
           className="fixed top-0 left-0 right-0 z-50 h-[2px] bg-alpineTeal/20 pointer-events-none overflow-hidden"
         >
-          <div className="h-full w-2/3 bg-alpineTeal animate-pulse" />
+          <div className="h-full w-2/3 bg-alpineTeal" />
         </div>
       )}
-      <aside className="hidden lg:block w-64 shrink-0 bg-surface border-r border-white/10 sticky top-0 h-screen">
-        {sidebarContent}
+
+      <aside
+        className={cn(
+          'hidden lg:block shrink-0 bg-surface border-r border-white/10 sticky top-0 h-screen transition-[width] duration-150',
+          collapsed ? 'w-[72px]' : 'w-64',
+        )}
+      >
+        {renderSidebarContent(collapsed)}
       </aside>
 
       {mobileOpen && (
@@ -178,10 +288,10 @@ export function AdminShell({
         >
           <div
             className="fixed inset-0 bg-black/75"
-            onClick={() => setMobileOpen(false)}
+            onClick={closeMobile}
           />
           <aside className="relative w-72 max-w-[85vw] bg-surface border-r border-white/10 h-full z-10">
-            {sidebarContent}
+            {renderSidebarContent(false)}
           </aside>
         </div>
       )}
@@ -189,12 +299,15 @@ export function AdminShell({
       <div className="flex-1 min-w-0 flex flex-col">
         <header className="lg:hidden h-16 px-4 bg-surface border-b border-white/10 flex items-center justify-between sticky top-0 z-30">
           <button
+            ref={mobileMenuTriggerRef}
             type="button"
             onClick={() => setMobileOpen(true)}
-            aria-label="Buka navigasi admin"
-            className="min-w-[44px] min-h-[44px] -ml-2 rounded-xl flex items-center justify-center text-frost hover:bg-white/5"
+            aria-expanded={mobileOpen}
+            aria-label="Buka menu navigasi admin"
+            className="min-h-[44px] px-2.5 -ml-2 rounded-xl inline-flex items-center gap-2 text-sm font-semibold text-frost hover:bg-white/5"
           >
             <Menu className="w-5 h-5" aria-hidden="true" />
+            <span>Menu</span>
           </button>
           <HiqeoBrandMark />
           <div className="inline-flex items-center gap-1.5 text-[11px] font-mono text-alpineTeal">
@@ -203,7 +316,7 @@ export function AdminShell({
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto">
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto min-w-0">
           {children}
         </main>
       </div>

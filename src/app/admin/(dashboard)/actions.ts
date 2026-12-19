@@ -4,19 +4,31 @@ import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import {
+  ADMIN_CSRF_COOKIE,
+  ADMIN_SESSION_COOKIE,
+} from '@/lib/api/security';
+import {
   ACCESS_COOKIE,
   REFRESH_COOKIE,
   getServerApiBaseUrl,
+  revokeAdminSessionWithApi,
   serverApiFetch,
 } from '@/lib/api/server';
 import { AdminAuthError, requireAdminUser } from '@/lib/admin/auth';
 import { sendAdminAlertWebhook } from '@/lib/admin-webhook';
 import type {
+  AdminDbFilterOp,
+  AdminDbRowsResponse,
+  AppErrorLogRow,
+  BlockedIpRow,
   BookingType,
   DifficultyLevel,
   GuidePolicy,
+  MonitoringSummaryResponse,
   MountainTrailGuideRow,
   ReportStatus,
+  SecurityEventRow,
+  SecurityEventStatus,
   TrailStatus,
 } from '@/lib/admin/types';
 
@@ -386,7 +398,16 @@ export async function updateMountainGuideAction(
 export async function signOutAdminAction(): Promise<void> {
   const baseUrl = getServerApiBaseUrl();
   const cookieStore = await cookies();
+  const accessToken = cookieStore.get(ACCESS_COOKIE)?.value?.trim();
   const refreshToken = cookieStore.get(REFRESH_COOKIE)?.value?.trim();
+  const adminSessionToken = cookieStore.get(ADMIN_SESSION_COOKIE)?.value?.trim();
+
+  if (adminSessionToken) {
+    await revokeAdminSessionWithApi({
+      adminSessionToken,
+      accessToken,
+    });
+  }
 
   if (baseUrl && refreshToken) {
     await fetch(`${baseUrl}/v1/auth/logout`, {
@@ -399,5 +420,480 @@ export async function signOutAdminAction(): Promise<void> {
 
   cookieStore.delete(ACCESS_COOKIE);
   cookieStore.delete(REFRESH_COOKIE);
+  cookieStore.delete(ADMIN_SESSION_COOKIE);
+  cookieStore.delete(ADMIN_CSRF_COOKIE);
   redirect('/admin/login');
+}
+
+// ---------------------------------------------------------------------------
+// Admin Database Explorer Actions (Admin-Only, Allowlisted, Audited)
+// ---------------------------------------------------------------------------
+const SAFE_TABLE_REGEX = /^[a-z_][a-z0-9_]{0,63}$/;
+
+export interface DbRowsActionResult {
+  ok: boolean;
+  message?: string;
+  data?: AdminDbRowsResponse;
+}
+
+export interface DbRowDetailActionResult {
+  ok: boolean;
+  message?: string;
+  row?: Record<string, unknown>;
+}
+
+export async function fetchAdminDbRowsAction(input: {
+  table: string;
+  limit?: number;
+  cursor?: string | null;
+  q?: string;
+  filterCol?: string;
+  filterOp?: AdminDbFilterOp;
+  filterVal?: string;
+  sortCol?: string;
+  sortDir?: 'ASC' | 'DESC';
+}): Promise<DbRowsActionResult> {
+  try {
+    await requireAdminUser(['admin']);
+    if (!SAFE_TABLE_REGEX.test(input.table)) {
+      return { ok: false, message: 'Nama tabel tidak valid.' };
+    }
+
+    const qs = new URLSearchParams();
+    qs.set('limit', String(Math.min(100, Math.max(1, input.limit ?? 25))));
+    if (input.cursor) qs.set('cursor', input.cursor);
+    if (input.q?.trim()) qs.set('q', input.q.trim());
+    if (input.filterCol) {
+      qs.set('filterCol', input.filterCol);
+      qs.set('filterOp', input.filterOp ?? 'eq');
+      if (input.filterVal !== undefined && input.filterVal !== '') {
+        qs.set('filterVal', input.filterVal);
+      }
+    }
+    if (input.sortCol) qs.set('sortCol', input.sortCol);
+    if (input.sortDir) qs.set('sortDir', input.sortDir);
+
+    const res = await serverApiFetch<AdminDbRowsResponse>(
+      `/v1/admin/db/tables/${encodeURIComponent(input.table)}/rows?${qs.toString()}`,
+    );
+    if (!res.ok || !res.data) {
+      return { ok: false, message: res.errorMessage || 'Gagal memuat baris tabel.' };
+    }
+    return { ok: true, data: res.data };
+  } catch (error) {
+    return {
+      ok: false,
+      message: safeActionError('fetchAdminDbRows', error, 'Gagal memuat baris tabel.'),
+    };
+  }
+}
+
+export async function fetchAdminDbRowDetailAction(input: {
+  table: string;
+  id: string;
+}): Promise<DbRowDetailActionResult> {
+  try {
+    await requireAdminUser(['admin']);
+    if (!SAFE_TABLE_REGEX.test(input.table) || !input.id.trim()) {
+      return { ok: false, message: 'Parameter tabel atau ID tidak valid.' };
+    }
+    const res = await serverApiFetch<{ row?: Record<string, unknown> }>(
+      `/v1/admin/db/tables/${encodeURIComponent(input.table)}/rows/${encodeURIComponent(input.id.trim())}`,
+    );
+    if (!res.ok || !res.data?.row) {
+      return { ok: false, message: res.errorMessage || 'Baris data tidak ditemukan.' };
+    }
+    return { ok: true, row: res.data.row };
+  } catch (error) {
+    return {
+      ok: false,
+      message: safeActionError('fetchAdminDbRowDetail', error, 'Gagal memuat detail baris.'),
+    };
+  }
+}
+
+export async function createAdminDbRowAction(input: {
+  table: string;
+  values: Record<string, unknown>;
+  reason?: string;
+}): Promise<DbRowDetailActionResult> {
+  try {
+    await requireAdminUser(['admin']);
+    if (!SAFE_TABLE_REGEX.test(input.table)) {
+      return { ok: false, message: 'Nama tabel tidak valid.' };
+    }
+    const cleanReason = input.reason?.trim() || undefined;
+    const res = await serverApiFetch<{ row?: Record<string, unknown> }>(
+      `/v1/admin/db/tables/${encodeURIComponent(input.table)}/rows`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ values: input.values, reason: cleanReason }),
+      },
+    );
+    if (!res.ok || !res.data?.row) {
+      return { ok: false, message: res.errorMessage || 'Gagal membuat baris baru.' };
+    }
+    revalidatePath('/admin/database');
+    revalidatePath('/admin/audit');
+    return { ok: true, message: 'Baris baru berhasil disimpan dan dicatat ke log audit.', row: res.data.row };
+  } catch (error) {
+    return {
+      ok: false,
+      message: safeActionError('createAdminDbRow', error, 'Gagal membuat baris baru.'),
+    };
+  }
+}
+
+export async function updateAdminDbRowAction(input: {
+  table: string;
+  id: string;
+  values: Record<string, unknown>;
+  reason?: string;
+}): Promise<DbRowDetailActionResult> {
+  try {
+    await requireAdminUser(['admin']);
+    if (!SAFE_TABLE_REGEX.test(input.table) || !input.id.trim()) {
+      return { ok: false, message: 'Parameter tabel atau ID tidak valid.' };
+    }
+    const cleanReason = input.reason?.trim() || undefined;
+    const res = await serverApiFetch<{ row?: Record<string, unknown> }>(
+      `/v1/admin/db/tables/${encodeURIComponent(input.table)}/rows/${encodeURIComponent(input.id.trim())}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify({ values: input.values, reason: cleanReason }),
+      },
+    );
+    if (!res.ok || !res.data?.row) {
+      return { ok: false, message: res.errorMessage || 'Gagal menyimpan perubahan baris.' };
+    }
+    revalidatePath('/admin/database');
+    revalidatePath('/admin/audit');
+    return { ok: true, message: 'Perubahan tersimpan dan direkam atomik ke admin_audit_logs.', row: res.data.row };
+  } catch (error) {
+    return {
+      ok: false,
+      message: safeActionError('updateAdminDbRow', error, 'Gagal memperbarui baris.'),
+    };
+  }
+}
+
+export async function deleteAdminDbRowAction(input: {
+  table: string;
+  id: string;
+  reason: string;
+  confirmText?: string;
+}): Promise<ActionResult & { mode?: 'soft' | 'hard' }> {
+  try {
+    await requireAdminUser(['admin']);
+    if (!SAFE_TABLE_REGEX.test(input.table) || !input.id.trim()) {
+      return { ok: false, message: 'Parameter tabel atau ID tidak valid.' };
+    }
+    const cleanReason = input.reason.trim();
+    if (cleanReason.length < 3) {
+      return { ok: false, message: 'Alasan penghapusan minimal 3 karakter.' };
+    }
+    const res = await serverApiFetch<{ mode?: 'soft' | 'hard' }>(
+      `/v1/admin/db/tables/${encodeURIComponent(input.table)}/rows/${encodeURIComponent(input.id.trim())}`,
+      {
+        method: 'DELETE',
+        body: JSON.stringify({
+          reason: cleanReason,
+          confirm_text: input.confirmText?.trim() || undefined,
+        }),
+      },
+    );
+    if (!res.ok) {
+      return { ok: false, message: res.errorMessage || 'Gagal menghapus baris.' };
+    }
+    revalidatePath('/admin/database');
+    revalidatePath('/admin/audit');
+    return {
+      ok: true,
+      mode: res.data?.mode,
+      message:
+        res.data?.mode === 'soft'
+          ? 'Baris dinonaktifkan (soft-delete) dan dicatat ke log audit.'
+          : 'Baris dihapus permanen dan snapshot sebelum hapus dicatat ke log audit.',
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      message: safeActionError('deleteAdminDbRow', error, 'Gagal memproses penghapusan.'),
+    };
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Monitoring, Error Logs & Security IR Actions
+// ---------------------------------------------------------------------------
+export async function fetchMonitoringStreamAction(input: {
+  tab: 'events' | 'errors' | 'blocks';
+  range?: string;
+  severity?: string;
+  status?: string;
+  eventType?: string;
+  source?: string;
+  level?: string;
+  resolved?: string;
+  q?: string;
+  before?: string | null;
+  limit?: number;
+  includeSummary?: boolean;
+}): Promise<{
+  ok: boolean;
+  message?: string;
+  summary?: MonitoringSummaryResponse;
+  events?: SecurityEventRow[];
+  errors?: AppErrorLogRow[];
+  blocks?: BlockedIpRow[];
+  totalCount?: number;
+  hasMore?: boolean;
+  nextCursor?: string | null;
+}> {
+  try {
+    await requireAdminUser(['admin', 'moderator']);
+    const summaryPromise = input.includeSummary
+      ? serverApiFetch<MonitoringSummaryResponse>('/v1/admin/monitoring/summary')
+      : Promise.resolve(null);
+
+    if (input.tab === 'blocks') {
+      const [blocksRes, summaryRes] = await Promise.all([
+        serverApiFetch<{ blocks?: BlockedIpRow[] }>('/v1/admin/monitoring/blocked-ips'),
+        summaryPromise,
+      ]);
+      if (!blocksRes.ok) {
+        return { ok: false, message: blocksRes.errorMessage || 'Gagal memuat daftar IP diblokir.' };
+      }
+      return {
+        ok: true,
+        blocks: blocksRes.data?.blocks ?? [],
+        summary: summaryRes?.ok ? (summaryRes.data ?? undefined) : undefined,
+      };
+    }
+
+    const qs = new URLSearchParams();
+    qs.set('limit', String(Math.min(100, Math.max(1, input.limit ?? 50))));
+    if (input.range) qs.set('range', input.range);
+    if (input.q?.trim()) qs.set('q', input.q.trim());
+    if (input.before) qs.set('before', input.before);
+
+    if (input.tab === 'events') {
+      if (input.severity && input.severity !== 'all') qs.set('severity', input.severity);
+      if (input.status && input.status !== 'all') qs.set('status', input.status);
+      if (input.eventType && input.eventType !== 'all') qs.set('eventType', input.eventType);
+
+      const [res, summaryRes] = await Promise.all([
+        serverApiFetch<{
+          events?: SecurityEventRow[];
+          totalCount?: number;
+          hasMore?: boolean;
+          nextCursor?: string | null;
+        }>(`/v1/admin/monitoring/events?${qs.toString()}`),
+        summaryPromise,
+      ]);
+      if (!res.ok) {
+        return { ok: false, message: res.errorMessage || 'Gagal memuat security events.' };
+      }
+      return {
+        ok: true,
+        events: res.data?.events ?? [],
+        totalCount: res.data?.totalCount ?? 0,
+        hasMore: Boolean(res.data?.hasMore),
+        nextCursor: res.data?.nextCursor ?? null,
+        summary: summaryRes?.ok ? (summaryRes.data ?? undefined) : undefined,
+      };
+    }
+
+    if (input.source && input.source !== 'all') qs.set('source', input.source);
+    if (input.level && input.level !== 'all') qs.set('level', input.level);
+    if (input.resolved && input.resolved !== 'all') qs.set('resolved', input.resolved);
+
+    const [res, summaryRes] = await Promise.all([
+      serverApiFetch<{
+        errors?: AppErrorLogRow[];
+        totalCount?: number;
+        hasMore?: boolean;
+        nextCursor?: string | null;
+      }>(`/v1/admin/monitoring/errors?${qs.toString()}`),
+      summaryPromise,
+    ]);
+    if (!res.ok) {
+      return { ok: false, message: res.errorMessage || 'Gagal memuat app error logs.' };
+    }
+    return {
+      ok: true,
+      errors: res.data?.errors ?? [],
+      totalCount: res.data?.totalCount ?? 0,
+      hasMore: Boolean(res.data?.hasMore),
+      nextCursor: res.data?.nextCursor ?? null,
+      summary: summaryRes?.ok ? (summaryRes.data ?? undefined) : undefined,
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      message: safeActionError('fetchMonitoringStream', error, 'Gagal memuat data monitoring.'),
+    };
+  }
+}
+
+export async function handleSecurityEventAction(input: {
+  eventId: string;
+  status: SecurityEventStatus;
+  notes?: string;
+}): Promise<ActionResult> {
+  try {
+    await requireAdminUser(['admin', 'moderator']);
+    if (!UUID_REGEX.test(input.eventId)) {
+      return { ok: false, message: 'ID insiden tidak valid.' };
+    }
+    const res = await serverApiFetch(`/v1/admin/monitoring/events/${input.eventId}/handle`, {
+      method: 'PATCH',
+      body: JSON.stringify({
+        status: input.status,
+        notes: input.notes?.trim() || null,
+      }),
+    });
+    if (!res.ok) {
+      return { ok: false, message: res.errorMessage || 'Gagal memperbarui status insiden.' };
+    }
+    revalidatePath('/admin/monitoring');
+    revalidatePath('/admin/audit');
+    return { ok: true, message: 'Status insiden diperbarui dan dicatat ke log audit.' };
+  } catch (error) {
+    return {
+      ok: false,
+      message: safeActionError('handleSecurityEvent', error, 'Gagal menangani insiden.'),
+    };
+  }
+}
+
+export async function resolveAppErrorAction(input: {
+  errorId: string;
+  resolved: boolean;
+}): Promise<ActionResult> {
+  try {
+    await requireAdminUser(['admin', 'moderator']);
+    if (!UUID_REGEX.test(input.errorId)) {
+      return { ok: false, message: 'ID log error tidak valid.' };
+    }
+    const res = await serverApiFetch(`/v1/admin/monitoring/errors/${input.errorId}/resolve`, {
+      method: 'PATCH',
+      body: JSON.stringify({ resolved: input.resolved }),
+    });
+    if (!res.ok) {
+      return { ok: false, message: res.errorMessage || 'Gagal memperbarui status error.' };
+    }
+    revalidatePath('/admin/monitoring');
+    return {
+      ok: true,
+      message: input.resolved ? 'Log error ditandai selesai.' : 'Log error dibuka kembali.',
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      message: safeActionError('resolveAppError', error, 'Gagal memperbarui log error.'),
+    };
+  }
+}
+
+export async function blockIpAction(input: {
+  ipAddress: string;
+  durationMinutes: number;
+  reason: string;
+  eventId?: string | null;
+}): Promise<ActionResult> {
+  try {
+    await requireAdminUser(['admin']);
+    const cleanIp = input.ipAddress.trim();
+    const cleanReason = input.reason.trim();
+    if (!cleanIp || cleanReason.length < 3) {
+      return { ok: false, message: 'Alamat IP dan alasan minimal 3 karakter wajib diisi.' };
+    }
+    const res = await serverApiFetch('/v1/admin/monitoring/actions/block-ip', {
+      method: 'POST',
+      body: JSON.stringify({
+        ip_address: cleanIp,
+        duration_minutes: input.durationMinutes,
+        reason: cleanReason,
+        event_id: input.eventId ?? null,
+      }),
+    });
+    if (!res.ok) {
+      return { ok: false, message: res.errorMessage || 'Gagal memblokir IP.' };
+    }
+    revalidatePath('/admin/monitoring');
+    revalidatePath('/admin/audit');
+    return { ok: true, message: `IP ${cleanIp} diblokir sementara selama ${input.durationMinutes} menit.` };
+  } catch (error) {
+    return {
+      ok: false,
+      message: safeActionError('blockIp', error, 'Gagal memblokir alamat IP.'),
+    };
+  }
+}
+
+export async function unblockIpAction(blockId: string): Promise<ActionResult> {
+  try {
+    await requireAdminUser(['admin']);
+    if (!UUID_REGEX.test(blockId)) {
+      return { ok: false, message: 'ID blokir IP tidak valid.' };
+    }
+    const res = await serverApiFetch(`/v1/admin/monitoring/actions/block-ip/${blockId}`, {
+      method: 'DELETE',
+    });
+    if (!res.ok) {
+      return { ok: false, message: res.errorMessage || 'Gagal mencabut blokir IP.' };
+    }
+    revalidatePath('/admin/monitoring');
+    revalidatePath('/admin/audit');
+    return { ok: true, message: 'Blokir IP berhasil dicabut.' };
+  } catch (error) {
+    return {
+      ok: false,
+      message: safeActionError('unblockIp', error, 'Gagal mencabut blokir IP.'),
+    };
+  }
+}
+
+export async function revokeUserSessionsAction(input: {
+  userId: string;
+  reason: string;
+  eventId?: string | null;
+}): Promise<ActionResult> {
+  try {
+    await requireAdminUser(['admin']);
+    if (!UUID_REGEX.test(input.userId)) {
+      return { ok: false, message: 'User ID tidak valid.' };
+    }
+    const cleanReason = input.reason.trim();
+    if (cleanReason.length < 3) {
+      return { ok: false, message: 'Alasan pencabutan sesi minimal 3 karakter.' };
+    }
+    const res = await serverApiFetch<{ revokedTokens?: number }>(
+      '/v1/admin/monitoring/actions/revoke-sessions',
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          user_id: input.userId,
+          reason: cleanReason,
+          event_id: input.eventId ?? null,
+        }),
+      },
+    );
+    if (!res.ok) {
+      return { ok: false, message: res.errorMessage || 'Gagal mencabut sesi pengguna.' };
+    }
+    revalidatePath('/admin/monitoring');
+    revalidatePath('/admin/audit');
+    const count = res.data?.revokedTokens ?? 0;
+    return {
+      ok: true,
+      message: `Semua sesi aktif dicabut segera (${count} refresh token dibatalkan).`,
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      message: safeActionError('revokeUserSessions', error, 'Gagal mencabut sesi pengguna.'),
+    };
+  }
 }
