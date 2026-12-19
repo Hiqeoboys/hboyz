@@ -58,8 +58,7 @@ export function AdminMfaGate({
         setErrorMsg(payload?.error || 'Kode MFA tidak valid atau kedaluwarsa.');
         return;
       }
-      router.replace('/admin');
-      router.refresh();
+      window.location.assign('/admin');
     } catch {
       setErrorMsg('Gagal menghubungi server verifikasi MFA.');
     } finally {

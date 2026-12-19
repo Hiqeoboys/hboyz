@@ -2,7 +2,6 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { ArrowLeft, KeyRound, Loader2, ShieldAlert } from 'lucide-react';
 import { HiqeoBrandMark } from '@/components/HiqeoBrandMark';
 import { buildOAuthStartUrl } from '@/lib/api/client';
@@ -16,7 +15,6 @@ export function AdminLoginForm({
   missingBffSecret?: boolean;
   initialError: string | null;
 }) {
-  const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState<'email' | 'google' | null>(null);
@@ -51,11 +49,10 @@ export function AdminLoginForm({
         return;
       }
       if (payload?.mfaRequired) {
-        router.refresh();
+        window.location.reload();
         return;
       }
-      router.replace('/admin');
-      router.refresh();
+      window.location.assign('/admin');
     } catch {
       setErrorMsg('Koneksi ke server autentikasi gagal.');
     } finally {
