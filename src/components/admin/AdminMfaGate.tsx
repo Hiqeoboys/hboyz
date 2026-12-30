@@ -53,8 +53,16 @@ export function AdminMfaGate({
         },
         body: JSON.stringify({ code: clean, method: 'totp' }),
       });
-      const payload = (await res.json().catch(() => null)) as { error?: string } | null;
+      const payload = (await res.json().catch(() => null)) as {
+        error?: string;
+        sessionEnded?: boolean;
+      } | null;
       if (!res.ok) {
+        // Signed out in another tab: the session (and its CSRF cookie) is gone while this screen stays open.
+        if (payload?.sessionEnded || !csrfToken) {
+          window.location.assign('/admin/login?error=session_expired');
+          return;
+        }
         setErrorMsg(payload?.error || 'Kode MFA tidak valid atau kedaluwarsa.');
         return;
       }

@@ -7,6 +7,15 @@ import {
 } from '@/lib/api/security';
 import { serverApiFetch } from '@/lib/api/server';
 
+/** 401 codes that mean the sign-in itself is gone, so no MFA code can succeed. */
+const SESSION_ENDED_CODES = new Set([
+  'AUTH_REQUIRED',
+  'ACCOUNT_NOT_FOUND',
+  'SESSION_REVOKED',
+  'INVALID_OR_EXPIRED_TOKEN',
+  'ADMIN_SESSION_REQUIRED',
+]);
+
 export async function POST(request: Request) {
   const csrf = verifyCsrfDoubleSubmit(request);
   if (!csrf.ok) {
@@ -42,7 +51,10 @@ export async function POST(request: Request) {
 
   if (!res.ok || !res.data?.mfaVerified) {
     return NextResponse.json(
-      { error: res.data?.message || res.errorMessage || 'Kode MFA tidak valid.' },
+      {
+        error: res.data?.message || res.errorMessage || 'Kode MFA tidak valid.',
+        sessionEnded: SESSION_ENDED_CODES.has(res.errorCode ?? ''),
+      },
       { status: res.status || 401 },
     );
   }

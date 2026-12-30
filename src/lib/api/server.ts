@@ -237,6 +237,12 @@ export async function revokeAdminSessionWithApi(input: {
   }).catch(() => {});
 }
 
+/** A rejected MFA code is also a 401. Retrying it would use up two attempts and rotate the tokens. */
+async function isMfaRejection(res: Response): Promise<boolean> {
+  const body = (await res.clone().json().catch(() => null)) as { code?: string } | null;
+  return Boolean(body?.code?.startsWith('MFA_'));
+}
+
 export async function serverApiFetch<T = Record<string, unknown>>(
   path: string,
   init: RequestInit = {},
@@ -334,7 +340,7 @@ export async function serverApiFetch<T = Record<string, unknown>>(
     };
   }
 
-  if (res.status === 401 && refreshToken && !refreshedTokens) {
+  if (res.status === 401 && refreshToken && !refreshedTokens && !(await isMfaRejection(res))) {
     const refreshed = await refreshTokensWithApi(baseUrl, refreshToken);
     if (refreshed) {
       refreshedTokens = refreshed;
