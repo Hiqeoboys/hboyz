@@ -10,6 +10,7 @@ const VALID_SCOPES = new Set<AuditScopeFilter>([
   'report',
   'student_verification',
   'db',
+  'subscription',
   'security',
   'other',
 ]);

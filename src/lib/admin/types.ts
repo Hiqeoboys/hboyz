@@ -109,16 +109,25 @@ export type AdminDbColumnType =
   | 'integer'
   | 'number'
   | 'timestamptz'
-  | 'enum';
+  | 'enum'
+  | 'text_list';
 
 export type AdminDbDeleteMode = 'none' | 'soft' | 'typed_confirm';
-export type AdminDbFilterOp = 'eq' | 'neq' | 'ilike' | 'is_null' | 'not_null';
+export type AdminDbFilterOp = 'eq' | 'neq' | 'gte' | 'lte' | 'ilike' | 'is_null' | 'not_null';
+
+export interface AdminDbFilter {
+  col: string;
+  op: AdminDbFilterOp;
+  val?: string;
+}
 
 export interface AdminDbColumnDescriptor {
   name: string;
   label: string;
   type: AdminDbColumnType;
   enumValues: string[] | null;
+  /** Pilihan yang boleh ditulis admin, bila lebih sempit daripada `enumValues`. */
+  writeValues: string[] | null;
   nullable: boolean;
   maxLength: number | null;
   min: number | null;
@@ -443,3 +452,67 @@ export async function fetchProfilesByIds(
   }
   return map;
 }
+
+export interface AdminDbSchemaResponse {
+  table: string;
+  columns: Array<{
+    name: string;
+    data_type: string;
+    nullable: boolean;
+    default_value: string | null;
+  }>;
+  constraints: Array<{
+    name: string;
+    type: 'p' | 'u' | 'f' | 'c';
+    definition: string;
+    columns: string[];
+  }>;
+  dependents: Array<{ table: string; on_delete: string }>;
+}
+
+export interface AdminSubscription {
+  profile: {
+    id: string;
+    username: string | null;
+    full_name: string | null;
+    is_plus: boolean;
+    plus_plan_id: string | null;
+    plus_started_at: string | null;
+    plus_expires_at: string | null;
+    student_verified_at: string | null;
+    active: boolean;
+  };
+  history: Array<{
+    id: string;
+    plan_id: string;
+    plan_title: string | null;
+    status: 'active' | 'expired' | 'cancelled' | 'grace' | 'refunded';
+    started_at: string;
+    expires_at: string | null;
+    amount_idr: number;
+    source: 'manual_grant' | 'manual_payment' | 'play_billing' | 'midtrans';
+    provider_order_id: string | null;
+    paid_at: string | null;
+    created_at: string;
+  }>;
+  plans: Array<{
+    id: string;
+    title: string;
+    priceIdr: number | null;
+    durationDays: number | null;
+  }>;
+}
+
+export interface AdminSubscriptionPayment {
+  amount_idr: number;
+  paid_at: string;
+  provider_order_id: string | null;
+}
+
+export type AdminSubscriptionChange =
+  | {
+      action: 'activate';
+      body: { plan_id: string; expires_at: string | null; payment: AdminSubscriptionPayment | null };
+    }
+  | { action: 'extend'; body: { days: number; payment: AdminSubscriptionPayment | null } }
+  | { action: 'revoke'; body: { refund: boolean } };

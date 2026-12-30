@@ -17,8 +17,11 @@ import {
 import { AdminAuthError, requireAdminUser } from '@/lib/admin/auth';
 import { sendAdminAlertWebhook } from '@/lib/admin-webhook';
 import type {
-  AdminDbFilterOp,
+  AdminDbFilter,
   AdminDbRowsResponse,
+  AdminDbSchemaResponse,
+  AdminSubscription,
+  AdminSubscriptionChange,
   AppErrorLogRow,
   BlockedIpRow,
   BookingType,
@@ -438,6 +441,7 @@ export interface DbRowsActionResult {
 
 export interface DbRowDetailActionResult {
   ok: boolean;
+  code?: string;
   message?: string;
   row?: Record<string, unknown>;
 }
@@ -447,9 +451,7 @@ export async function fetchAdminDbRowsAction(input: {
   limit?: number;
   cursor?: string | null;
   q?: string;
-  filterCol?: string;
-  filterOp?: AdminDbFilterOp;
-  filterVal?: string;
+  filters?: AdminDbFilter[];
   sortCol?: string;
   sortDir?: 'ASC' | 'DESC';
 }): Promise<DbRowsActionResult> {
@@ -463,13 +465,7 @@ export async function fetchAdminDbRowsAction(input: {
     qs.set('limit', String(Math.min(100, Math.max(1, input.limit ?? 25))));
     if (input.cursor) qs.set('cursor', input.cursor);
     if (input.q?.trim()) qs.set('q', input.q.trim());
-    if (input.filterCol) {
-      qs.set('filterCol', input.filterCol);
-      qs.set('filterOp', input.filterOp ?? 'eq');
-      if (input.filterVal !== undefined && input.filterVal !== '') {
-        qs.set('filterVal', input.filterVal);
-      }
-    }
+    if (input.filters?.length) qs.set('filters', JSON.stringify(input.filters));
     if (input.sortCol) qs.set('sortCol', input.sortCol);
     if (input.sortDir) qs.set('sortDir', input.sortDir);
 
@@ -515,27 +511,30 @@ export async function fetchAdminDbRowDetailAction(input: {
 export async function createAdminDbRowAction(input: {
   table: string;
   values: Record<string, unknown>;
-  reason?: string;
+  reason: string;
 }): Promise<DbRowDetailActionResult> {
   try {
     await requireAdminUser(['admin']);
     if (!SAFE_TABLE_REGEX.test(input.table)) {
       return { ok: false, message: 'Nama tabel tidak valid.' };
     }
-    const cleanReason = input.reason?.trim() || undefined;
     const res = await serverApiFetch<{ row?: Record<string, unknown> }>(
       `/v1/admin/db/tables/${encodeURIComponent(input.table)}/rows`,
       {
         method: 'POST',
-        body: JSON.stringify({ values: input.values, reason: cleanReason }),
+        body: JSON.stringify({ values: input.values, reason: input.reason.trim() }),
       },
     );
     if (!res.ok || !res.data?.row) {
-      return { ok: false, message: res.errorMessage || 'Gagal membuat baris baru.' };
+      return {
+        ok: false,
+        code: res.errorCode,
+        message: res.errorMessage || 'Gagal membuat baris baru.',
+      };
     }
     revalidatePath('/admin/database');
     revalidatePath('/admin/audit');
-    return { ok: true, message: 'Baris baru berhasil disimpan dan dicatat ke log audit.', row: res.data.row };
+    return { ok: true, message: 'Baris baru tersimpan dan tercatat di log audit.', row: res.data.row };
   } catch (error) {
     return {
       ok: false,
@@ -548,27 +547,37 @@ export async function updateAdminDbRowAction(input: {
   table: string;
   id: string;
   values: Record<string, unknown>;
-  reason?: string;
+  /** Nilai lama setiap kolom yang diubah; server menolak bila sudah berbeda. */
+  expected: Record<string, unknown>;
+  reason: string;
 }): Promise<DbRowDetailActionResult> {
   try {
     await requireAdminUser(['admin']);
     if (!SAFE_TABLE_REGEX.test(input.table) || !input.id.trim()) {
       return { ok: false, message: 'Parameter tabel atau ID tidak valid.' };
     }
-    const cleanReason = input.reason?.trim() || undefined;
     const res = await serverApiFetch<{ row?: Record<string, unknown> }>(
       `/v1/admin/db/tables/${encodeURIComponent(input.table)}/rows/${encodeURIComponent(input.id.trim())}`,
       {
         method: 'PATCH',
-        body: JSON.stringify({ values: input.values, reason: cleanReason }),
+        body: JSON.stringify({
+          values: input.values,
+          expected: input.expected,
+          reason: input.reason.trim(),
+        }),
       },
     );
     if (!res.ok || !res.data?.row) {
-      return { ok: false, message: res.errorMessage || 'Gagal menyimpan perubahan baris.' };
+      return {
+        ok: false,
+        code: res.errorCode,
+        message: res.errorMessage || 'Gagal menyimpan perubahan baris.',
+        row: res.data?.row,
+      };
     }
     revalidatePath('/admin/database');
     revalidatePath('/admin/audit');
-    return { ok: true, message: 'Perubahan tersimpan dan direkam atomik ke admin_audit_logs.', row: res.data.row };
+    return { ok: true, message: 'Perubahan tersimpan dan tercatat di log audit.', row: res.data.row };
   } catch (error) {
     return {
       ok: false,
@@ -612,13 +621,104 @@ export async function deleteAdminDbRowAction(input: {
       mode: res.data?.mode,
       message:
         res.data?.mode === 'soft'
-          ? 'Baris dinonaktifkan (soft-delete) dan dicatat ke log audit.'
-          : 'Baris dihapus permanen dan snapshot sebelum hapus dicatat ke log audit.',
+          ? 'Baris dinonaktifkan dan tercatat di log audit.'
+          : 'Baris dihapus permanen. Isi terakhirnya tersimpan di log audit.',
     };
   } catch (error) {
     return {
       ok: false,
       message: safeActionError('deleteAdminDbRow', error, 'Gagal memproses penghapusan.'),
+    };
+  }
+}
+
+export async function fetchAdminDbSchemaAction(
+  table: string,
+): Promise<{ ok: boolean; message?: string; schema?: AdminDbSchemaResponse }> {
+  try {
+    await requireAdminUser(['admin']);
+    if (!SAFE_TABLE_REGEX.test(table)) {
+      return { ok: false, message: 'Nama tabel tidak valid.' };
+    }
+    const res = await serverApiFetch<AdminDbSchemaResponse>(
+      `/v1/admin/db/tables/${encodeURIComponent(table)}/schema`,
+    );
+    if (!res.ok || !res.data) {
+      return { ok: false, message: res.errorMessage || 'Gagal memuat skema tabel.' };
+    }
+    return { ok: true, schema: res.data };
+  } catch (error) {
+    return {
+      ok: false,
+      message: safeActionError('fetchAdminDbSchema', error, 'Gagal memuat skema tabel.'),
+    };
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Subscription Actions (Admin-Only, one database transaction per action)
+// ---------------------------------------------------------------------------
+export interface SubscriptionActionResult {
+  ok: boolean;
+  code?: string;
+  message?: string;
+  subscription?: AdminSubscription;
+}
+
+export async function fetchSubscriptionAction(userId: string): Promise<SubscriptionActionResult> {
+  try {
+    await requireAdminUser(['admin']);
+    if (!UUID_REGEX.test(userId)) {
+      return { ok: false, message: 'ID akun tidak valid.' };
+    }
+    const res = await serverApiFetch<AdminSubscription>(`/v1/admin/subscriptions/${userId}`);
+    if (!res.ok || !res.data) {
+      return { ok: false, code: res.errorCode, message: res.errorMessage || 'Gagal memuat langganan.' };
+    }
+    return { ok: true, subscription: res.data };
+  } catch (error) {
+    return {
+      ok: false,
+      message: safeActionError('fetchSubscription', error, 'Gagal memuat langganan.'),
+    };
+  }
+}
+
+export async function changeSubscriptionAction(
+  input: {
+    userId: string;
+    reason: string;
+    /** Keadaan yang dilihat admin, supaya klik ganda tidak memperpanjang dua kali. */
+    expected: { plan_id: string | null; started_at: string | null; expires_at: string | null };
+  } & AdminSubscriptionChange,
+): Promise<SubscriptionActionResult> {
+  try {
+    await requireAdminUser(['admin']);
+    if (!UUID_REGEX.test(input.userId) || !['activate', 'extend', 'revoke'].includes(input.action)) {
+      return { ok: false, message: 'Permintaan tidak valid.' };
+    }
+    const res = await serverApiFetch<AdminSubscription>(
+      `/v1/admin/subscriptions/${input.userId}/${input.action}`,
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          ...input.body,
+          reason: input.reason.trim(),
+          expected: input.expected,
+        }),
+      },
+    );
+    if (!res.ok || !res.data) {
+      return { ok: false, code: res.errorCode, message: res.errorMessage || 'Gagal mengubah langganan.' };
+    }
+    revalidatePath('/admin/database');
+    revalidatePath('/admin/audit');
+    revalidatePath('/admin/statistics');
+    return { ok: true, subscription: res.data };
+  } catch (error) {
+    return {
+      ok: false,
+      message: safeActionError('changeSubscription', error, 'Gagal mengubah langganan.'),
     };
   }
 }

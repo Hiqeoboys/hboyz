@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils';
 export type AuditScopeFilter =
   | 'all'
   | 'db'
+  | 'subscription'
   | 'security'
   | 'report'
   | 'student_verification'
@@ -24,6 +25,7 @@ export type AuditScopeFilter =
 const FILTERS: Array<{ value: AuditScopeFilter; label: string }> = [
   { value: 'all', label: 'Semua Aksi' },
   { value: 'db', label: 'Database' },
+  { value: 'subscription', label: 'Langganan' },
   { value: 'security', label: 'Keamanan & IR' },
   { value: 'report', label: 'Reports' },
   { value: 'student_verification', label: 'Verifications' },
@@ -79,6 +81,7 @@ export function AuditLogTable({
     const q = debouncedQuery.trim().toLowerCase();
     return logs.filter((row) => {
       if (filter === 'db' && !row.action.startsWith('db.')) return false;
+      if (filter === 'subscription' && !row.action.startsWith('subscription.')) return false;
       if (
         filter === 'security' &&
         !row.action.startsWith('security.') &&
@@ -98,6 +101,7 @@ export function AuditLogTable({
         (row.action.startsWith('report.') ||
           row.action.startsWith('student_verification.') ||
           row.action.startsWith('db.') ||
+          row.action.startsWith('subscription.') ||
           row.action.startsWith('security.') ||
           row.action.startsWith('monitoring.'))
       ) {

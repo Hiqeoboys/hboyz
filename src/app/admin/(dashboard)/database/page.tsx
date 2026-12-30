@@ -61,19 +61,7 @@ async function DatabaseExplorerSection() {
 export default function AdminDatabasePage() {
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-        <div>
-          <p className="text-xs font-mono uppercase tracking-[0.14em] text-slateMuted">
-            PostgreSQL Safe CRUD
-          </p>
-          <h1 className="mt-1 text-2xl sm:text-3xl font-extrabold tracking-tight text-frost">
-            Database Explorer
-          </h1>
-        </div>
-        <div className="text-xs font-mono text-slateMuted">
-          Allowlisted · Parameterized · Audited
-        </div>
-      </div>
+      <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-frost">Database</h1>
 
       <Suspense fallback={<AdminTableContentSkeleton />}>
         <DatabaseExplorerSection />

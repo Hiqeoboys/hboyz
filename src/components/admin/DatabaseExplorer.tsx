@@ -1,34 +1,30 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import {
   AlertCircle,
+  ArrowDown,
   ArrowLeft,
   ArrowRight,
-  CheckCircle2,
-  ChevronDown,
-  ChevronUp,
-  Database,
-  Eye,
-  Lock,
-  Pencil,
+  ArrowUp,
+  ArrowUpDown,
+  CreditCard,
   Plus,
   RefreshCw,
   Search,
-  ShieldCheck,
-  Trash2,
+  TableProperties,
   X,
 } from 'lucide-react';
-import {
-  createAdminDbRowAction,
-  deleteAdminDbRowAction,
-  fetchAdminDbRowDetailAction,
-  fetchAdminDbRowsAction,
-  updateAdminDbRowAction,
-} from '@/app/admin/(dashboard)/actions';
+import { fetchAdminDbRowsAction } from '@/app/admin/(dashboard)/actions';
+import { inputClass, primaryButton, secondaryButton } from '@/components/admin/AdminDrawer';
+import { DbRowDrawer } from '@/components/admin/DbRowDrawer';
+import { DbSchemaDrawer } from '@/components/admin/DbSchemaDrawer';
+import { SubscriptionDrawer } from '@/components/admin/SubscriptionDrawer';
+import { fromWibInput } from '@/lib/admin/dbValues';
 import {
   formatAdminTimestamp,
   type AdminDbColumnDescriptor,
+  type AdminDbFilter,
   type AdminDbFilterOp,
   type AdminDbRowsResponse,
   type AdminDbTableDescriptor,
@@ -36,58 +32,67 @@ import {
 import { cn } from '@/lib/utils';
 
 const CATEGORY_LABELS: Record<AdminDbTableDescriptor['category'], string> = {
-  users: 'Pengguna & Langganan',
-  catalog: 'Katalog Gunung & Wisata',
+  users: 'Pengguna dan langganan',
+  catalog: 'Gunung dan wisata',
   moderation: 'Moderasi',
-  community: 'Komunitas & Jejak',
-  activity: 'Aktivitas & Leaderboard',
+  community: 'Komunitas dan Jejak',
+  activity: 'Aktivitas',
 };
 
-const FILTER_OP_LABELS: Record<AdminDbFilterOp, string> = {
-  eq: 'Sama dengan (=)',
-  neq: 'Tidak sama (!=)',
-  ilike: 'Mengandung teks',
-  is_null: 'Kosong (NULL)',
-  not_null: 'Terisi (NOT NULL)',
+const OP_LABELS: Record<AdminDbFilterOp, string> = {
+  eq: 'sama dengan',
+  neq: 'bukan',
+  gte: 'paling sedikit',
+  lte: 'paling banyak',
+  ilike: 'mengandung',
+  is_null: 'NULL',
+  not_null: 'terisi',
 };
+const DATE_OP_LABELS: Partial<Record<AdminDbFilterOp, string>> = { gte: 'sejak', lte: 'sampai' };
+const MAX_FILTERS = 3;
 
-function formatCellValue(col: AdminDbColumnDescriptor, raw: unknown): string {
-  if (raw === null || raw === undefined) return '-';
-  if (col.type === 'boolean') return raw ? 'Ya' : 'Tidak';
-  if (col.type === 'timestamptz' && typeof raw === 'string') {
-    return formatAdminTimestamp(raw);
-  }
-  const str = String(raw);
-  return str.length > 72 ? `${str.slice(0, 69)}...` : str;
+interface Query {
+  q: string;
+  filters: AdminDbFilter[];
+  sortCol: string;
+  sortDir: 'ASC' | 'DESC';
+  limit: number;
 }
 
-function toInputDraftValue(col: AdminDbColumnDescriptor, raw: unknown): string | boolean {
-  if (col.type === 'boolean') {
-    return Boolean(raw);
-  }
-  if (raw === null || raw === undefined) return '';
-  return String(raw);
+type Panel =
+  | { kind: 'row'; id: string }
+  | { kind: 'create' }
+  | { kind: 'schema' }
+  | { kind: 'subscription'; userId: string };
+
+const defaultQuery = (table: AdminDbTableDescriptor, limit: number): Query => ({
+  q: '',
+  filters: [],
+  sortCol: table.defaultSort.column,
+  sortDir: table.defaultSort.direction,
+  limit,
+});
+
+const isNumeric = (col: AdminDbColumnDescriptor) => col.type === 'integer' || col.type === 'number';
+
+function operatorsFor(col: AdminDbColumnDescriptor): AdminDbFilterOp[] {
+  const ops: AdminDbFilterOp[] =
+    col.type === 'timestamptz'
+      ? ['gte', 'lte']
+      : isNumeric(col)
+        ? ['eq', 'neq', 'gte', 'lte']
+        : col.type === 'text'
+          ? ['ilike', 'eq', 'neq']
+          : ['eq', 'neq'];
+  return col.nullable ? [...ops, 'is_null', 'not_null'] : ops;
 }
 
-function serializeDraftForSubmit(
-  col: AdminDbColumnDescriptor,
-  draft: string | boolean | undefined,
-): unknown {
-  if (col.type === 'boolean') {
-    return Boolean(draft);
-  }
-  const str = typeof draft === 'string' ? draft.trim() : '';
-  if (str === '') {
-    return col.nullable ? null : '';
-  }
-  if (col.type === 'integer') {
-    return Number.parseInt(str, 10);
-  }
-  if (col.type === 'number') {
-    return Number(str);
-  }
-  return str;
-}
+const needsValue = (op: AdminDbFilterOp) => op !== 'is_null' && op !== 'not_null';
+const newFilter = (col: AdminDbColumnDescriptor): AdminDbFilter => ({
+  col: col.name,
+  op: operatorsFor(col)[0],
+  val: '',
+});
 
 export function DatabaseExplorer({
   tables,
@@ -104,943 +109,430 @@ export function DatabaseExplorer({
   initialData: AdminDbRowsResponse | null;
   initialError: string | null;
 }) {
-  const [selectedTableName, setSelectedTableName] = useState(initialTableName);
-  const selectedTable = useMemo(
-    () => tables.find((t) => t.name === selectedTableName) ?? tables[0] ?? null,
-    [tables, selectedTableName],
-  );
+  const [table, setTable] = useState(() => tables.find((t) => t.name === initialTableName) ?? tables[0]);
+  // `draft` adalah isian yang sedang diketik, `query` yang terakhir dijalankan.
+  const [query, setQuery] = useState<Query | null>(() => (table ? defaultQuery(table, 25) : null));
+  const [draft, setDraft] = useState({ q: '', filters: [] as AdminDbFilter[] });
+  const [page, setPage] = useState(initialData);
+  const [cursors, setCursors] = useState<Array<string | null>>([null]);
+  const [error, setError] = useState(initialError);
+  const [loading, setLoading] = useState(false);
+  const [panel, setPanel] = useState<Panel | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const latestRequest = useRef(0);
 
-  const [rows, setRows] = useState<Record<string, unknown>[]>(initialData?.rows ?? []);
-  const [hasMore, setHasMore] = useState(Boolean(initialData?.hasMore));
-  const [nextCursor, setNextCursor] = useState<string | null>(initialData?.nextCursor ?? null);
-  const [cursorStack, setCursorStack] = useState<Array<string | null>>([null]);
-  const [loadError, setLoadError] = useState<string | null>(initialError);
-  const [isLoading, setIsLoading] = useState(false);
-
-  // Query filter state
-  const [searchInput, setSearchInput] = useState('');
-  const [filterCol, setFilterCol] = useState('');
-  const [filterOp, setFilterOp] = useState<AdminDbFilterOp>('eq');
-  const [filterVal, setFilterVal] = useState('');
-  const [sortCol, setSortCol] = useState(selectedTable?.defaultSort.column ?? '');
-  const [sortDir, setSortDir] = useState<'ASC' | 'DESC'>(
-    selectedTable?.defaultSort.direction ?? 'DESC',
-  );
-  const [limit, setLimit] = useState<number>(initialData?.limit ?? 25);
-
-  const [showPolicyPanel, setShowPolicyPanel] = useState(false);
-  const [toast, setToast] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
-
-  // Row inspector / editor modal state
-  const [activeRowId, setActiveRowId] = useState<string | null>(null);
-  const [detailRow, setDetailRow] = useState<Record<string, unknown> | null>(null);
-  const [detailLoading, setDetailLoading] = useState(false);
-  const [detailError, setDetailError] = useState<string | null>(null);
-  const [editDraft, setEditDraft] = useState<Record<string, string | boolean>>({});
-  const [editReason, setEditReason] = useState('');
-  const [deleteOpen, setDeleteOpen] = useState(false);
-  const [deleteReason, setDeleteReason] = useState('');
-  const [deleteConfirmInput, setDeleteConfirmInput] = useState('');
-
-  // Create modal state
-  const [createOpen, setCreateOpen] = useState(false);
-  const [createDraft, setCreateDraft] = useState<Record<string, string | boolean>>({});
-  const [createReason, setCreateReason] = useState('');
-  const [createError, setCreateError] = useState<string | null>(null);
-
-  const [isMutating, startMutation] = useTransition();
-  const triggerFocusRef = useRef<HTMLButtonElement | null>(null);
-
-  const groupedTables = useMemo(() => {
-    const groups = new Map<AdminDbTableDescriptor['category'], AdminDbTableDescriptor[]>();
-    for (const tbl of tables) {
-      const list = groups.get(tbl.category) ?? [];
-      list.push(tbl);
-      groups.set(tbl.category, list);
-    }
-    return Array.from(groups.entries());
-  }, [tables]);
-
-  const loadRows = useCallback(
-    async (opts: {
-      tableName: string;
-      cursor: string | null;
-      nextStack: Array<string | null>;
-      q: string;
-      fCol: string;
-      fOp: AdminDbFilterOp;
-      fVal: string;
-      sCol: string;
-      sDir: 'ASC' | 'DESC';
-      rowLimit: number;
-    }) => {
-      setIsLoading(true);
-      setLoadError(null);
-      const res = await fetchAdminDbRowsAction({
-        table: opts.tableName,
-        limit: opts.rowLimit,
-        cursor: opts.cursor,
-        q: opts.q,
-        filterCol: opts.fCol || undefined,
-        filterOp: opts.fCol ? opts.fOp : undefined,
-        filterVal: opts.fCol && opts.fOp !== 'is_null' && opts.fOp !== 'not_null' ? opts.fVal : undefined,
-        sortCol: opts.sCol || undefined,
-        sortDir: opts.sDir,
+  const load = useCallback(
+    async (target: AdminDbTableDescriptor, next: Query, stack: Array<string | null>) => {
+      const request = ++latestRequest.current;
+      setQuery(next);
+      setCursors(stack);
+      setLoading(true);
+      setError(null);
+      const result = await fetchAdminDbRowsAction({
+        table: target.name,
+        cursor: stack[stack.length - 1],
+        q: next.q,
+        filters: next.filters,
+        sortCol: next.sortCol,
+        sortDir: next.sortDir,
+        limit: next.limit,
       });
-      setIsLoading(false);
-      if (!res.ok || !res.data) {
-        setLoadError(res.message || 'Gagal memuat data tabel.');
-        return;
-      }
-      setRows(res.data.rows);
-      setHasMore(res.data.hasMore);
-      setNextCursor(res.data.nextCursor);
-      setCursorStack(opts.nextStack);
+      // Jawaban untuk tabel atau urutan yang sudah ditinggalkan tidak boleh menimpa yang baru.
+      if (request !== latestRequest.current) return;
+      setLoading(false);
+      if (result.data) setPage(result.data);
+      else setError(result.message ?? 'Gagal memuat baris tabel.');
     },
     [],
   );
 
-  // Close open dialogs on Escape
-  useEffect(() => {
-    if (!activeRowId && !createOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setActiveRowId(null);
-        setCreateOpen(false);
-        setDeleteOpen(false);
-        triggerFocusRef.current?.focus();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeRowId, createOpen]);
-
-  const handleSelectTable = (nextTableName: string) => {
-    const nextDef = tables.find((t) => t.name === nextTableName);
-    if (!nextDef) return;
-    setSelectedTableName(nextTableName);
-    setSearchInput('');
-    setFilterCol('');
-    setFilterOp('eq');
-    setFilterVal('');
-    setSortCol(nextDef.defaultSort.column);
-    setSortDir(nextDef.defaultSort.direction);
-    setActiveRowId(null);
-    setCreateOpen(false);
-    setToast(null);
-    void loadRows({
-      tableName: nextTableName,
-      cursor: null,
-      nextStack: [null],
-      q: '',
-      fCol: '',
-      fOp: 'eq',
-      fVal: '',
-      sCol: nextDef.defaultSort.column,
-      sDir: nextDef.defaultSort.direction,
-      rowLimit: limit,
-    });
-  };
-
-  const applyCurrentQuery = (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    if (!selectedTable) return;
-    void loadRows({
-      tableName: selectedTable.name,
-      cursor: null,
-      nextStack: [null],
-      q: searchInput,
-      fCol: filterCol,
-      fOp: filterOp,
-      fVal: filterVal,
-      sCol: sortCol,
-      sDir: sortDir,
-      rowLimit: limit,
-    });
-  };
-
-  const resetFilters = () => {
-    if (!selectedTable) return;
-    setSearchInput('');
-    setFilterCol('');
-    setFilterOp('eq');
-    setFilterVal('');
-    setSortCol(selectedTable.defaultSort.column);
-    setSortDir(selectedTable.defaultSort.direction);
-    void loadRows({
-      tableName: selectedTable.name,
-      cursor: null,
-      nextStack: [null],
-      q: '',
-      fCol: '',
-      fOp: 'eq',
-      fVal: '',
-      sCol: selectedTable.defaultSort.column,
-      sDir: selectedTable.defaultSort.direction,
-      rowLimit: limit,
-    });
-  };
-
-  const goNextPage = () => {
-    if (!selectedTable || !nextCursor) return;
-    const nextStack = [...cursorStack, nextCursor];
-    void loadRows({
-      tableName: selectedTable.name,
-      cursor: nextCursor,
-      nextStack,
-      q: searchInput,
-      fCol: filterCol,
-      fOp: filterOp,
-      fVal: filterVal,
-      sCol: sortCol,
-      sDir: sortDir,
-      rowLimit: limit,
-    });
-  };
-
-  const goPrevPage = () => {
-    if (!selectedTable || cursorStack.length <= 1) return;
-    const nextStack = cursorStack.slice(0, -1);
-    const prevCursor = nextStack[nextStack.length - 1] ?? null;
-    void loadRows({
-      tableName: selectedTable.name,
-      cursor: prevCursor,
-      nextStack,
-      q: searchInput,
-      fCol: filterCol,
-      fOp: filterOp,
-      fVal: filterVal,
-      sCol: sortCol,
-      sDir: sortDir,
-      rowLimit: limit,
-    });
-  };
-
-  const openRowDetail = async (rowId: string, buttonEl?: HTMLButtonElement | null) => {
-    if (!selectedTable) return;
-    triggerFocusRef.current = buttonEl ?? null;
-    setActiveRowId(rowId);
-    setDetailRow(null);
-    setDetailError(null);
-    setDetailLoading(true);
-    setEditReason('');
-    setDeleteOpen(false);
-    setDeleteReason('');
-    setDeleteConfirmInput('');
-
-    const res = await fetchAdminDbRowDetailAction({ table: selectedTable.name, id: rowId });
-    setDetailLoading(false);
-    if (!res.ok || !res.row) {
-      setDetailError(res.message || 'Gagal memuat detail baris.');
-      return;
-    }
-    setDetailRow(res.row);
-    const draft: Record<string, string | boolean> = {};
-    for (const col of selectedTable.columns) {
-      if (col.editable) {
-        draft[col.name] = toInputDraftValue(col, res.row[col.name]);
-      }
-    }
-    setEditDraft(draft);
-  };
-
-  const openCreateModal = (buttonEl?: HTMLButtonElement | null) => {
-    if (!selectedTable || !selectedTable.canCreate) return;
-    triggerFocusRef.current = buttonEl ?? null;
-    const draft: Record<string, string | boolean> = {};
-    for (const col of selectedTable.columns) {
-      if (!col.creatable) continue;
-      if (col.type === 'boolean') {
-        draft[col.name] = col.name === 'is_active';
-      } else if (col.type === 'enum' && col.enumValues?.length && !col.nullable) {
-        draft[col.name] = col.enumValues[0];
-      } else {
-        draft[col.name] = '';
-      }
-    }
-    setCreateDraft(draft);
-    setCreateReason('');
-    setCreateError(null);
-    setCreateOpen(true);
-  };
-
-  const handleSaveEdit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedTable || !activeRowId || !detailRow) return;
-
-    const changedValues: Record<string, unknown> = {};
-    for (const col of selectedTable.columns) {
-      if (!col.editable) continue;
-      const nextVal = serializeDraftForSubmit(col, editDraft[col.name]);
-      const prevVal = detailRow[col.name] ?? null;
-      if (String(nextVal ?? '') !== String(prevVal ?? '')) {
-        changedValues[col.name] = nextVal;
-      }
-    }
-    if (Object.keys(changedValues).length === 0) {
-      setDetailError('Belum ada nilai kolom yang berubah.');
-      return;
-    }
-
-    setDetailError(null);
-    startMutation(async () => {
-      const res = await updateAdminDbRowAction({
-        table: selectedTable.name,
-        id: activeRowId,
-        values: changedValues,
-        reason: editReason,
-      });
-      if (!res.ok) {
-        setDetailError(res.message || 'Gagal menyimpan perubahan.');
-        return;
-      }
-      setToast({ kind: 'ok', text: res.message || 'Perubahan tersimpan.' });
-      setActiveRowId(null);
-      const currentCursor = cursorStack[cursorStack.length - 1] ?? null;
-      void loadRows({
-        tableName: selectedTable.name,
-        cursor: currentCursor,
-        nextStack: cursorStack,
-        q: searchInput,
-        fCol: filterCol,
-        fOp: filterOp,
-        fVal: filterVal,
-        sCol: sortCol,
-        sDir: sortDir,
-        rowLimit: limit,
-      });
-    });
-  };
-
-  const handleCreateSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedTable) return;
-    const payload: Record<string, unknown> = {};
-    for (const col of selectedTable.columns) {
-      if (!col.creatable) continue;
-      const raw = createDraft[col.name];
-      if (!col.requiredOnCreate && col.type !== 'boolean' && (raw === '' || raw === undefined)) {
-        continue;
-      }
-      payload[col.name] = serializeDraftForSubmit(col, raw);
-    }
-
-    setCreateError(null);
-    startMutation(async () => {
-      const res = await createAdminDbRowAction({
-        table: selectedTable.name,
-        values: payload,
-        reason: createReason,
-      });
-      if (!res.ok) {
-        setCreateError(res.message || 'Gagal membuat baris baru.');
-        return;
-      }
-      setCreateOpen(false);
-      setToast({ kind: 'ok', text: res.message || 'Baris baru berhasil ditambahkan.' });
-      void loadRows({
-        tableName: selectedTable.name,
-        cursor: null,
-        nextStack: [null],
-        q: searchInput,
-        fCol: filterCol,
-        fOp: filterOp,
-        fVal: filterVal,
-        sCol: sortCol,
-        sDir: sortDir,
-        rowLimit: limit,
-      });
-    });
-  };
-
-  const handleDeleteSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedTable || !activeRowId) return;
-    setDetailError(null);
-    startMutation(async () => {
-      const res = await deleteAdminDbRowAction({
-        table: selectedTable.name,
-        id: activeRowId,
-        reason: deleteReason,
-        confirmText: selectedTable.deleteMode === 'typed_confirm' ? deleteConfirmInput : undefined,
-      });
-      if (!res.ok) {
-        setDetailError(res.message || 'Gagal menghapus baris.');
-        return;
-      }
-      setDeleteOpen(false);
-      setActiveRowId(null);
-      setToast({ kind: 'ok', text: res.message });
-      const currentCursor = cursorStack[cursorStack.length - 1] ?? null;
-      void loadRows({
-        tableName: selectedTable.name,
-        cursor: currentCursor,
-        nextStack: cursorStack,
-        q: searchInput,
-        fCol: filterCol,
-        fOp: filterOp,
-        fVal: filterVal,
-        sCol: sortCol,
-        sDir: sortDir,
-        rowLimit: limit,
-      });
-    });
-  };
-
-  const searchableCols = useMemo(
-    () => selectedTable?.columns.filter((c) => c.searchable) ?? [],
-    [selectedTable],
-  );
-  const filterableCols = useMemo(
-    () => selectedTable?.columns.filter((c) => c.filterable) ?? [],
-    [selectedTable],
-  );
-  const sortableCols = useMemo(
-    () => selectedTable?.columns.filter((c) => c.sortable) ?? [],
-    [selectedTable],
-  );
-  const activeFilterColDef = useMemo(
-    () => filterableCols.find((c) => c.name === filterCol) ?? null,
-    [filterableCols, filterCol],
-  );
-
-  // Display at most 7 high-signal columns in table grid; all columns appear in inspector drawer
-  const visibleGridColumns = useMemo(() => {
-    if (!selectedTable) return [];
-    return selectedTable.columns.slice(0, 7);
-  }, [selectedTable]);
-
-  const expectedDeletePhrase =
-    selectedTable && activeRowId ? `DELETE ${selectedTable.name}:${activeRowId}` : '';
-
-  const hasActiveFilter = Boolean(searchInput.trim() || filterCol);
-
-  if (!selectedTable) {
+  if (!table || !query) {
     return (
-      <div className="rounded-2xl bg-surface border border-white/10 p-8 text-center text-sm text-slateMuted">
-        Daftar tabel allowlist tidak tersedia. Periksa koneksi ke API backend.
+      <div role="alert" className="rounded-2xl bg-surface p-8 text-sm text-frost">
+        {error ?? 'Daftar tabel tidak tersedia.'} Muat ulang halaman ini untuk mencoba lagi.
       </div>
     );
   }
 
+  const selectTable = (name: string) => {
+    const next = tables.find((t) => t.name === name);
+    if (!next) return;
+    setTable(next);
+    setNotice(null);
+    setDraft({ q: '', filters: [] });
+    setPage(null);
+    void load(next, defaultQuery(next, query.limit), [null]);
+  };
+  const reload = () => void load(table, query, cursors);
+  const restart = (changes: Partial<Query>) => void load(table, { ...query, ...changes }, [null]);
+  const open = (next: Panel) => {
+    setNotice(null);
+    setPanel(next);
+  };
+
+  const applyFilters = (event: React.FormEvent) => {
+    event.preventDefault();
+    const filters = draft.filters
+      .filter((filter) => !needsValue(filter.op) || filter.val?.trim())
+      .map(({ col, op, val }): AdminDbFilter => {
+        if (!needsValue(op)) return { col, op };
+        const isDate = table.columns.find((c) => c.name === col)?.type === 'timestamptz';
+        return { col, op, val: isDate ? (fromWibInput(val ?? '') ?? val) : val?.trim() };
+      });
+    restart({ q: draft.q.trim(), filters });
+  };
+  const resetFilters = () => {
+    setDraft({ q: '', filters: [] });
+    restart({ q: '', filters: [] });
+  };
+  const sortBy = (col: AdminDbColumnDescriptor) => {
+    const flipped = query.sortDir === 'DESC' ? 'ASC' : 'DESC';
+    const first = col.type === 'timestamptz' || isNumeric(col) ? 'DESC' : 'ASC';
+    restart({ sortCol: col.name, sortDir: query.sortCol === col.name ? flipped : first });
+  };
+  const setFilter = (index: number, filter: AdminDbFilter) =>
+    setDraft((prev) => ({ ...prev, filters: prev.filters.map((f, i) => (i === index ? filter : f)) }));
+
+  const searchable = table.columns.filter((col) => col.searchable);
+  const filterable = table.columns.filter((col) => col.filterable);
+  const filtered = query.q !== '' || query.filters.length > 0;
+  const rows = page?.rows ?? [];
+  const manageable = table.name === 'profiles';
+  const canOpenEditor = table.canUpdate || table.deleteMode !== 'none';
+  const columns = [
+    ...table.columns.filter((col) => col.name === table.primaryKey),
+    ...table.columns.filter((col) => col.name !== table.primaryKey),
+  ];
+
   return (
     <div className="space-y-5">
-      {/* Guardrail & Role Isolation Strip */}
-      <div className="rounded-2xl bg-surface border border-white/10 p-4 space-y-3">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <span
-              className={cn(
-                'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs font-mono',
-                roleIsolation === 'dedicated_pool'
-                  ? 'bg-emeraldCheck/15 text-emeraldCheck border-emeraldCheck/35'
-                  : 'bg-zoneClimb/15 text-zoneClimb border-zoneClimb/35',
-              )}
-            >
-              <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
-              {roleIsolation === 'dedicated_pool'
-                ? 'Role Terisolasi: hiqeo_admin_panel'
-                : 'Mode Fallback Pool (setel ADMIN_DATABASE_URL)'}
-            </span>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-white/10 bg-obsidian/70 text-xs font-mono text-slateMuted">
-              <Lock className="w-3.5 h-3.5 text-alabaster" aria-hidden="true" />
-              Raw SQL Dinonaktifkan
-            </span>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setShowPolicyPanel((prev) => !prev)}
-            aria-expanded={showPolicyPanel}
-            className="min-h-[44px] px-3.5 rounded-xl border border-white/15 bg-obsidian/60 hover:border-alabaster/40 text-xs font-semibold text-frost inline-flex items-center justify-between sm:justify-center gap-2"
-          >
-            <span>Lihat {excludedTables.length} Tabel Terproteksi</span>
-            {showPolicyPanel ? (
-              <ChevronUp className="w-4 h-4 text-slateMuted" aria-hidden="true" />
-            ) : (
-              <ChevronDown className="w-4 h-4 text-slateMuted" aria-hidden="true" />
-            )}
-          </button>
-        </div>
-
-        {showPolicyPanel && (
-          <div className="pt-3 border-t border-white/10 text-xs text-slateMuted space-y-2">
-            <p>
-              Tabel di bawah ini dikecualikan secara permanen dari Database Explorer (termasuk hash sandi, token refresh/OTP, kunci enkripsi grup, dan log audit append-only):
-            </p>
-            <div className="flex flex-wrap gap-1.5">
-              {excludedTables.map((name) => (
-                <span
-                  key={name}
-                  className="px-2 py-0.5 rounded bg-obsidian border border-white/10 font-mono text-[11px] text-frost/85"
-                >
-                  {name}
-                </span>
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
-
-      {toast && (
-        <div
-          role={toast.kind === 'err' ? 'alert' : 'status'}
-          className={cn(
-            'rounded-xl border px-4 py-3 flex items-center justify-between gap-3 text-sm',
-            toast.kind === 'ok'
-              ? 'bg-emeraldCheck/10 border-emeraldCheck/35 text-frost'
-              : 'bg-warning/10 border-warning/35 text-frost',
-          )}
-        >
-          <div className="flex items-center gap-2.5 min-w-0">
-            {toast.kind === 'ok' ? (
-              <CheckCircle2 className="w-4 h-4 text-emeraldCheck shrink-0" aria-hidden="true" />
-            ) : (
-              <AlertCircle className="w-4 h-4 text-warningText shrink-0" aria-hidden="true" />
-            )}
-            <span className="truncate">{toast.text}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setToast(null)}
-            aria-label="Tutup notifikasi"
-            className="min-w-[44px] min-h-[44px] rounded-lg flex items-center justify-center text-slateMuted hover:text-frost"
-          >
-            <X className="w-4 h-4" aria-hidden="true" />
-          </button>
-        </div>
+      {roleIsolation === 'shared_fallback' && (
+        <p role="alert" className="rounded-xl bg-warning/10 px-4 py-3 text-sm text-frost">
+          Panel ini memakai akun database utama. Setel <code className="font-mono">ADMIN_DATABASE_URL</code> di
+          server supaya haknya dibatasi.
+        </p>
       )}
 
-      {/* Mobile & Tablet Table Switcher */}
-      <div className="xl:hidden rounded-2xl bg-surface border border-white/10 p-4 space-y-2">
-        <label htmlFor="mobile-table-select" className="block text-xs font-mono uppercase text-slateMuted">
-          Pilih Tabel Allowlist ({tables.length})
-        </label>
-        <select
-          id="mobile-table-select"
-          value={selectedTable.name}
-          onChange={(e) => handleSelectTable(e.target.value)}
-          className="w-full min-h-[44px] px-3 rounded-xl bg-obsidian border border-white/15 text-sm font-semibold text-frost"
-        >
-          {groupedTables.map(([cat, list]) => (
-            <optgroup key={cat} label={CATEGORY_LABELS[cat]}>
-              {list.map((t) => (
-                <option key={t.name} value={t.name}>
-                  {t.label}
-                </option>
-              ))}
-            </optgroup>
+      <div className="grid grid-cols-1 xl:grid-cols-[228px_minmax(0,1fr)] gap-6 items-start">
+        <nav aria-label="Tabel" className="hidden xl:block sticky top-6 space-y-5">
+          {(Object.keys(CATEGORY_LABELS) as Array<keyof typeof CATEGORY_LABELS>).map((category) => (
+            <div key={category}>
+              <p className="px-3 pb-1 text-xs text-slateMuted">{CATEGORY_LABELS[category]}</p>
+              {tables
+                .filter((t) => t.category === category)
+                .map((t) => (
+                  <button
+                    key={t.name}
+                    type="button"
+                    onClick={() => selectTable(t.name)}
+                    aria-current={t.name === table.name ? 'true' : undefined}
+                    className={cn(
+                      'w-full min-h-[44px] rounded-xl px-3 text-left text-sm transition-colors',
+                      t.name === table.name
+                        ? 'bg-alabaster/15 font-bold text-alabaster'
+                        : 'text-frost hover:bg-white/5',
+                    )}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+            </div>
           ))}
-        </select>
-      </div>
+        </nav>
 
-      {/* Main Two-Pane Workbench */}
-      <div className="grid grid-cols-1 xl:grid-cols-[268px_minmax(0,1fr)] gap-5 items-start">
-        {/* Desktop Table Registry Rail */}
-        <aside
-          aria-label="Daftar tabel PostgreSQL allowlisted"
-          className="hidden xl:block rounded-2xl bg-surface border border-white/10 p-3 space-y-4 sticky top-6"
-        >
-          <div className="px-2 pt-1 flex items-center justify-between">
-            <span className="text-xs font-mono uppercase tracking-[0.08em] text-slateMuted">
-              Allowlist Tabel
-            </span>
-            <span className="text-xs font-mono text-alabaster">{tables.length}</span>
+        <section aria-labelledby="db-table-title" className="min-w-0 space-y-4">
+          <div className="xl:hidden space-y-1.5">
+            <label htmlFor="db-table" className="block text-sm font-semibold text-frost">
+              Tabel
+            </label>
+            <select
+              id="db-table"
+              value={table.name}
+              onChange={(event) => selectTable(event.target.value)}
+              className={inputClass}
+            >
+              {(Object.keys(CATEGORY_LABELS) as Array<keyof typeof CATEGORY_LABELS>).map((category) => (
+                <optgroup key={category} label={CATEGORY_LABELS[category]}>
+                  {tables
+                    .filter((t) => t.category === category)
+                    .map((t) => (
+                      <option key={t.name} value={t.name}>
+                        {t.label}
+                      </option>
+                    ))}
+                </optgroup>
+              ))}
+            </select>
           </div>
 
-          <div className="space-y-4">
-            {groupedTables.map(([cat, list]) => (
-              <div key={cat} className="space-y-1">
-                <div className="px-2 text-[11px] font-mono text-slateMuted">
-                  {CATEGORY_LABELS[cat]}
-                </div>
-                {list.map((tbl) => {
-                  const isActive = tbl.name === selectedTable.name;
-                  return (
-                    <button
-                      key={tbl.name}
-                      type="button"
-                      onClick={() => handleSelectTable(tbl.name)}
-                      aria-current={isActive ? 'true' : undefined}
-                      className={cn(
-                        'w-full min-h-[44px] px-3 py-2 rounded-xl text-left transition-colors border flex items-center justify-between gap-2',
-                        isActive
-                          ? 'bg-alabaster/15 border-alabaster/35 text-alabaster'
-                          : 'bg-transparent border-transparent text-frost hover:bg-white/5',
-                      )}
-                    >
-                      <div className="min-w-0">
-                        <div className="text-xs font-bold truncate">{tbl.label}</div>
-                        <div className="text-[11px] font-mono text-slateMuted truncate">
-                          {tbl.name}
-                        </div>
-                      </div>
-                      {tbl.sensitiveRead && (
-                        <span
-                          title="Akses baca dicatat ke admin_audit_logs"
-                          className="shrink-0 text-[10px] font-mono px-1.5 py-0.5 rounded bg-obsidian border border-white/10 text-zoneClimb"
-                        >
-                          Audit
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            ))}
-          </div>
-        </aside>
-
-        {/* Active Table Workspace */}
-        <section className="min-w-0 space-y-4">
-          {/* Table Header & Primary Action */}
-          <div className="rounded-2xl bg-surface border border-white/10 p-5 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-            <div className="min-w-0 space-y-1.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <Database className="w-4 h-4 text-alabaster shrink-0" aria-hidden="true" />
-                <h2 className="text-lg font-extrabold text-frost">{selectedTable.label}</h2>
-                <span className="px-2 py-0.5 rounded bg-obsidian border border-white/10 text-[11px] font-mono text-slateMuted">
-                  PK: {selectedTable.primaryKey}
-                </span>
-                {selectedTable.sensitiveRead && (
-                  <span className="px-2 py-0.5 rounded bg-zoneClimb/15 border border-zoneClimb/35 text-[11px] font-mono text-zoneClimb">
-                    Baca Sensitif Teraudit
-                  </span>
-                )}
-              </div>
-              <p className="text-xs text-slateMuted leading-relaxed">
-                {selectedTable.description}
+          <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+            <div className="min-w-0 max-w-2xl">
+              <h2 id="db-table-title" className="text-xl font-extrabold text-frost">
+                {table.label}
+              </h2>
+              <p className="mt-1 text-sm text-slateMuted leading-relaxed">
+                {table.description}
+                {table.sensitiveRead && ' Setiap pembacaan tabel ini tercatat di log audit.'}
               </p>
             </div>
-
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => applyCurrentQuery()}
-                disabled={isLoading}
-                className="min-h-[44px] px-3.5 rounded-xl border border-white/15 bg-obsidian/70 hover:border-alabaster/40 text-xs font-semibold text-frost inline-flex items-center gap-2 disabled:opacity-50"
-              >
-                <RefreshCw className={cn('w-3.5 h-3.5', isLoading && 'animate-spin')} aria-hidden="true" />
-                <span>Muat Ulang</span>
+            <div className="flex flex-wrap gap-2 shrink-0">
+              <button type="button" onClick={() => open({ kind: 'schema' })} className={secondaryButton}>
+                <TableProperties className="w-4 h-4" aria-hidden="true" />
+                Skema
               </button>
-              {selectedTable.canCreate && (
-                <button
-                  type="button"
-                  onClick={(e) => openCreateModal(e.currentTarget)}
-                  className="min-h-[44px] px-4 rounded-xl bg-alabaster text-ctaInk hover:bg-alabaster/90 text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
-                >
+              <button type="button" onClick={reload} disabled={loading} className={secondaryButton}>
+                <RefreshCw className={cn('w-4 h-4', loading && 'animate-spin')} aria-hidden="true" />
+                Muat ulang
+              </button>
+              {table.canCreate && (
+                <button type="button" onClick={() => open({ kind: 'create' })} className={primaryButton}>
                   <Plus className="w-4 h-4" aria-hidden="true" />
-                  <span>Tambah Baris</span>
+                  {table.name === 'subscription_history' ? 'Tambah transaksi lama' : 'Tambah baris'}
                 </button>
               )}
             </div>
           </div>
 
-          {/* Whitelisted Search, Column Filter & Sort Controls */}
-          <form
-            onSubmit={applyCurrentQuery}
-            className="rounded-2xl bg-surface border border-white/10 p-4 space-y-3"
-          >
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
-              <div className="lg:col-span-2 space-y-1">
-                <label htmlFor="db-search-input" className="block text-[11px] font-mono text-slateMuted">
-                  {searchableCols.length > 0
-                    ? `Pencarian (${searchableCols.map((c) => c.name).slice(0, 3).join(', ')})`
-                    : 'Pencarian Teks (tidak tersedia di tabel ini)'}
-                </label>
-                <div className="relative">
+          <form onSubmit={applyFilters} className="space-y-3">
+            <div className="flex flex-wrap gap-2">
+              {searchable.length > 0 && (
+                <div className="relative min-w-0 grow basis-60">
                   <Search
                     className="w-4 h-4 text-slateMuted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                     aria-hidden="true"
                   />
                   <input
-                    id="db-search-input"
                     type="search"
-                    value={searchInput}
-                    onChange={(e) => setSearchInput(e.target.value)}
-                    disabled={searchableCols.length === 0}
-                    placeholder={
-                      searchableCols.length > 0 ? 'Ketik kata kunci...' : 'Gunakan filter kolom'
-                    }
-                    className="w-full min-h-[44px] pl-9 pr-3 rounded-xl bg-obsidian border border-white/15 text-sm text-frost placeholder:text-slateMuted disabled:opacity-50"
+                    value={draft.q}
+                    onChange={(event) => setDraft((prev) => ({ ...prev, q: event.target.value }))}
+                    aria-label={`Cari di ${searchable.map((col) => col.label).join(', ')}`}
+                    placeholder={`Cari ${searchable
+                      .slice(0, 3)
+                      .map((col) => col.label.toLowerCase())
+                      .join(', ')}`}
+                    className={cn(inputClass, 'pl-9')}
                   />
                 </div>
-              </div>
+              )}
+              {filterable.length > 0 && draft.filters.length < MAX_FILTERS && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDraft((prev) => ({ ...prev, filters: [...prev.filters, newFilter(filterable[0])] }))
+                  }
+                  className={secondaryButton}
+                >
+                  <Plus className="w-4 h-4" aria-hidden="true" />
+                  Filter
+                </button>
+              )}
+              <button type="submit" disabled={loading} className={secondaryButton}>
+                Terapkan
+              </button>
+              {filtered && (
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="min-h-[44px] px-3 text-sm font-semibold text-slateMuted hover:text-frost"
+                >
+                  Hapus filter
+                </button>
+              )}
+            </div>
 
-              <div className="space-y-1">
-                <label htmlFor="db-sort-select" className="block text-[11px] font-mono text-slateMuted">
-                  Urutkan Berdasarkan
-                </label>
-                <div className="flex gap-2">
+            {draft.filters.map((filter, index) => {
+              const col = filterable.find((c) => c.name === filter.col) ?? filterable[0];
+              const options = col.type === 'boolean' ? ['true', 'false'] : col.enumValues;
+              const position = `Filter ${index + 1}`;
+              return (
+                <div key={index} className="flex flex-wrap gap-2">
                   <select
-                    id="db-sort-select"
-                    value={sortCol}
-                    onChange={(e) => setSortCol(e.target.value)}
-                    className="flex-1 min-w-0 min-h-[44px] px-2.5 rounded-xl bg-obsidian border border-white/15 text-xs text-frost"
+                    aria-label={`${position}, kolom`}
+                    value={col.name}
+                    onChange={(event) => {
+                      const next = filterable.find((c) => c.name === event.target.value);
+                      if (next) setFilter(index, newFilter(next));
+                    }}
+                    className={cn(inputClass, 'grow basis-40 !w-auto min-w-0')}
                   >
-                    {sortableCols.map((c) => (
+                    {filterable.map((c) => (
                       <option key={c.name} value={c.name}>
                         {c.label}
                       </option>
                     ))}
                   </select>
-                  <button
-                    type="button"
-                    onClick={() => setSortDir((d) => (d === 'DESC' ? 'ASC' : 'DESC'))}
-                    aria-label={`Ubah urutan, saat ini ${sortDir}`}
-                    className="min-h-[44px] px-3 rounded-xl bg-obsidian border border-white/15 text-xs font-mono text-alabaster hover:border-alabaster/40"
-                  >
-                    {sortDir}
-                  </button>
-                </div>
-              </div>
-
-              <div className="space-y-1">
-                <label htmlFor="db-limit-select" className="block text-[11px] font-mono text-slateMuted">
-                  Batas Baris (maks. 100)
-                </label>
-                <select
-                  id="db-limit-select"
-                  value={limit}
-                  onChange={(e) => setLimit(Number(e.target.value))}
-                  className="w-full min-h-[44px] px-3 rounded-xl bg-obsidian border border-white/15 text-xs font-mono text-frost"
-                >
-                  <option value={25}>25 baris / halaman</option>
-                  <option value={50}>50 baris / halaman</option>
-                  <option value={100}>100 baris / halaman</option>
-                </select>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1.4fr_auto] gap-3 items-end pt-2 border-t border-white/10">
-              <div className="space-y-1">
-                <label htmlFor="db-filter-col" className="block text-[11px] font-mono text-slateMuted">
-                  Filter Kolom Allowlist
-                </label>
-                <select
-                  id="db-filter-col"
-                  value={filterCol}
-                  onChange={(e) => {
-                    setFilterCol(e.target.value);
-                    setFilterVal('');
-                  }}
-                  className="w-full min-h-[44px] px-3 rounded-xl bg-obsidian border border-white/15 text-xs text-frost"
-                >
-                  <option value="">Tanpa filter kolom</option>
-                  {filterableCols.map((c) => (
-                    <option key={c.name} value={c.name}>
-                      {c.label} ({c.name})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="space-y-1">
-                <label htmlFor="db-filter-op" className="block text-[11px] font-mono text-slateMuted">
-                  Operator
-                </label>
-                <select
-                  id="db-filter-op"
-                  value={filterOp}
-                  disabled={!filterCol}
-                  onChange={(e) => setFilterOp(e.target.value as AdminDbFilterOp)}
-                  className="w-full min-h-[44px] px-3 rounded-xl bg-obsidian border border-white/15 text-xs text-frost disabled:opacity-50"
-                >
-                  {Object.entries(FILTER_OP_LABELS).map(([op, lbl]) => (
-                    <option key={op} value={op}>
-                      {lbl}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="space-y-1">
-                <label htmlFor="db-filter-val" className="block text-[11px] font-mono text-slateMuted">
-                  Nilai Filter
-                </label>
-                {activeFilterColDef?.type === 'enum' &&
-                activeFilterColDef.enumValues &&
-                filterOp !== 'is_null' &&
-                filterOp !== 'not_null' ? (
                   <select
-                    id="db-filter-val"
-                    value={filterVal}
-                    onChange={(e) => setFilterVal(e.target.value)}
-                    className="w-full min-h-[44px] px-3 rounded-xl bg-obsidian border border-white/15 text-xs text-frost"
+                    aria-label={`${position}, perbandingan`}
+                    value={filter.op}
+                    onChange={(event) =>
+                      setFilter(index, { ...filter, op: event.target.value as AdminDbFilterOp })
+                    }
+                    className={cn(inputClass, 'grow basis-32 !w-auto min-w-0')}
                   >
-                    <option value="">Pilih nilai...</option>
-                    {activeFilterColDef.enumValues.map((v) => (
-                      <option key={v} value={v}>
-                        {v}
+                    {operatorsFor(col).map((op) => (
+                      <option key={op} value={op}>
+                        {(col.type === 'timestamptz' && DATE_OP_LABELS[op]) || OP_LABELS[op]}
                       </option>
                     ))}
                   </select>
-                ) : activeFilterColDef?.type === 'boolean' &&
-                  filterOp !== 'is_null' &&
-                  filterOp !== 'not_null' ? (
-                  <select
-                    id="db-filter-val"
-                    value={filterVal}
-                    onChange={(e) => setFilterVal(e.target.value)}
-                    className="w-full min-h-[44px] px-3 rounded-xl bg-obsidian border border-white/15 text-xs text-frost"
-                  >
-                    <option value="">Pilih boolean...</option>
-                    <option value="true">true (Ya)</option>
-                    <option value="false">false (Tidak)</option>
-                  </select>
-                ) : (
-                  <input
-                    id="db-filter-val"
-                    type="text"
-                    value={filterVal}
-                    disabled={!filterCol || filterOp === 'is_null' || filterOp === 'not_null'}
-                    onChange={(e) => setFilterVal(e.target.value)}
-                    placeholder={
-                      filterOp === 'is_null' || filterOp === 'not_null'
-                        ? 'Tidak memerlukan nilai'
-                        : 'Masukkan nilai parameter...'
-                    }
-                    className="w-full min-h-[44px] px-3 rounded-xl bg-obsidian border border-white/15 text-xs text-frost placeholder:text-slateMuted disabled:opacity-50"
-                  />
-                )}
-              </div>
-
-              <div className="flex items-center gap-2">
-                <button
-                  type="submit"
-                  disabled={isLoading}
-                  className="min-h-[44px] px-4 rounded-xl bg-secondary border border-white/15 text-frost hover:border-white/35 text-xs font-bold disabled:opacity-50"
-                >
-                  Terapkan
-                </button>
-                {hasActiveFilter && (
+                  {needsValue(filter.op) &&
+                    (options ? (
+                      <select
+                        aria-label={`${position}, nilai`}
+                        value={filter.val}
+                        onChange={(event) => setFilter(index, { ...filter, val: event.target.value })}
+                        className={cn(inputClass, 'grow basis-40 !w-auto min-w-0')}
+                      >
+                        <option value="">Pilih nilai</option>
+                        {options.map((option) => (
+                          <option key={option} value={option}>
+                            {col.type === 'boolean' ? (option === 'true' ? 'Ya' : 'Tidak') : option}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <input
+                        aria-label={`${position}, nilai`}
+                        type={col.type === 'timestamptz' ? 'datetime-local' : 'text'}
+                        inputMode={isNumeric(col) ? 'decimal' : undefined}
+                        value={filter.val}
+                        onChange={(event) => setFilter(index, { ...filter, val: event.target.value })}
+                        className={cn(inputClass, 'grow basis-40 !w-auto min-w-0')}
+                      />
+                    ))}
                   <button
                     type="button"
-                    onClick={resetFilters}
-                    className="min-h-[44px] px-3 rounded-xl border border-white/15 text-xs font-semibold text-slateMuted hover:text-frost"
+                    aria-label={`Buang ${position.toLowerCase()}`}
+                    onClick={() =>
+                      setDraft((prev) => ({ ...prev, filters: prev.filters.filter((_, i) => i !== index) }))
+                    }
+                    className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-slateMuted hover:text-frost hover:bg-white/5"
                   >
-                    Reset
+                    <X className="w-4 h-4" aria-hidden="true" />
                   </button>
-                )}
-              </div>
-            </div>
+                </div>
+              );
+            })}
           </form>
 
-          {/* Error State */}
-          {loadError && (
+          {error && (
             <div
               role="alert"
-              className="rounded-xl bg-warning/10 border border-warning/35 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-frost"
+              className="rounded-xl bg-warning/10 p-4 flex flex-wrap items-center justify-between gap-3 text-sm text-frost"
             >
-              <div className="flex items-start gap-2.5">
+              <span className="flex items-start gap-2.5 min-w-0">
                 <AlertCircle className="w-4 h-4 text-warningText shrink-0 mt-0.5" aria-hidden="true" />
-                <div>
-                  <div className="font-bold">Gagal memuat data {selectedTable.name}</div>
-                  <div className="font-mono text-slateMuted mt-0.5">{loadError}</div>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => applyCurrentQuery()}
-                className="min-h-[44px] px-3.5 rounded-xl border border-white/15 bg-obsidian text-xs font-semibold text-frost shrink-0"
-              >
-                Coba Lagi
+                {error}
+              </span>
+              <button type="button" onClick={reload} className={secondaryButton}>
+                Coba lagi
               </button>
             </div>
           )}
 
-          {/* Data Grid */}
-          <div className="rounded-2xl bg-surface border border-white/10 overflow-hidden">
-            {isLoading ? (
-              <div className="p-10 text-center space-y-2" role="status" aria-live="polite">
-                <RefreshCw className="w-5 h-5 text-alabaster animate-spin mx-auto" aria-hidden="true" />
+          <div className="rounded-2xl bg-surface border border-white/10 overflow-hidden" aria-busy={loading}>
+            {rows.length === 0 ? (
+              <div className="p-10 text-center" role="status">
                 <p className="text-sm font-semibold text-frost">
-                  Memuat baris dari {selectedTable.name}...
+                  {loading
+                    ? `Memuat ${table.label}...`
+                    : error
+                      ? 'Baris belum bisa ditampilkan.'
+                      : filtered
+                        ? 'Tidak ada baris yang cocok.'
+                        : 'Tabel ini masih kosong.'}
                 </p>
-                <p className="text-xs text-slateMuted">
-                  Menjalankan query parameterized berbasis cursor.
-                </p>
-              </div>
-            ) : rows.length === 0 ? (
-              <div className="p-12 text-center space-y-3">
-                <p className="text-sm font-semibold text-frost">
-                  {hasActiveFilter
-                    ? 'Tidak ada baris yang cocok dengan pencarian atau filter aktif.'
-                    : `Tabel ${selectedTable.name} belum memiliki data.`}
-                </p>
-                <p className="text-xs text-slateMuted">
-                  {hasActiveFilter
-                    ? 'Ubah nilai filter atau reset untuk melihat seluruh data allowlist.'
-                    : selectedTable.canCreate
-                      ? 'Tambahkan baris baru dengan tombol Tambah Baris di atas.'
-                      : 'Data akan muncul otomatis saat pengguna beraktivitas di Hiqeo.'}
-                </p>
-                {hasActiveFilter && (
-                  <button
-                    type="button"
-                    onClick={resetFilters}
-                    className="min-h-[44px] px-4 rounded-xl border border-white/15 bg-secondary text-xs font-semibold text-frost hover:border-white/35"
-                  >
-                    Reset Filter
-                  </button>
+                {!loading && !error && (
+                  <p className="mt-1 text-sm text-slateMuted">
+                    {filtered
+                      ? 'Longgarkan pencarian atau hapus filternya.'
+                      : table.canCreate
+                        ? 'Baris pertama bisa ditambahkan dari tombol di atas.'
+                        : 'Barisnya terisi sendiri saat pengguna memakai aplikasi.'}
+                  </p>
                 )}
               </div>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse min-w-[780px]">
+              <div className={cn('overflow-x-auto transition-opacity', loading && 'opacity-50')}>
+                <table className="w-full border-collapse text-left text-sm">
                   <thead>
-                    <tr className="border-b border-white/10 bg-obsidian/50 text-[11px] font-mono uppercase tracking-[0.06em] text-slateMuted">
-                      {visibleGridColumns.map((col) => (
-                        <th key={col.name} className="py-3 px-4 whitespace-nowrap">
-                          {col.label}
-                        </th>
-                      ))}
-                      <th className="py-3 px-4 text-right whitespace-nowrap">Aksi</th>
+                    <tr className="border-b border-white/10">
+                      {columns.map((col, index) => {
+                        const active = query.sortCol === col.name;
+                        const SortIcon = !active ? ArrowUpDown : query.sortDir === 'ASC' ? ArrowUp : ArrowDown;
+                        return (
+                          <React.Fragment key={col.name}>
+                            <th
+                              scope="col"
+                              aria-sort={active ? (query.sortDir === 'ASC' ? 'ascending' : 'descending') : undefined}
+                              className={cn(
+                                'whitespace-nowrap px-4 text-xs font-semibold text-slateMuted',
+                                index === 0 && 'sticky left-0 z-10 bg-surface',
+                                isNumeric(col) && 'text-right',
+                              )}
+                            >
+                              {col.sortable ? (
+                                <button
+                                  type="button"
+                                  onClick={() => sortBy(col)}
+                                  className={cn(
+                                    'min-h-[44px] inline-flex items-center gap-1.5 hover:text-frost',
+                                    active && 'text-frost',
+                                  )}
+                                >
+                                  {col.label}
+                                  <SortIcon className={cn('w-3.5 h-3.5', !active && 'opacity-50')} aria-hidden="true" />
+                                </button>
+                              ) : (
+                                col.label
+                              )}
+                            </th>
+                            {index === 0 && manageable && (
+                              <th scope="col" className="px-4 text-xs font-semibold text-slateMuted">
+                                Langganan
+                              </th>
+                            )}
+                          </React.Fragment>
+                        );
+                      })}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-white/10 text-xs">
-                    {rows.map((row, idx) => {
-                      const pkRaw = row[selectedTable.primaryKey];
-                      const pkStr = pkRaw !== null && pkRaw !== undefined ? String(pkRaw) : `row-${idx}`;
+                  <tbody className="divide-y divide-white/10">
+                    {rows.map((row) => {
+                      const id = String(row[table.primaryKey]);
+                      const name = typeof row.username === 'string' ? `@${row.username}` : id;
                       return (
-                        <tr key={pkStr} className="hover:bg-white/[0.03] transition-colors">
-                          {visibleGridColumns.map((col) => (
-                            <td
-                              key={col.name}
-                              className={cn(
-                                'py-3 px-4 max-w-[220px] truncate',
-                                col.name === selectedTable.primaryKey ||
-                                  col.type === 'uuid' ||
-                                  col.type === 'timestamptz' ||
-                                  col.type === 'integer' ||
-                                  col.type === 'number'
-                                  ? 'font-mono text-frost/90'
-                                  : 'text-frost',
-                              )}
-                              title={row[col.name] !== null && row[col.name] !== undefined ? String(row[col.name]) : ''}
-                            >
-                              {formatCellValue(col, row[col.name])}
-                            </td>
-                          ))}
-                          <td className="py-2.5 px-4 text-right whitespace-nowrap">
+                        <tr key={id} className="group hover:bg-white/[0.03]">
+                          <th
+                            scope="row"
+                            className="sticky left-0 z-10 bg-surface p-0 font-normal border-r border-white/10"
+                          >
                             <button
                               type="button"
-                              onClick={(e) => void openRowDetail(pkStr, e.currentTarget)}
-                              className="min-h-[44px] px-3 rounded-lg border border-white/15 bg-obsidian/70 hover:border-alabaster/40 text-xs font-semibold text-frost inline-flex items-center gap-1.5"
+                              title={id}
+                              aria-label={`${canOpenEditor ? 'Ubah' : 'Lihat'} baris ${name}`}
+                              onClick={() => open({ kind: 'row', id })}
+                              className="min-h-[44px] w-32 sm:w-44 px-4 text-left font-mono text-xs text-alabaster underline-offset-4 hover:underline truncate focus-visible:-outline-offset-2"
                             >
-                              {selectedTable.canUpdate ? (
-                                <>
-                                  <Pencil className="w-3.5 h-3.5 text-alabaster" aria-hidden="true" />
-                                  <span>Detail &amp; Edit</span>
-                                </>
-                              ) : (
-                                <>
-                                  <Eye className="w-3.5 h-3.5 text-alabaster" aria-hidden="true" />
-                                  <span>Detail</span>
-                                </>
-                              )}
+                              {id}
                             </button>
-                          </td>
+                          </th>
+                          {manageable && (
+                            <td className="px-4 whitespace-nowrap">
+                              <button
+                                type="button"
+                                aria-label={`Kelola langganan ${name}`}
+                                onClick={() => open({ kind: 'subscription', userId: id })}
+                                className="min-h-[44px] inline-flex items-center gap-2 text-sm font-semibold text-frost hover:text-alabaster"
+                              >
+                                <CreditCard className="w-4 h-4" aria-hidden="true" />
+                                Kelola
+                              </button>
+                            </td>
+                          )}
+                          {columns.slice(1).map((col) => (
+                            <Cell key={col.name} col={col} value={row[col.name]} />
+                          ))}
                         </tr>
                       );
                     })}
@@ -1050,478 +542,122 @@ export function DatabaseExplorer({
             )}
           </div>
 
-          {/* Cursor Pagination Bar */}
-          <div className="rounded-2xl bg-surface border border-white/10 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-            <div className="text-xs font-mono text-slateMuted">
-              Halaman {cursorStack.length} · Menampilkan {rows.length} baris (maks. {limit}/permintaan)
+          <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-slateMuted">
+            <div className="flex items-center gap-3">
+              <span className="tabular-nums">
+                Halaman {cursors.length}, {rows.length} baris
+              </span>
+              <label className="inline-flex items-center gap-2">
+                <span className="sr-only">Baris per halaman</span>
+                <select
+                  value={query.limit}
+                  onChange={(event) => restart({ limit: Number(event.target.value) })}
+                  className={cn(inputClass, '!w-auto')}
+                >
+                  {[25, 50, 100].map((limit) => (
+                    <option key={limit} value={limit}>
+                      {limit} per halaman
+                    </option>
+                  ))}
+                </select>
+              </label>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex gap-2">
               <button
                 type="button"
-                onClick={goPrevPage}
-                disabled={cursorStack.length <= 1 || isLoading}
-                className="min-h-[44px] px-3.5 rounded-xl border border-white/15 bg-obsidian/70 text-xs font-semibold text-frost hover:border-alabaster/40 inline-flex items-center gap-1.5 disabled:opacity-40"
+                onClick={() => void load(table, query, cursors.slice(0, -1))}
+                disabled={cursors.length <= 1 || loading}
+                className={secondaryButton}
               >
-                <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Sebelumnya</span>
+                <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+                Sebelumnya
               </button>
               <button
                 type="button"
-                onClick={goNextPage}
-                disabled={!hasMore || !nextCursor || isLoading}
-                className="min-h-[44px] px-3.5 rounded-xl border border-white/15 bg-secondary text-xs font-semibold text-frost hover:border-white/35 inline-flex items-center gap-1.5 disabled:opacity-40"
+                onClick={() => page?.nextCursor && void load(table, query, [...cursors, page.nextCursor])}
+                disabled={!page?.hasMore || !page.nextCursor || loading}
+                className={secondaryButton}
               >
-                <span>Berikutnya</span>
-                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                Berikutnya
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
           </div>
+
+          <details className="text-sm text-slateMuted">
+            <summary className="min-h-[44px] inline-flex items-center cursor-pointer font-semibold hover:text-frost">
+              {excludedTables.length} tabel tidak bisa dibuka dari panel ini
+            </summary>
+            <p className="leading-relaxed">
+              Isinya token, kode OTP, kunci, dokumen pelajar, dan log audit:{' '}
+              <span className="font-mono text-xs break-words">{excludedTables.join(', ')}</span>.
+            </p>
+          </details>
         </section>
       </div>
 
-      {/* Row Inspector & Safe Editor Drawer */}
-      {activeRowId && (
-        <div
-          className="fixed inset-0 z-50 flex justify-end"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="db-editor-title"
-        >
-          <div
-            className="fixed inset-0 bg-black/75"
-            onClick={() => {
-              setActiveRowId(null);
-              setDeleteOpen(false);
-            }}
-          />
-          <div className="relative z-10 w-full max-w-xl bg-surface border-l border-white/10 h-full overflow-y-auto flex flex-col">
-            <div className="px-5 py-4 border-b border-white/10 flex items-center justify-between gap-3 sticky top-0 bg-surface z-10">
-              <div className="min-w-0">
-                <p className="text-[11px] font-mono uppercase text-slateMuted">
-                  {selectedTable.name}
-                </p>
-                <h3 id="db-editor-title" className="text-base font-extrabold text-frost truncate">
-                  Baris: {activeRowId}
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveRowId(null);
-                  setDeleteOpen(false);
-                }}
-                aria-label="Tutup panel detail baris"
-                className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-slateMuted hover:text-frost hover:bg-white/5"
-              >
-                <X className="w-5 h-5" aria-hidden="true" />
-              </button>
-            </div>
-
-            <div className="p-5 space-y-5 flex-1">
-              {detailLoading ? (
-                <div className="py-12 text-center space-y-2" role="status">
-                  <RefreshCw className="w-5 h-5 text-alabaster animate-spin mx-auto" aria-hidden="true" />
-                  <p className="text-xs text-slateMuted">Memuat snapshot baris...</p>
-                </div>
-              ) : (
-                <>
-                  {detailError && (
-                    <div
-                      role="alert"
-                      className="rounded-xl bg-warning/10 border border-warning/35 p-3.5 text-xs text-frost flex items-start gap-2"
-                    >
-                      <AlertCircle className="w-4 h-4 text-warningText shrink-0 mt-0.5" aria-hidden="true" />
-                      <span>{detailError}</span>
-                    </div>
-                  )}
-
-                  {detailRow && (
-                    <>
-                      {/* Read-only columns */}
-                      <div className="space-y-2">
-                        <h4 className="text-xs font-mono uppercase text-slateMuted">
-                          Kolom Read-Only (Teraudit)
-                        </h4>
-                        <dl className="rounded-xl bg-obsidian/70 border border-white/10 divide-y divide-white/10">
-                          {selectedTable.columns
-                            .filter((c) => !c.editable)
-                            .map((col) => (
-                              <div
-                                key={col.name}
-                                className="px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs"
-                              >
-                                <dt className="font-mono text-slateMuted">{col.name}</dt>
-                                <dd className="font-mono text-frost break-all sm:text-right">
-                                  {detailRow[col.name] !== null && detailRow[col.name] !== undefined
-                                    ? String(detailRow[col.name])
-                                    : '-'}
-                                </dd>
-                              </div>
-                            ))}
-                        </dl>
-                      </div>
-
-                      {/* Editable columns */}
-                      {selectedTable.canUpdate && (
-                        <form onSubmit={handleSaveEdit} className="space-y-4">
-                          <h4 className="text-xs font-mono uppercase text-slateMuted">
-                            Kolom Allowlist Dapat Diedit
-                          </h4>
-                          <div className="space-y-3">
-                            {selectedTable.columns
-                              .filter((c) => c.editable)
-                              .map((col) => {
-                                const inputId = `edit-col-${col.name}`;
-                                const val = editDraft[col.name];
-                                return (
-                                  <div key={col.name} className="space-y-1">
-                                    <label
-                                      htmlFor={inputId}
-                                      className="flex items-center justify-between text-xs font-semibold text-frost"
-                                    >
-                                      <span>
-                                        {col.label}{' '}
-                                        <span className="font-mono text-[11px] text-slateMuted">
-                                          ({col.name})
-                                        </span>
-                                      </span>
-                                      <span className="font-mono text-[10px] text-slateMuted">
-                                        {col.type}
-                                        {col.nullable ? ' · nullable' : ''}
-                                      </span>
-                                    </label>
-
-                                    {col.type === 'boolean' ? (
-                                      <label className="min-h-[44px] px-3 rounded-xl bg-obsidian border border-white/15 flex items-center gap-2.5 text-xs text-frost">
-                                        <input
-                                          id={inputId}
-                                          type="checkbox"
-                                          checked={Boolean(val)}
-                                          onChange={(e) =>
-                                            setEditDraft((prev) => ({
-                                              ...prev,
-                                              [col.name]: e.target.checked,
-                                            }))
-                                          }
-                                          className="w-4 h-4 accent-alabaster"
-                                        />
-                                        <span>{Boolean(val) ? 'Aktif (true)' : 'Nonaktif (false)'}</span>
-                                      </label>
-                                    ) : col.type === 'enum' && col.enumValues ? (
-                                      <select
-                                        id={inputId}
-                                        value={typeof val === 'string' ? val : ''}
-                                        onChange={(e) =>
-                                          setEditDraft((prev) => ({
-                                            ...prev,
-                                            [col.name]: e.target.value,
-                                          }))
-                                        }
-                                        className="w-full min-h-[44px] px-3 rounded-xl bg-obsidian border border-white/15 text-sm text-frost"
-                                      >
-                                        {col.nullable && <option value="">(Kosong / NULL)</option>}
-                                        {col.enumValues.map((opt) => (
-                                          <option key={opt} value={opt}>
-                                            {opt}
-                                          </option>
-                                        ))}
-                                      </select>
-                                    ) : (
-                                      <input
-                                        id={inputId}
-                                        type={col.type === 'integer' || col.type === 'number' ? 'number' : 'text'}
-                                        step={col.type === 'number' ? 'any' : col.type === 'integer' ? '1' : undefined}
-                                        min={col.min ?? undefined}
-                                        max={col.max ?? undefined}
-                                        maxLength={col.maxLength ?? undefined}
-                                        value={typeof val === 'string' ? val : ''}
-                                        onChange={(e) =>
-                                          setEditDraft((prev) => ({
-                                            ...prev,
-                                            [col.name]: e.target.value,
-                                          }))
-                                        }
-                                        placeholder={
-                                          col.type === 'timestamptz'
-                                            ? 'YYYY-MM-DDTHH:mm:ssZ (kosongkan untuk NULL)'
-                                            : col.httpsOnly
-                                              ? 'https://...'
-                                              : ''
-                                        }
-                                        className="w-full min-h-[44px] px-3 rounded-xl bg-obsidian border border-white/15 text-sm text-frost font-mono placeholder:text-slateMuted"
-                                      />
-                                    )}
-                                  </div>
-                                );
-                              })}
-                          </div>
-
-                          <div className="space-y-1">
-                            <label htmlFor="edit-audit-reason" className="block text-xs font-semibold text-frost">
-                              Alasan Perubahan (dicatat ke admin_audit_logs)
-                            </label>
-                            <input
-                              id="edit-audit-reason"
-                              type="text"
-                              value={editReason}
-                              onChange={(e) => setEditReason(e.target.value)}
-                              maxLength={500}
-                              placeholder="Contoh: Koreksi tier langganan setelah verifikasi pembayaran"
-                              className="w-full min-h-[44px] px-3 rounded-xl bg-obsidian border border-white/15 text-xs text-frost placeholder:text-slateMuted"
-                            />
-                          </div>
-
-                          <button
-                            type="submit"
-                            disabled={isMutating}
-                            className="w-full min-h-[44px] px-4 rounded-xl bg-alabaster text-ctaInk hover:bg-alabaster/90 text-sm font-bold disabled:opacity-50"
-                          >
-                            {isMutating ? 'Menyimpan...' : 'Simpan Perubahan (Teraudit)'}
-                          </button>
-                        </form>
-                      )}
-
-                      {/* Destructive / Soft Delete Section */}
-                      {selectedTable.deleteMode !== 'none' && (
-                        <div className="pt-4 border-t border-white/10 space-y-3">
-                          <div className="flex items-center justify-between gap-2">
-                            <h4 className="text-xs font-mono uppercase text-warningText">
-                              {selectedTable.deleteMode === 'soft'
-                                ? 'Hapus Lunak (Soft Delete)'
-                                : 'Hapus Permanen (Konfirmasi Ganda)'}
-                            </h4>
-                            {!deleteOpen && (
-                              <button
-                                type="button"
-                                onClick={() => setDeleteOpen(true)}
-                                className="min-h-[44px] px-3 rounded-xl border border-warning/40 bg-warning/10 text-xs font-semibold text-warningText hover:bg-warning/20 inline-flex items-center gap-1.5"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                                <span>
-                                  {selectedTable.softDeleteLabel ?? 'Hapus Baris'}
-                                </span>
-                              </button>
-                            )}
-                          </div>
-
-                          {deleteOpen && (
-                            <form
-                              onSubmit={handleDeleteSubmit}
-                              className="rounded-xl bg-warning/10 border border-warning/35 p-4 space-y-3"
-                            >
-                              <div className="space-y-1">
-                                <label htmlFor="delete-reason-input" className="block text-xs font-semibold text-frost">
-                                  Alasan Penghapusan (wajib, min. 3 karakter)
-                                </label>
-                                <input
-                                  id="delete-reason-input"
-                                  type="text"
-                                  required
-                                  minLength={3}
-                                  maxLength={500}
-                                  value={deleteReason}
-                                  onChange={(e) => setDeleteReason(e.target.value)}
-                                  placeholder="Jelaskan alasan penghapusan untuk audit..."
-                                  className="w-full min-h-[44px] px-3 rounded-xl bg-obsidian border border-white/15 text-xs text-frost"
-                                />
-                              </div>
-
-                              {selectedTable.deleteMode === 'typed_confirm' && (
-                                <div className="space-y-1">
-                                  <label
-                                    htmlFor="delete-typed-confirm"
-                                    className="block text-xs text-frost"
-                                  >
-                                    Ketik persis kalimat berikut untuk konfirmasi:{' '}
-                                    <code className="font-mono text-warningText font-bold select-all">
-                                      {expectedDeletePhrase}
-                                    </code>
-                                  </label>
-                                  <input
-                                    id="delete-typed-confirm"
-                                    type="text"
-                                    required
-                                    value={deleteConfirmInput}
-                                    onChange={(e) => setDeleteConfirmInput(e.target.value)}
-                                    placeholder={expectedDeletePhrase}
-                                    className="w-full min-h-[44px] px-3 rounded-xl bg-obsidian border border-warning/40 text-xs font-mono text-frost"
-                                  />
-                                </div>
-                              )}
-
-                              <div className="flex items-center gap-2">
-                                <button
-                                  type="submit"
-                                  disabled={
-                                    isMutating ||
-                                    deleteReason.trim().length < 3 ||
-                                    (selectedTable.deleteMode === 'typed_confirm' &&
-                                      deleteConfirmInput.trim() !== expectedDeletePhrase)
-                                  }
-                                  className="min-h-[44px] px-4 rounded-xl bg-warning text-ctaInk font-bold text-xs disabled:opacity-40"
-                                >
-                                  {isMutating
-                                    ? 'Memproses...'
-                                    : selectedTable.deleteMode === 'soft'
-                                      ? 'Konfirmasi Soft-Delete'
-                                      : 'Konfirmasi Hapus Permanen'}
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setDeleteOpen(false)}
-                                  className="min-h-[44px] px-3 rounded-xl border border-white/15 text-xs font-semibold text-slateMuted hover:text-frost"
-                                >
-                                  Batal
-                                </button>
-                              </div>
-                            </form>
-                          )}
-                        </div>
-                      )}
-                    </>
-                  )}
-                </>
-              )}
-            </div>
+      <div role="status" className="fixed inset-x-4 bottom-4 z-40 flex justify-center pointer-events-none">
+        {notice && (
+          <div className="pointer-events-auto flex max-w-xl items-center gap-3 rounded-xl bg-card border border-white/15 py-1 pl-4 pr-1 text-sm text-frost">
+            {notice}
+            <button
+              type="button"
+              onClick={() => setNotice(null)}
+              aria-label="Tutup pemberitahuan"
+              className="min-w-[44px] min-h-[44px] flex items-center justify-center text-slateMuted hover:text-frost"
+            >
+              <X className="w-4 h-4" aria-hidden="true" />
+            </button>
           </div>
-        </div>
+        )}
+      </div>
+
+      {(panel?.kind === 'row' || panel?.kind === 'create') && (
+        <DbRowDrawer
+          key={panel.kind === 'row' ? panel.id : 'create'}
+          table={table}
+          rowId={panel.kind === 'row' ? panel.id : null}
+          onClose={() => setPanel(null)}
+          onSaved={(message) => {
+            setPanel(null);
+            setNotice(message);
+            reload();
+          }}
+          onManageSubscription={(userId) => setPanel({ kind: 'subscription', userId })}
+        />
       )}
-
-      {/* Create New Row Modal */}
-      {createOpen && selectedTable.canCreate && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="db-create-title"
-        >
-          <div className="fixed inset-0 bg-black/75" onClick={() => setCreateOpen(false)} />
-          <div className="relative z-10 w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-surface border border-white/15 p-5 space-y-4">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <p className="text-[11px] font-mono uppercase text-slateMuted">{selectedTable.name}</p>
-                <h3 id="db-create-title" className="text-lg font-extrabold text-frost">
-                  Tambah Baris Baru
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setCreateOpen(false)}
-                aria-label="Tutup dialog tambah baris"
-                className="min-w-[44px] min-h-[44px] rounded-xl flex items-center justify-center text-slateMuted hover:text-frost"
-              >
-                <X className="w-5 h-5" aria-hidden="true" />
-              </button>
-            </div>
-
-            {createError && (
-              <div
-                role="alert"
-                className="rounded-xl bg-warning/10 border border-warning/35 p-3 text-xs text-frost flex items-start gap-2"
-              >
-                <AlertCircle className="w-4 h-4 text-warningText shrink-0 mt-0.5" aria-hidden="true" />
-                <span>{createError}</span>
-              </div>
-            )}
-
-            <form onSubmit={handleCreateSubmit} className="space-y-3">
-              {selectedTable.columns
-                .filter((c) => c.creatable)
-                .map((col) => {
-                  const inputId = `create-col-${col.name}`;
-                  const val = createDraft[col.name];
-                  return (
-                    <div key={col.name} className="space-y-1">
-                      <label htmlFor={inputId} className="block text-xs font-semibold text-frost">
-                        {col.label}
-                        {col.requiredOnCreate && <span className="text-warningText ml-1">*</span>}
-                        <span className="font-mono text-[11px] text-slateMuted ml-1.5">
-                          ({col.name} · {col.type})
-                        </span>
-                      </label>
-
-                      {col.type === 'boolean' ? (
-                        <label className="min-h-[44px] px-3 rounded-xl bg-obsidian border border-white/15 flex items-center gap-2 text-xs text-frost">
-                          <input
-                            id={inputId}
-                            type="checkbox"
-                            checked={Boolean(val)}
-                            onChange={(e) =>
-                              setCreateDraft((prev) => ({ ...prev, [col.name]: e.target.checked }))
-                            }
-                            className="w-4 h-4 accent-alabaster"
-                          />
-                          <span>{Boolean(val) ? 'Ya (true)' : 'Tidak (false)'}</span>
-                        </label>
-                      ) : col.type === 'enum' && col.enumValues ? (
-                        <select
-                          id={inputId}
-                          required={col.requiredOnCreate}
-                          value={typeof val === 'string' ? val : ''}
-                          onChange={(e) =>
-                            setCreateDraft((prev) => ({ ...prev, [col.name]: e.target.value }))
-                          }
-                          className="w-full min-h-[44px] px-3 rounded-xl bg-obsidian border border-white/15 text-sm text-frost"
-                        >
-                          {col.nullable && <option value="">(Kosong)</option>}
-                          {col.enumValues.map((opt) => (
-                            <option key={opt} value={opt}>
-                              {opt}
-                            </option>
-                          ))}
-                        </select>
-                      ) : (
-                        <input
-                          id={inputId}
-                          type={col.type === 'integer' || col.type === 'number' ? 'number' : 'text'}
-                          required={col.requiredOnCreate}
-                          step={col.type === 'number' ? 'any' : col.type === 'integer' ? '1' : undefined}
-                          value={typeof val === 'string' ? val : ''}
-                          onChange={(e) =>
-                            setCreateDraft((prev) => ({ ...prev, [col.name]: e.target.value }))
-                          }
-                          className="w-full min-h-[44px] px-3 rounded-xl bg-obsidian border border-white/15 text-sm font-mono text-frost"
-                        />
-                      )}
-                    </div>
-                  );
-                })}
-
-              <div className="space-y-1">
-                <label htmlFor="create-audit-reason" className="block text-xs font-semibold text-frost">
-                  Catatan Audit (opsional)
-                </label>
-                <input
-                  id="create-audit-reason"
-                  type="text"
-                  maxLength={500}
-                  value={createReason}
-                  onChange={(e) => setCreateReason(e.target.value)}
-                  placeholder="Alasan penambahan baris baru..."
-                  className="w-full min-h-[44px] px-3 rounded-xl bg-obsidian border border-white/15 text-xs text-frost"
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setCreateOpen(false)}
-                  className="min-h-[44px] px-4 rounded-xl border border-white/15 text-xs font-semibold text-slateMuted hover:text-frost"
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  disabled={isMutating}
-                  className="min-h-[44px] px-5 rounded-xl bg-alabaster text-ctaInk font-bold text-xs disabled:opacity-50"
-                >
-                  {isMutating ? 'Menyimpan...' : 'Simpan Baris'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+      {panel?.kind === 'schema' && <DbSchemaDrawer table={table} onClose={() => setPanel(null)} />}
+      {panel?.kind === 'subscription' && (
+        <SubscriptionDrawer userId={panel.userId} onClose={() => setPanel(null)} onChanged={reload} />
       )}
     </div>
+  );
+}
+
+function Cell({ col, value }: { col: AdminDbColumnDescriptor; value: unknown }) {
+  const base = 'px-4 py-2.5 max-w-[260px] truncate whitespace-nowrap';
+  if (value === null || value === undefined) {
+    return <td className={cn(base, 'font-mono text-xs text-slateMuted')}>NULL</td>;
+  }
+  if (isNumeric(col)) {
+    return <td className={cn(base, 'text-right tabular-nums text-frost')}>{Number(value).toLocaleString('id-ID')}</td>;
+  }
+  const text =
+    col.type === 'boolean'
+      ? value
+        ? 'Ya'
+        : 'Tidak'
+      : col.type === 'timestamptz'
+        ? formatAdminTimestamp(String(value))
+        : Array.isArray(value)
+          ? `${value.length} butir`
+          : String(value);
+  return (
+    <td
+      title={Array.isArray(value) ? value.join(', ') : text}
+      className={cn(base, col.type === 'uuid' ? 'font-mono text-xs text-slateMuted' : 'text-frost')}
+    >
+      {text}
+    </td>
   );
 }
