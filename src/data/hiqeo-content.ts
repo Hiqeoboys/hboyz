@@ -10,7 +10,6 @@ export interface PlanBenefitItem {
 export interface HiqeoPlanDefinition {
   id: HiqeoPlanId;
   tabLabel: string;
-  overline: string;
   name: string;
   priceAmountIdr: number;
   priceDisplay: string;
@@ -23,7 +22,6 @@ export const HIQEO_PLANS: readonly HiqeoPlanDefinition[] = [
   {
     id: 'free',
     tabLabel: 'Free',
-    overline: 'PAKET DASAR · GRATIS',
     name: 'Hiqeo Free',
     priceAmountIdr: 0,
     priceDisplay: '0',
@@ -52,7 +50,6 @@ export const HIQEO_PLANS: readonly HiqeoPlanDefinition[] = [
   {
     id: 'starter',
     tabLabel: 'Starter',
-    overline: 'HIQEO PLUS · STARTER',
     name: 'Hiqeo Plus Starter',
     priceAmountIdr: 7900,
     priceDisplay: '7.900',
@@ -76,7 +73,6 @@ export const HIQEO_PLANS: readonly HiqeoPlanDefinition[] = [
   {
     id: 'pelajar',
     tabLabel: 'Pelajar',
-    overline: 'HIQEO PLUS · PELAJAR',
     name: 'Hiqeo Plus Pelajar',
     priceAmountIdr: 79000,
     priceDisplay: '79.000',
@@ -112,7 +108,6 @@ export const HIQEO_PLANS: readonly HiqeoPlanDefinition[] = [
   {
     id: 'tahunan',
     tabLabel: 'Tahunan',
-    overline: 'HIQEO PLUS · TAHUNAN',
     name: 'Hiqeo Plus Tahunan',
     priceAmountIdr: 149000,
     priceDisplay: '149.000',

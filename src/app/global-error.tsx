@@ -21,9 +21,9 @@ export default function GlobalError({
 
   return (
     <html lang="id" className="dark">
-      <body className="font-sans bg-[#080B12] text-[#EEF2F7] min-h-screen flex items-center justify-center p-6">
-        <div className="w-full max-w-md rounded-2xl bg-[#161B27] border border-white/15 p-7 shadow-2xl">
-          <div className="w-11 h-11 rounded-xl bg-sosCrimson/15 border border-sosCrimson/30 flex items-center justify-center text-sosCrimson">
+      <body className="font-sans bg-obsidian text-frost min-h-screen flex items-center justify-center p-6">
+        <div className="w-full max-w-md rounded-2xl bg-surface border border-white/15 p-7 shadow-2xl">
+          <div className="w-11 h-11 rounded-xl bg-warning/15 border border-warning/30 flex items-center justify-center text-warningText">
             <AlertTriangle className="w-5 h-5" aria-hidden="true" />
           </div>
           <h1 className="mt-5 text-xl font-extrabold tracking-tight text-frost">
@@ -41,7 +41,7 @@ export default function GlobalError({
             <button
               type="button"
               onClick={() => reset()}
-              className="min-h-[44px] px-5 rounded-xl bg-alpineTeal text-obsidian text-sm font-bold inline-flex items-center gap-2 hover:bg-alpineTeal/90 transition-colors"
+              className="min-h-[44px] px-5 rounded-xl bg-alabaster text-ctaInk text-sm font-bold inline-flex items-center gap-2 hover:bg-alabaster/90 transition-colors"
             >
               <RotateCcw className="w-4 h-4" aria-hidden="true" />
               <span>Muat ulang</span>

@@ -125,7 +125,7 @@ export function HiqeoHeader() {
                 className="peer w-11 h-11 rounded-full flex items-center justify-center text-frost/85 hover:text-frost hover:bg-white/10 transition-colors"
               >
                 {user ? (
-                  <span className="w-7 h-7 rounded-full bg-[#111927] border-[1.5px] border-alpineTeal text-alpineTeal text-[11px] font-bold flex items-center justify-center">
+                  <span className="w-7 h-7 rounded-full bg-secondary border-[1.5px] border-alabaster text-alabaster text-[11px] font-bold flex items-center justify-center">
                     {initialLetter}
                   </span>
                 ) : (
@@ -134,7 +134,7 @@ export function HiqeoHeader() {
               </button>
               <span
                 aria-hidden="true"
-                className="pointer-events-none opacity-0 peer-hover:opacity-100 peer-focus-visible:opacity-100 transition-opacity duration-150 motion-reduce:transition-none absolute right-0 top-full mt-2 z-50 max-w-[160px] truncate whitespace-nowrap rounded-lg bg-[#0B0F19] border border-white/15 px-2.5 py-1 font-mono text-[11px] text-frost shadow-lg"
+                className="pointer-events-none opacity-0 peer-hover:opacity-100 peer-focus-visible:opacity-100 transition-opacity duration-150 motion-reduce:transition-none absolute right-0 top-full mt-2 z-50 max-w-[160px] truncate whitespace-nowrap rounded-lg bg-surface border border-white/15 px-2.5 py-1 font-mono text-[11px] text-frost shadow-lg"
               >
                 {tooltipText}
               </span>
@@ -182,7 +182,7 @@ export function HiqeoHeader() {
                       {isActive && (
                         <span
                           aria-hidden="true"
-                          className="w-2 h-2 rounded-full bg-alpineTeal shrink-0"
+                          className="w-2 h-2 rounded-full bg-alabaster shrink-0"
                         />
                       )}
                     </TransitionLink>
@@ -196,7 +196,7 @@ export function HiqeoHeader() {
                 href="/#unduh"
                 tabIndex={open ? 0 : -1}
                 onClick={() => setOpen(false)}
-                className="w-full min-h-[44px] rounded-full bg-alabaster hover:bg-white text-ctaInk text-[13px] font-bold px-5 flex items-center justify-center transition-colors"
+                className="w-full min-h-[44px] rounded-full bg-alabaster hover:bg-alabaster/90 text-ctaInk text-[13px] font-bold px-5 flex items-center justify-center transition-colors"
               >
                 Unduh Aplikasi
               </TransitionLink>

@@ -244,9 +244,9 @@ export function VerificationsManager({
       {loadError && (
         <div
           role="alert"
-          className="rounded-xl bg-sosCrimson/10 border border-sosCrimson/35 p-4 flex items-center gap-3 text-xs text-frost"
+          className="rounded-xl bg-warning/10 border border-warning/35 p-4 flex items-center gap-3 text-xs text-frost"
         >
-          <AlertCircle className="w-4 h-4 text-sosCrimson shrink-0" aria-hidden="true" />
+          <AlertCircle className="w-4 h-4 text-warningText shrink-0" aria-hidden="true" />
           <span>Gagal memuat tabel student_verifications: {loadError}</span>
         </div>
       )}
@@ -263,7 +263,7 @@ export function VerificationsManager({
                 className={cn(
                   'min-h-[44px] px-3.5 rounded-xl text-xs font-semibold border transition-colors',
                   statusFilter === f.value
-                    ? 'bg-alpineTeal/15 text-alpineTeal border-alpineTeal/35'
+                    ? 'bg-alabaster text-ctaInk border-alabaster'
                     : 'bg-obsidian/60 text-slateMuted border-white/10 hover:text-frost'
                 )}
               >
@@ -285,7 +285,7 @@ export function VerificationsManager({
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Cari kampus, domain, NIM, username..."
                 aria-label="Cari pengajuan verifikasi"
-                className="w-full min-h-[44px] pl-9 pr-3 rounded-xl bg-obsidian border border-white/15 text-sm text-frost placeholder:text-slateMuted/60 focus:border-alpineTeal"
+                className="w-full min-h-[44px] pl-9 pr-3 rounded-xl bg-obsidian border border-white/15 text-sm text-frost placeholder:text-slateMuted focus:border-alabaster"
               />
             </div>
           </div>
@@ -344,7 +344,7 @@ export function VerificationsManager({
                       key={row.id}
                       className={cn(
                         'transition-colors hover:bg-white/[0.04]',
-                        activeRow && 'bg-alpineTeal/[0.07]'
+                        activeRow && 'bg-alabaster/[0.07]'
                       )}
                     >
                       <td className="py-3.5 px-4 font-mono text-xs text-slateMuted whitespace-nowrap">
@@ -354,7 +354,7 @@ export function VerificationsManager({
                         <button
                           type="button"
                           onClick={() => setSelectedId(row.id)}
-                          className="w-full min-h-[44px] text-left rounded-lg py-1 text-xs font-semibold text-frost hover:text-alpineTeal transition-colors"
+                          className="w-full min-h-[44px] text-left rounded-lg py-1 text-xs font-semibold text-frost hover:underline underline-offset-4 transition-colors"
                         >
                           {row.full_name || formatProfileLabel(applicant, row.user_id)}
                         </button>
@@ -453,7 +453,7 @@ export function VerificationsManager({
                 <span className="font-mono uppercase text-slateMuted">
                   {isSelectedAcademicEmail ? 'Domain Email Akademik' : 'NIM / Kartu Pelajar'}
                 </span>
-                <div className="mt-0.5 font-mono text-sm text-alpineTeal">
+                <div className="mt-0.5 font-mono text-sm text-alabaster">
                   {isSelectedAcademicEmail
                     ? selected.academic_email_domain || selected.institution_name
                     : selected.student_id_number || '-'}
@@ -485,7 +485,7 @@ export function VerificationsManager({
               <div className="rounded-xl bg-obsidian border border-white/10 min-h-[220px] flex items-center justify-center p-3 overflow-hidden">
                 {isSelectedAcademicEmail ? (
                   <div className="text-center space-y-2 px-4">
-                    <CheckCircle2 className="w-7 h-7 text-alpineTeal mx-auto" aria-hidden="true" />
+                    <CheckCircle2 className="w-7 h-7 text-alabaster mx-auto" aria-hidden="true" />
                     <p className="text-xs font-medium text-frost">
                       Terverifikasi otomatis melalui OTP email akademik. Tidak ada foto KTM yang disimpan.
                     </p>
@@ -499,12 +499,12 @@ export function VerificationsManager({
                   </div>
                 ) : docLoading ? (
                   <div className="flex items-center gap-2 text-xs text-slateMuted">
-                    <Loader2 className="w-4 h-4 animate-spin text-alpineTeal" aria-hidden="true" />
+                    <Loader2 className="w-4 h-4 animate-spin text-alabaster" aria-hidden="true" />
                     <span>Membuat tautan terotentikasi...</span>
                   </div>
                 ) : docError ? (
                   <div className="text-center space-y-1 px-4">
-                    <p className="text-xs text-sosCrimson">{docError}</p>
+                    <p className="text-xs text-warningText">{docError}</p>
                     <p className="text-[11px] font-mono text-slateMuted break-all">
                       {selected.document_bucket}/{selected.document_path}
                     </p>
@@ -527,7 +527,7 @@ export function VerificationsManager({
                         href={signedUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="min-h-[44px] px-2 text-xs font-mono text-alpineTeal hover:underline inline-flex items-center gap-1"
+                        className="min-h-[44px] px-2 text-xs font-mono text-alabaster hover:underline inline-flex items-center gap-1"
                       >
                         <span>Buka ukuran penuh</span>
                         <ExternalLink className="w-3 h-3" aria-hidden="true" />
@@ -536,7 +536,7 @@ export function VerificationsManager({
                   </div>
                 ) : signedUrl ? (
                   <div className="text-center space-y-3">
-                    <FileText className="w-8 h-8 text-alpineTeal mx-auto" aria-hidden="true" />
+                    <FileText className="w-8 h-8 text-alabaster mx-auto" aria-hidden="true" />
                     <p className="text-xs text-slateMuted">
                       Berkas bukan pratinjau gambar standar (kemungkinan PDF).
                     </p>
@@ -544,7 +544,7 @@ export function VerificationsManager({
                       href={signedUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="min-h-[44px] px-4 rounded-xl bg-alpineTeal/15 border border-alpineTeal/35 text-xs font-bold text-alpineTeal inline-flex items-center gap-2"
+                      className="min-h-[44px] px-4 rounded-xl bg-secondary border border-white/15 text-xs font-bold text-frost inline-flex items-center gap-2"
                     >
                       <span>Buka Dokumen di Tab Baru</span>
                       <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
@@ -568,7 +568,7 @@ export function VerificationsManager({
                   value={rejectionReason}
                   onChange={(e) => setRejectionReason(e.target.value)}
                   placeholder="Contoh: Foto KTM buram atau masa berlaku habis"
-                  className="w-full min-h-[44px] rounded-xl bg-obsidian border border-white/15 px-3.5 text-sm text-frost placeholder:text-slateMuted/60 focus:border-alpineTeal"
+                  className="w-full min-h-[44px] rounded-xl bg-obsidian border border-white/15 px-3.5 text-sm text-frost placeholder:text-slateMuted focus:border-alabaster"
                 />
               </div>
 
@@ -585,7 +585,7 @@ export function VerificationsManager({
                   value={adminNotes}
                   onChange={(e) => setAdminNotes(e.target.value)}
                   placeholder="Catatan verifikasi opsional..."
-                  className="w-full rounded-xl bg-obsidian border border-white/15 p-3 text-sm text-frost placeholder:text-slateMuted/60 focus:border-alpineTeal"
+                  className="w-full rounded-xl bg-obsidian border border-white/15 p-3 text-sm text-frost placeholder:text-slateMuted focus:border-alabaster"
                 />
               </div>
             </div>
@@ -597,7 +597,7 @@ export function VerificationsManager({
                   'rounded-xl px-4 py-3 text-xs border flex items-center gap-2',
                   feedback.ok
                     ? 'bg-emeraldCheck/10 border-emeraldCheck/35 text-emeraldCheck'
-                    : 'bg-sosCrimson/10 border-sosCrimson/35 text-sosCrimson'
+                    : 'bg-warning/10 border-warning/35 text-warningText'
                 )}
               >
                 {feedback.ok ? (
@@ -610,7 +610,7 @@ export function VerificationsManager({
             )}
 
             {isSelectedAcademicEmail && (
-              <div className="rounded-xl bg-alpineTeal/10 border border-alpineTeal/25 px-4 py-3 text-xs text-frost/90">
+              <div className="rounded-xl bg-alabaster/10 border border-alabaster/25 px-4 py-3 text-xs text-frost/90">
                 Verifikasi ini disetujui otomatis oleh sistem OTP email akademik dan tidak memerlukan peninjauan manual. Gunakan tombol Reject hanya jika perlu mencabut akses karena penyalahgunaan.
               </div>
             )}
@@ -634,7 +634,7 @@ export function VerificationsManager({
                 type="button"
                 disabled={isPending}
                 onClick={() => submitDecision('rejected')}
-                className="min-h-[46px] px-4 rounded-xl bg-sosCrimson/15 border border-sosCrimson/40 text-sosCrimson text-sm font-bold inline-flex items-center justify-center gap-2 hover:bg-sosCrimson/25 transition-colors disabled:opacity-50"
+                className="min-h-[46px] px-4 rounded-xl bg-warning/15 border border-warning/40 text-warningText text-sm font-bold inline-flex items-center justify-center gap-2 hover:bg-warning/25 transition-colors disabled:opacity-50"
               >
                 {isPending ? (
                   <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />

@@ -22,7 +22,7 @@ export function LegalSection({ id, number, title, children }: LegalSectionProps)
         id={headingId}
         className="font-sans font-bold text-[clamp(1.25rem,2vw,1.5rem)] leading-[1.3] tracking-[-0.015em] text-frost flex flex-wrap items-baseline gap-x-3 gap-y-1"
       >
-        <span className="font-mono text-sm font-bold text-alpineTeal shrink-0">{number}</span>
+        <span className="font-mono text-sm font-bold text-alabaster shrink-0">{number}</span>
         <span>{title}</span>
       </h2>
       <div className="space-y-4">{children}</div>
@@ -60,7 +60,7 @@ export function LegalParagraph({
   className?: string;
 }) {
   return (
-    <p className={cn('text-[15px] sm:text-[16px] leading-[1.78] text-[#C2CBD8]', className)}>
+    <p className={cn('text-[15px] sm:text-[16px] leading-[1.78] text-slateMuted', className)}>
       {children}
     </p>
   );
@@ -78,7 +78,7 @@ export function LegalList({ items, ordered = false, className }: LegalListProps)
   return (
     <ListTag
       className={cn(
-        'space-y-2.5 pl-5 text-[15px] sm:text-[16px] leading-[1.75] text-[#C2CBD8]',
+        'space-y-2.5 pl-5 text-[15px] sm:text-[16px] leading-[1.75] text-slateMuted',
         ordered ? 'list-decimal' : 'list-disc',
         className,
       )}
@@ -108,7 +108,7 @@ export function LegalTable({
   return (
     <div className="space-y-2 pt-1">
       <div
-        className="w-full overflow-x-auto rounded-xl border border-white/15 bg-[#0D121D]"
+        className="w-full overflow-x-auto rounded-xl border border-white/15 bg-surface"
         tabIndex={0}
         role="region"
         aria-label={caption}
@@ -136,7 +136,7 @@ export function LegalTable({
                     key={cellIndex}
                     className={cn(
                       'px-4 py-3.5 text-sm leading-relaxed align-top break-words',
-                      cellIndex === 0 ? 'font-semibold text-frost' : 'text-[#C2CBD8]',
+                      cellIndex === 0 ? 'font-semibold text-frost' : 'text-slateMuted',
                     )}
                   >
                     {cell}
@@ -168,13 +168,13 @@ export function LegalCallout({ id, variant, label, title, children }: LegalCallo
 
   const containerStyle =
     variant === 'danger'
-      ? 'bg-[#1C1217] border border-sosCrimson/45 border-l-4 border-l-sosCrimson'
+      ? 'bg-warning/[0.14] border border-warning/45 border-l-4 border-l-warning'
       : variant === 'action'
-        ? 'bg-[#0D121D] border border-alpineTeal/40 border-l-4 border-l-alpineTeal'
+        ? 'bg-surface border border-alabaster/40 border-l-4 border-l-alabaster'
         : 'bg-surface border border-white/15';
 
-  const labelStyle = variant === 'danger' ? 'text-[#FCA5A5]' : 'text-alpineTeal';
-  const bodyStyle = variant === 'danger' ? 'text-frost' : 'text-[#C2CBD8]';
+  const labelStyle = variant === 'danger' ? 'text-warningText' : 'text-alabaster';
+  const bodyStyle = variant === 'danger' ? 'text-frost' : 'text-slateMuted';
 
   return (
     <aside

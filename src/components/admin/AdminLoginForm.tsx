@@ -80,7 +80,7 @@ export function AdminLoginForm({
       <div className="w-full max-w-[420px] rounded-2xl bg-surface border border-white/10 p-7 shadow-2xl">
         <div className="flex items-center justify-between">
           <HiqeoBrandMark />
-          <span className="px-2.5 py-1 rounded-md bg-alpineTeal/10 border border-alpineTeal/25 text-[11px] font-mono uppercase tracking-[0.14em] text-alpineTeal">
+          <span className="px-2.5 py-1 rounded-md bg-secondary border border-white/15 text-[11px] font-mono uppercase tracking-[0.14em] text-frost">
             Ops Admin
           </span>
         </div>
@@ -94,8 +94,8 @@ export function AdminLoginForm({
         </p>
 
         {!apiReady && (
-          <div className="mt-4 rounded-xl bg-amber-400/10 border border-amber-400/30 px-4 py-3 text-xs text-frost flex items-start gap-2.5">
-            <ShieldAlert className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" aria-hidden="true" />
+          <div className="mt-4 rounded-xl bg-zoneClimb/10 border border-zoneClimb/30 px-4 py-3 text-xs text-frost flex items-start gap-2.5">
+            <ShieldAlert className="w-4 h-4 text-zoneClimb shrink-0 mt-0.5" aria-hidden="true" />
             <span>
               {missingBffSecret ? (
                 <>
@@ -115,7 +115,7 @@ export function AdminLoginForm({
         {errorMsg && (
           <div
             role="alert"
-            className="mt-4 rounded-xl bg-sosCrimson/10 border border-sosCrimson/35 px-4 py-3 text-xs text-frost leading-relaxed"
+            className="mt-4 rounded-xl bg-warning/10 border border-warning/35 px-4 py-3 text-xs text-frost leading-relaxed"
           >
             {errorMsg}
           </div>
@@ -137,7 +137,7 @@ export function AdminLoginForm({
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="ops@hiqeo.id"
-              className="w-full min-h-[44px] rounded-xl bg-obsidian border border-white/15 px-3.5 text-sm text-frost placeholder:text-slateMuted/60 focus:border-alpineTeal"
+              className="w-full min-h-[44px] rounded-xl bg-obsidian border border-white/15 px-3.5 text-sm text-frost placeholder:text-slateMuted focus:border-alabaster"
             />
           </div>
 
@@ -156,14 +156,14 @@ export function AdminLoginForm({
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Masukkan kata sandi"
-              className="w-full min-h-[44px] rounded-xl bg-obsidian border border-white/15 px-3.5 text-sm text-frost placeholder:text-slateMuted/60 focus:border-alpineTeal"
+              className="w-full min-h-[44px] rounded-xl bg-obsidian border border-white/15 px-3.5 text-sm text-frost placeholder:text-slateMuted focus:border-alabaster"
             />
           </div>
 
           <button
             type="submit"
             disabled={submitting !== null || !apiReady}
-            className="w-full min-h-[46px] rounded-xl bg-alabaster text-ctaInk text-sm font-bold inline-flex items-center justify-center gap-2 hover:bg-white transition-colors disabled:opacity-50"
+            className="w-full min-h-[46px] rounded-xl bg-alabaster text-ctaInk text-sm font-bold inline-flex items-center justify-center gap-2 hover:bg-alabaster/90 transition-colors disabled:opacity-50"
           >
             {submitting === 'email' ? (
               <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />

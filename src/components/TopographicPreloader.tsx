@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { HiqeoBrandMark } from '@/components/HiqeoBrandMark';
+import { PRISM } from '@/config/palette';
 
 const CONTOUR_LINES = [
   'M -40 720 Q 260 660 560 690 T 1180 650 T 1520 710',
@@ -103,7 +104,7 @@ export function TopographicPreloader() {
               pathsRef.current[idx] = el;
             }}
             d={d}
-            stroke={idx === 3 ? '#2DD4BF' : '#EEF2F7'}
+            stroke={idx === 3 ? PRISM.primary : PRISM.textPrimary}
             strokeWidth={idx % 3 === 0 ? 1.6 : 1}
             strokeOpacity={idx === 3 ? 0.65 : 0.35}
             style={{ opacity: 0 }}

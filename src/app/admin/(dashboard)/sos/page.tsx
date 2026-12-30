@@ -69,7 +69,7 @@ export default async function AdminSosPage({
   return (
     <div className="space-y-6">
       <div>
-        <p className="text-xs font-mono uppercase tracking-[0.16em] text-sosCrimson">
+        <p className="text-xs font-mono uppercase tracking-[0.16em] text-warningText">
           Emergency Audit Trail
         </p>
         <h1 className="mt-1 text-2xl sm:text-3xl font-extrabold tracking-tight text-frost">

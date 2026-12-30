@@ -49,10 +49,10 @@ export async function sendAdminAlertWebhook(
   if (isDiscordHost) {
     const color =
       payload.severity === 'critical'
-        ? 0xf87171
+        ? 0xe0705c
         : payload.severity === 'warning'
-          ? 0xfbbf24
-          : 0x2dd4bf;
+          ? 0xf2a65a
+          : 0xf4f1ea;
 
     body = {
       username: 'Hiqeo Ops Monitor',

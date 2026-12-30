@@ -87,9 +87,9 @@ async function OverviewKpiSection() {
       {!res.ok && (
         <div
           role="alert"
-          className="rounded-xl bg-amber-400/10 border border-amber-400/35 p-4 flex items-start gap-3 text-sm text-frost"
+          className="rounded-xl bg-zoneClimb/10 border border-zoneClimb/35 p-4 flex items-start gap-3 text-sm text-frost"
         >
-          <AlertCircle className="w-5 h-5 text-amber-300 shrink-0 mt-0.5" aria-hidden="true" />
+          <AlertCircle className="w-5 h-5 text-zoneClimb shrink-0 mt-0.5" aria-hidden="true" />
           <div>
             <div className="font-bold">Sebagian metrik admin gagal dimuat</div>
             <p className="text-xs text-slateMuted mt-1 leading-relaxed">
@@ -103,54 +103,54 @@ async function OverviewKpiSection() {
         <Link
           href="/admin/reports"
           prefetch={false}
-          className="group rounded-2xl bg-surface border border-white/10 hover:border-alpineTeal/40 p-5 transition-colors"
+          className="group rounded-2xl bg-surface border border-white/10 hover:border-alabaster/40 p-5 transition-colors"
         >
           <div className="flex items-center justify-between text-slateMuted">
             <span className="text-xs font-mono uppercase tracking-[0.1em]">Open Reports</span>
-            <Flag className="w-4 h-4 text-amber-300" strokeWidth={1.75} aria-hidden="true" />
+            <Flag className="w-4 h-4 text-zoneClimb" strokeWidth={1.75} aria-hidden="true" />
           </div>
           <div className="mt-3 text-3xl font-mono font-bold text-frost">
             {kpi?.open_reports ?? 0}
           </div>
           <div className="mt-2 flex items-center justify-between text-xs text-slateMuted">
             <span>Status open &amp; in review</span>
-            <ArrowUpRight className="w-3.5 h-3.5 group-hover:text-alpineTeal transition-colors" aria-hidden="true" />
+            <ArrowUpRight className="w-3.5 h-3.5 group-hover:text-alabaster transition-colors" aria-hidden="true" />
           </div>
         </Link>
 
         <Link
           href="/admin/verifications"
           prefetch={false}
-          className="group rounded-2xl bg-surface border border-white/10 hover:border-alpineTeal/40 p-5 transition-colors"
+          className="group rounded-2xl bg-surface border border-white/10 hover:border-alabaster/40 p-5 transition-colors"
         >
           <div className="flex items-center justify-between text-slateMuted">
             <span className="text-xs font-mono uppercase tracking-[0.1em]">Pending Verifications</span>
-            <GraduationCap className="w-4 h-4 text-alpineTeal" strokeWidth={1.75} aria-hidden="true" />
+            <GraduationCap className="w-4 h-4 text-alabaster" strokeWidth={1.75} aria-hidden="true" />
           </div>
           <div className="mt-3 text-3xl font-mono font-bold text-frost">
             {kpi?.pending_verifications ?? 0}
           </div>
           <div className="mt-2 flex items-center justify-between text-xs text-slateMuted">
             <span>Antrean KTM Hiqeo Plus</span>
-            <ArrowUpRight className="w-3.5 h-3.5 group-hover:text-alpineTeal transition-colors" aria-hidden="true" />
+            <ArrowUpRight className="w-3.5 h-3.5 group-hover:text-alabaster transition-colors" aria-hidden="true" />
           </div>
         </Link>
 
         <Link
           href="/admin/sos"
           prefetch={false}
-          className="group rounded-2xl bg-surface border border-white/10 hover:border-alpineTeal/40 p-5 transition-colors"
+          className="group rounded-2xl bg-surface border border-white/10 hover:border-alabaster/40 p-5 transition-colors"
         >
           <div className="flex items-center justify-between text-slateMuted">
             <span className="text-xs font-mono uppercase tracking-[0.1em]">24h SOS Activations</span>
-            <Siren className="w-4 h-4 text-sosCrimson" strokeWidth={1.75} aria-hidden="true" />
+            <Siren className="w-4 h-4 text-warningText" strokeWidth={1.75} aria-hidden="true" />
           </div>
           <div className="mt-3 text-3xl font-mono font-bold text-frost">
             {kpi?.sos_last_24h ?? 0}
           </div>
           <div className="mt-2 flex items-center justify-between text-xs text-slateMuted">
             <span>{kpi?.active_sos ?? 0} sinyal sedang aktif</span>
-            <ArrowUpRight className="w-3.5 h-3.5 group-hover:text-alpineTeal transition-colors" aria-hidden="true" />
+            <ArrowUpRight className="w-3.5 h-3.5 group-hover:text-alabaster transition-colors" aria-hidden="true" />
           </div>
         </Link>
 
@@ -162,7 +162,7 @@ async function OverviewKpiSection() {
           <div className="mt-3 text-3xl font-mono font-bold text-frost">
             {kpi?.total_users ?? 0}
           </div>
-          <div className="mt-2 text-xs text-alpineTeal font-mono">
+          <div className="mt-2 text-xs text-alabaster font-mono">
             {kpi?.active_plus_users ?? 0} Active Hiqeo Plus
           </div>
         </div>
@@ -239,9 +239,9 @@ async function OverviewRecentEventsSection() {
       {queryError && (
         <div
           role="alert"
-          className="px-5 py-3 bg-amber-400/10 border-b border-amber-400/25 flex items-center gap-2 text-xs text-frost"
+          className="px-5 py-3 bg-zoneClimb/10 border-b border-zoneClimb/25 flex items-center gap-2 text-xs text-frost"
         >
-          <AlertCircle className="w-4 h-4 text-amber-300 shrink-0" aria-hidden="true" />
+          <AlertCircle className="w-4 h-4 text-zoneClimb shrink-0" aria-hidden="true" />
           <span className="font-mono">{queryError}</span>
         </div>
       )}
@@ -270,7 +270,7 @@ async function OverviewRecentEventsSection() {
                       </>
                     ) : (
                       <>
-                        <span className="inline-flex items-center px-2 py-0.5 rounded border border-sosCrimson/35 bg-sosCrimson/15 text-[11px] font-mono uppercase text-sosCrimson">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded border border-warning/35 bg-warning/15 text-[11px] font-mono uppercase text-warningText">
                           SOS
                         </span>
                         <SosStatusBadge status={event.status} />
@@ -286,7 +286,7 @@ async function OverviewRecentEventsSection() {
                   <div className="text-xs text-slateMuted">
                     {formatProfileLabel(actor, event.actorId)}
                     {event.kind === 'sos' ? (
-                      <span className="font-mono text-alpineTeal ml-2">{event.coords}</span>
+                      <span className="font-mono text-alabaster ml-2">{event.coords}</span>
                     ) : null}
                   </div>
                 </div>
@@ -322,7 +322,7 @@ export default function AdminOverviewPage() {
     <div className="space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
         <div>
-          <p className="text-xs font-mono uppercase tracking-[0.16em] text-alpineTeal">
+          <p className="text-xs font-mono uppercase tracking-[0.16em] text-slateMuted">
             System Telemetry
           </p>
           <h1 className="mt-1 text-2xl sm:text-3xl font-extrabold tracking-tight text-frost">
@@ -368,10 +368,10 @@ export default function AdminOverviewPage() {
               href={sentryDashboardUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="min-h-[44px] px-4 rounded-xl bg-obsidian border border-white/15 hover:border-alpineTeal/40 text-xs font-semibold text-frost inline-flex items-center justify-between transition-colors"
+              className="min-h-[44px] px-4 rounded-xl bg-obsidian border border-white/15 hover:border-alabaster/40 text-xs font-semibold text-frost inline-flex items-center justify-between transition-colors"
             >
               <span>Buka Sentry Dashboard</span>
-              <ExternalLink className="w-3.5 h-3.5 text-alpineTeal" aria-hidden="true" />
+              <ExternalLink className="w-3.5 h-3.5 text-alabaster" aria-hidden="true" />
             </a>
           ) : (
             <div className="text-[11px] font-mono text-slateMuted rounded-xl bg-obsidian/60 border border-white/10 px-3 py-2.5">
@@ -386,7 +386,7 @@ export default function AdminOverviewPage() {
               <span className="text-xs font-mono uppercase tracking-[0.12em] text-slateMuted">
                 AWS EC2 Infrastructure
               </span>
-              <Activity className="w-4 h-4 text-alpineTeal" strokeWidth={1.75} aria-hidden="true" />
+              <Activity className="w-4 h-4 text-alabaster" strokeWidth={1.75} aria-hidden="true" />
             </div>
             <h2 className="mt-2 text-base font-bold text-frost">
               Fastify API, Redis &amp; PostgreSQL
@@ -400,10 +400,10 @@ export default function AdminOverviewPage() {
               href={apiHealthUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="min-h-[44px] px-4 rounded-xl bg-obsidian border border-white/15 hover:border-alpineTeal/40 text-xs font-semibold text-frost inline-flex items-center justify-between transition-colors"
+              className="min-h-[44px] px-4 rounded-xl bg-obsidian border border-white/15 hover:border-alabaster/40 text-xs font-semibold text-frost inline-flex items-center justify-between transition-colors"
             >
               <span>Periksa Endpoint /health</span>
-              <ExternalLink className="w-3.5 h-3.5 text-alpineTeal" aria-hidden="true" />
+              <ExternalLink className="w-3.5 h-3.5 text-alabaster" aria-hidden="true" />
             </a>
           ) : (
             <div className="text-[11px] font-mono text-slateMuted rounded-xl bg-obsidian/60 border border-white/10 px-3 py-2.5">
@@ -436,7 +436,7 @@ export default function AdminOverviewPage() {
             </p>
           </div>
           <div className="flex items-center gap-2 text-[11px] font-mono text-slateMuted rounded-xl bg-obsidian/60 border border-white/10 px-3 py-2.5">
-            <Bell className="w-3.5 h-3.5 text-alpineTeal shrink-0" aria-hidden="true" />
+            <Bell className="w-3.5 h-3.5 text-alabaster shrink-0" aria-hidden="true" />
             <span className="truncate">Env: ADMIN_ALERT_WEBHOOK_URL</span>
           </div>
         </div>
@@ -450,10 +450,10 @@ export default function AdminOverviewPage() {
         <Link
           href="/admin/monitoring"
           prefetch={false}
-          className="group rounded-2xl bg-surface border border-white/10 hover:border-alpineTeal/40 p-5 flex items-center justify-between gap-4 transition-colors"
+          className="group rounded-2xl bg-surface border border-white/10 hover:border-alabaster/40 p-5 flex items-center justify-between gap-4 transition-colors"
         >
           <div className="space-y-1 min-w-0">
-            <div className="flex items-center gap-2 text-alpineTeal text-xs font-mono uppercase">
+            <div className="flex items-center gap-2 text-alabaster text-xs font-mono uppercase">
               <ShieldAlert className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>Incident Response</span>
             </div>
@@ -462,16 +462,16 @@ export default function AdminOverviewPage() {
               Pantau error backend/Flutter, deteksi brute-force/probe/GPS anomaly, blokir IP, dan revoke sesi.
             </p>
           </div>
-          <ArrowUpRight className="w-5 h-5 text-slateMuted group-hover:text-alpineTeal shrink-0" aria-hidden="true" />
+          <ArrowUpRight className="w-5 h-5 text-slateMuted group-hover:text-alabaster shrink-0" aria-hidden="true" />
         </Link>
 
         <Link
           href="/admin/database"
           prefetch={false}
-          className="group rounded-2xl bg-surface border border-white/10 hover:border-alpineTeal/40 p-5 flex items-center justify-between gap-4 transition-colors"
+          className="group rounded-2xl bg-surface border border-white/10 hover:border-alabaster/40 p-5 flex items-center justify-between gap-4 transition-colors"
         >
           <div className="space-y-1 min-w-0">
-            <div className="flex items-center gap-2 text-alpineTeal text-xs font-mono uppercase">
+            <div className="flex items-center gap-2 text-alabaster text-xs font-mono uppercase">
               <Database className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>PostgreSQL Safe CRUD</span>
             </div>
@@ -480,7 +480,7 @@ export default function AdminOverviewPage() {
               Eksplorasi dan ubah tabel allowlist secara terparameterisasi dengan audit trail append-only.
             </p>
           </div>
-          <ArrowUpRight className="w-5 h-5 text-slateMuted group-hover:text-alpineTeal shrink-0" aria-hidden="true" />
+          <ArrowUpRight className="w-5 h-5 text-slateMuted group-hover:text-alabaster shrink-0" aria-hidden="true" />
         </Link>
       </section>
     </div>

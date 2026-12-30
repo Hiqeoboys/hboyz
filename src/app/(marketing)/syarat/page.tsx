@@ -110,14 +110,14 @@ export default function SyaratPage() {
           pada Syarat ini bersama{' '}
           <TransitionLink
             href={LEGAL_CONFIG.routes.privacy}
-            className="text-alpineTeal hover:text-frost underline underline-offset-4"
+            className="text-frost hover:text-slateMuted underline underline-offset-4"
           >
             Kebijakan Privasi
           </TransitionLink>{' '}
           dan{' '}
           <TransitionLink
             href={LEGAL_CONFIG.routes.cookies}
-            className="text-alpineTeal hover:text-frost underline underline-offset-4"
+            className="text-frost hover:text-slateMuted underline underline-offset-4"
           >
             Kebijakan Cookie
           </TransitionLink>
@@ -151,7 +151,7 @@ export default function SyaratPage() {
             di dalamnya. Segera hubungi kami di{' '}
             <a
               href={`mailto:${LEGAL_CONFIG.supportEmail}`}
-              className="text-alpineTeal hover:text-frost underline underline-offset-4"
+              className="text-frost hover:text-slateMuted underline underline-offset-4"
             >
               {LEGAL_CONFIG.supportEmail}
             </a>{' '}
@@ -202,7 +202,7 @@ export default function SyaratPage() {
             <p className="font-bold text-frost">
               A. Peta, GPX, Cuaca &amp; Estimasi Hanyalah Alat Bantu (Bukan Pengganti Prosedur Resmi)
             </p>
-            <ul className="list-disc pl-5 space-y-1.5 text-sm leading-relaxed text-[#E2E8F0]">
+            <ul className="list-disc pl-5 space-y-1.5 text-sm leading-relaxed text-frost">
               <li>
                 Peta topografi offline, jalur GPX, peringatan keluar jalur, prakiraan cuaca per
                 pos/puncak, serta perhitungan estimasi waktu tempuh dan logistik air/kalori bersifat{' '}
@@ -226,7 +226,7 @@ export default function SyaratPage() {
             <p className="font-bold text-frost">
               B. Keterbatasan Teknis Fitur SOS Hybrid (Bukan Layanan Penyelamatan Resmi)
             </p>
-            <ul className="list-disc pl-5 space-y-1.5 text-sm leading-relaxed text-[#E2E8F0]">
+            <ul className="list-disc pl-5 space-y-1.5 text-sm leading-relaxed text-frost">
               <li>
                 Siaran notifikasi SOS ke sesama pengguna Hiqeo dalam radius 5 km serta penerusan
                 peringatan ke Kontak Darurat melalui server bergantung sepenuhnya pada sambungan
@@ -461,7 +461,7 @@ export default function SyaratPage() {
               memakai Layanan dan menghapus akun kapan saja melalui panduan di{' '}
               <TransitionLink
                 href={LEGAL_CONFIG.routes.deleteAccount}
-                className="text-alpineTeal hover:text-frost underline underline-offset-4"
+                className="text-frost hover:text-slateMuted underline underline-offset-4"
               >
                 Kebijakan Privasi (#hapus-akun)
               </TransitionLink>
@@ -500,14 +500,14 @@ export default function SyaratPage() {
           Untuk pertanyaan hukum, laporan pelanggaran komunitas, atau klarifikasi langganan, hubungi{' '}
           <a
             href={`mailto:${LEGAL_CONFIG.supportEmail}`}
-            className="text-alpineTeal hover:text-frost underline underline-offset-4"
+            className="text-frost hover:text-slateMuted underline underline-offset-4"
           >
             {LEGAL_CONFIG.supportEmail}
           </a>{' '}
           atau{' '}
           <a
             href={`mailto:${LEGAL_CONFIG.privacyEmail}`}
-            className="text-alpineTeal hover:text-frost underline underline-offset-4"
+            className="text-frost hover:text-slateMuted underline underline-offset-4"
           >
             {LEGAL_CONFIG.privacyEmail}
           </a>

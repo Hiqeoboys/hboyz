@@ -89,7 +89,7 @@ export default async function AdminVerificationsPage({
   return (
     <div className="space-y-6">
       <div>
-        <p className="text-xs font-mono uppercase tracking-[0.16em] text-alpineTeal">
+        <p className="text-xs font-mono uppercase tracking-[0.16em] text-slateMuted">
           Hiqeo Plus Student
         </p>
         <h1 className="mt-1 text-2xl sm:text-3xl font-extrabold tracking-tight text-frost">

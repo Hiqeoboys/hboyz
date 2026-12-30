@@ -97,11 +97,11 @@ export function AppShowcaseSection() {
       className="scroll-mt-24 bg-obsidian border-b border-white/[0.06] py-20 sm:py-28 px-5 sm:px-8 lg:px-16"
     >
       <div className="max-w-[1312px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10 items-center">
-        {/* Left: Phone Mockup over Obsidian with single subtle emerald rim light */}
+        {/* Left: Phone Mockup over Obsidian with a single soft primary glow */}
         <div className="lg:col-span-5 relative flex items-center justify-center">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute w-[260px] h-[420px] sm:w-[300px] sm:h-[480px] rounded-full bg-emeraldBrand/15 blur-3xl"
+            className="pointer-events-none absolute w-[260px] h-[420px] sm:w-[300px] sm:h-[480px] rounded-full bg-alabaster/15 blur-3xl"
           />
           <img
             data-app-mockup
@@ -115,8 +115,8 @@ export function AppShowcaseSection() {
 
         {/* Right: Release Editorial Copy & Direct Download Hub */}
         <div className="lg:col-span-7 space-y-6 max-w-[640px]">
-          <div className="inline-flex items-center gap-2 rounded-full border border-emeraldBrand/35 bg-emeraldBrand/10 px-3.5 py-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-emeraldBrand">
-            <span className="w-1.5 h-1.5 rounded-full bg-emeraldBrand" aria-hidden="true" />
+          <div className="inline-flex items-center gap-2 rounded-full border border-alabaster/35 bg-alabaster/10 px-3.5 py-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-slateMuted">
+            <span className="w-1.5 h-1.5 rounded-full bg-alabaster" aria-hidden="true" />
             <span>{SITE_CONFIG.androidReleaseBadge}</span>
           </div>
 
@@ -136,7 +136,7 @@ export function AppShowcaseSection() {
           <div className="pt-1 flex flex-col sm:flex-row sm:items-center gap-3">
             <a
               href="/download/android"
-              className="min-h-[52px] px-7 rounded-full bg-emeraldBrand hover:bg-[#0EA572] active:scale-[0.99] text-obsidian font-bold text-sm sm:text-[15px] inline-flex items-center justify-center gap-2.5 transition-all"
+              className="min-h-[52px] px-7 rounded-full bg-alabaster hover:bg-alabaster/90 active:scale-[0.99] text-ctaInk font-bold text-sm sm:text-[15px] inline-flex items-center justify-center gap-2.5 transition-all"
             >
               <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>Unduh Hiqeo untuk Android (.apk)</span>
@@ -161,7 +161,7 @@ export function AppShowcaseSection() {
             <button
               type="button"
               onClick={() => setGuideOpen(true)}
-              className="min-h-[44px] inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-alpineTeal hover:text-frost underline underline-offset-4 transition-colors"
+              className="min-h-[44px] inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-frost hover:text-slateMuted underline underline-offset-4 transition-colors"
             >
               <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>Panduan Instalasi APK</span>
@@ -184,7 +184,7 @@ export function AppShowcaseSection() {
           <div className="w-full max-w-[540px] max-h-[90vh] overflow-y-auto rounded-[24px] bg-surface border border-white/15 p-6 sm:p-8 shadow-2xl space-y-6">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-emeraldBrand">
+                <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-slateMuted">
                   {SITE_CONFIG.androidMeta}
                 </p>
                 <h3
@@ -211,7 +211,7 @@ export function AppShowcaseSection() {
                   key={item.step}
                   className="rounded-2xl bg-obsidian/80 border border-white/10 p-4 flex items-start gap-3.5"
                 >
-                  <span className="font-mono text-xs font-bold text-emeraldBrand pt-0.5 shrink-0">
+                  <span className="font-mono text-xs font-bold text-alabaster pt-0.5 shrink-0">
                     {item.step}
                   </span>
                   <div>
@@ -224,9 +224,9 @@ export function AppShowcaseSection() {
               ))}
             </ol>
 
-            <div className="rounded-2xl bg-emeraldBrand/10 border border-emeraldBrand/30 p-4 flex items-start gap-3">
+            <div className="rounded-2xl bg-emeraldCheck/10 border border-emeraldCheck/30 p-4 flex items-start gap-3">
               <ShieldCheck
-                className="w-5 h-5 text-emeraldBrand shrink-0 mt-0.5"
+                className="w-5 h-5 text-emeraldCheck shrink-0 mt-0.5"
                 aria-hidden="true"
               />
               <div className="text-xs sm:text-sm text-frost/90 leading-relaxed">
@@ -240,7 +240,7 @@ export function AppShowcaseSection() {
             <div className="pt-2 flex flex-wrap items-center justify-between gap-3">
               <a
                 href="/download/android"
-                className="min-h-[48px] px-6 rounded-full bg-emeraldBrand hover:bg-[#0EA572] text-obsidian font-bold text-sm inline-flex items-center gap-2 transition-colors"
+                className="min-h-[48px] px-6 rounded-full bg-alabaster hover:bg-alabaster/90 text-ctaInk font-bold text-sm inline-flex items-center gap-2 transition-colors"
               >
                 <Download className="w-4 h-4" aria-hidden="true" />
                 <span>Mulai Unduh APK</span>
@@ -271,7 +271,7 @@ export function AppShowcaseSection() {
           <div className="w-full max-w-[480px] rounded-[24px] bg-surface border border-white/15 p-6 sm:p-8 shadow-2xl space-y-5">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-alpineTeal">
+                <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-slateMuted">
                   ANTREAN RILIS TOKO APLIKASI
                 </p>
                 <h3
@@ -318,7 +318,7 @@ export function AppShowcaseSection() {
                       className={cn(
                         'min-h-[44px] px-3 rounded-xl border text-xs font-semibold transition-colors',
                         waitlistPlatform === option
-                          ? 'bg-emeraldBrand/15 border-emeraldBrand/45 text-emeraldBrand'
+                          ? 'bg-alabaster border-alabaster text-ctaInk'
                           : 'bg-obsidian/70 border-white/10 text-slateMuted hover:text-frost'
                       )}
                     >
@@ -341,12 +341,12 @@ export function AppShowcaseSection() {
                   value={waitlistEmail}
                   onChange={(event) => setWaitlistEmail(event.target.value)}
                   placeholder="nama@email.com"
-                  className="w-full min-h-[46px] rounded-xl bg-obsidian border border-white/15 px-3.5 text-sm text-frost placeholder:text-slateMuted/60 focus:border-alpineTeal"
+                  className="w-full min-h-[46px] rounded-xl bg-obsidian border border-white/15 px-3.5 text-sm text-frost placeholder:text-slateMuted focus:border-alabaster"
                 />
               </div>
 
               {waitlistError && (
-                <p role="alert" className="text-xs text-sosCrimson">
+                <p role="alert" className="text-xs text-warningText">
                   {waitlistError}
                 </p>
               )}
@@ -354,7 +354,7 @@ export function AppShowcaseSection() {
               {waitlistFeedback && (
                 <div
                   role="status"
-                  className="rounded-xl bg-emeraldBrand/10 border border-emeraldBrand/35 px-3.5 py-3 text-xs text-frost leading-relaxed"
+                  className="rounded-xl bg-emeraldCheck/10 border border-emeraldCheck/35 px-3.5 py-3 text-xs text-frost leading-relaxed"
                 >
                   {waitlistFeedback}
                 </div>
@@ -363,7 +363,7 @@ export function AppShowcaseSection() {
               <div className="flex flex-wrap items-center gap-2.5 pt-1">
                 <button
                   type="submit"
-                  className="min-h-[46px] px-5 rounded-full bg-alabaster hover:bg-white text-ctaInk font-bold text-sm transition-colors"
+                  className="min-h-[46px] px-5 rounded-full bg-alabaster hover:bg-alabaster/90 text-ctaInk font-bold text-sm transition-colors"
                 >
                   Kabari Saat Rilis
                 </button>
@@ -374,7 +374,7 @@ export function AppShowcaseSection() {
                 >
                   {copiedEmail ? (
                     <>
-                      <Check className="w-3.5 h-3.5 text-emeraldBrand" aria-hidden="true" />
+                      <Check className="w-3.5 h-3.5 text-emeraldCheck" aria-hidden="true" />
                       <span>Tersalin</span>
                     </>
                   ) : (

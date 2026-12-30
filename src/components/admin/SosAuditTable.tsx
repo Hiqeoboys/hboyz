@@ -80,9 +80,9 @@ export function SosAuditTable({
       {loadError && (
         <div
           role="alert"
-          className="rounded-xl bg-sosCrimson/10 border border-sosCrimson/35 p-4 flex items-center gap-3 text-xs text-frost"
+          className="rounded-xl bg-warning/10 border border-warning/35 p-4 flex items-center gap-3 text-xs text-frost"
         >
-          <AlertCircle className="w-4 h-4 text-sosCrimson shrink-0" aria-hidden="true" />
+          <AlertCircle className="w-4 h-4 text-warningText shrink-0" aria-hidden="true" />
           <span>Gagal memuat view sos_alerts: {loadError}</span>
         </div>
       )}
@@ -97,7 +97,7 @@ export function SosAuditTable({
               className={cn(
                 'min-h-[44px] px-3.5 rounded-xl text-xs font-semibold border transition-colors',
                 statusFilter === f.value
-                  ? 'bg-alpineTeal/15 text-alpineTeal border-alpineTeal/35'
+                  ? 'bg-alabaster text-ctaInk border-alabaster'
                   : 'bg-obsidian/60 text-slateMuted border-white/10 hover:text-frost'
               )}
             >
@@ -119,7 +119,7 @@ export function SosAuditTable({
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Cari gunung, pendaki, ID SOS..."
               aria-label="Cari log SOS"
-              className="w-full min-h-[44px] pl-9 pr-3 rounded-xl bg-obsidian border border-white/15 text-sm text-frost placeholder:text-slateMuted/60 focus:border-alpineTeal"
+              className="w-full min-h-[44px] pl-9 pr-3 rounded-xl bg-obsidian border border-white/15 text-sm text-frost placeholder:text-slateMuted focus:border-alabaster"
             />
           </div>
         </div>
@@ -174,7 +174,7 @@ export function SosAuditTable({
                           href={mapUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-obsidian border border-white/10 hover:border-alpineTeal/40 font-mono text-xs text-alpineTeal transition-colors"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-obsidian border border-white/10 hover:border-alabaster/40 font-mono text-xs text-alabaster transition-colors"
                         >
                           <MapPin className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                           <span>{coordsText}</span>
@@ -190,7 +190,7 @@ export function SosAuditTable({
                           <span
                             className={cn(
                               'inline-flex items-center gap-1.5',
-                              row.battery_pct <= 15 ? 'text-sosCrimson' : 'text-frost'
+                              row.battery_pct <= 15 ? 'text-warningText' : 'text-frost'
                             )}
                           >
                             <Battery className="w-3.5 h-3.5" aria-hidden="true" />

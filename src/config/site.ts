@@ -17,9 +17,8 @@ export const SITE_CONFIG = {
     instagram:
       (process.env.NEXT_PUBLIC_SOCIAL_INSTAGRAM_URL ?? '').trim() ||
       'https://instagram.com/hiqeo.id',
-    x: (process.env.NEXT_PUBLIC_SOCIAL_X_URL ?? '').trim() || 'https://x.com/hiqeo_id',
-    linkedin:
-      (process.env.NEXT_PUBLIC_SOCIAL_LINKEDIN_URL ?? '').trim() ||
-      'https://linkedin.com/company/hiqeo',
+    threads:
+      (process.env.NEXT_PUBLIC_SOCIAL_THREADS_URL ?? '').trim() ||
+      'https://www.threads.net/@hiqeo',
   },
 } as const;

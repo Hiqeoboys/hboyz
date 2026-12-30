@@ -7,6 +7,7 @@ import { TransitionLink } from '@/components/BlockTransitionProvider';
 import { GPX_CATALOG } from '@/data/gpx-catalog';
 import { RINJANI_GPX_DATA } from '@/data/rinjani-gpx';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
+import { PRISM } from '@/config/palette';
 import { cn } from '@/lib/utils';
 
 type ShowcaseTabId = 'gpx' | 'tracking' | 'sos' | 'kartu';
@@ -292,11 +293,11 @@ function GpxMapShowcaseVisual() {
   }, [activeWpt.distFraction]);
 
   return (
-    <div className="relative w-full rounded-[20px] bg-[#0C121E] border border-white/[0.09] overflow-hidden shadow-[0_24px_60px_rgba(0,0,0,0.45)]">
+    <div className="relative w-full rounded-[20px] bg-surface border border-white/[0.09] overflow-hidden shadow-[0_24px_60px_rgba(0,0,0,0.45)]">
       {/* Dedicated Top Route Header Strip (Prevents GPX path colliding with floating label) */}
-      <div className="border-b border-white/[0.08] bg-[#0A0F1A] px-4 py-2.5 flex items-center justify-between gap-2">
+      <div className="border-b border-white/[0.08] bg-obsidian px-4 py-2.5 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <MapPin className="w-3.5 h-3.5 text-alpineTeal shrink-0" aria-hidden="true" />
+          <MapPin className="w-3.5 h-3.5 text-alabaster shrink-0" aria-hidden="true" />
           <span className="text-xs font-semibold text-frost truncate">
             Gunung Rinjani, Via Sembalun
           </span>
@@ -307,7 +308,7 @@ function GpxMapShowcaseVisual() {
       </div>
 
       {/* Top Topographic Map Canvas */}
-      <div className="relative w-full h-[252px] sm:h-[296px] bg-[#0B101B]">
+      <div className="relative w-full h-[252px] sm:h-[296px] bg-obsidian">
         <svg
           className="w-full h-full"
           viewBox="0 0 800 380"
@@ -317,28 +318,28 @@ function GpxMapShowcaseVisual() {
         >
           <defs>
             <radialGradient id="rinjaniAmbientGlow" cx="46%" cy="54%" r="48%">
-              <stop offset="0%" stopColor="#2DD4BF" stopOpacity="0.09" />
-              <stop offset="70%" stopColor="#0B101B" stopOpacity="0" />
+              <stop offset="0%" stopColor={PRISM.primary} stopOpacity="0.09" />
+              <stop offset="70%" stopColor={PRISM.background} stopOpacity="0" />
             </radialGradient>
           </defs>
 
-          <rect width="800" height="380" fill="#0B101B" />
+          <rect width="800" height="380" fill={PRISM.background} />
           <rect width="800" height="380" fill="url(#rinjaniAmbientGlow)" />
 
           {/* Fine natural topographic contour rings centered on Rinjani ridge & caldera */}
-          <g fill="none" stroke="rgba(238,242,247,0.085)" strokeWidth="1">
+          <g fill="none" stroke="rgba(245,247,250,0.085)" strokeWidth="1">
             <path d="M 110,275 C 145,175 235,95 365,80 C 485,68 585,115 638,195 C 685,265 635,342 520,360 C 375,380 180,350 110,275 Z" />
             <path d="M 155,265 C 185,180 262,115 366,104 C 466,94 548,134 590,200 C 626,258 585,322 486,338 C 362,356 212,326 155,265 Z" />
             <path
-              stroke="rgba(238,242,247,0.12)"
+              stroke="rgba(245,247,250,0.12)"
               d="M 205,254 C 232,188 292,138 368,130 C 442,122 504,154 536,204 C 562,248 532,300 452,314 C 354,328 242,304 205,254 Z"
             />
             <path
-              stroke="rgba(238,242,247,0.15)"
+              stroke="rgba(245,247,250,0.15)"
               d="M 248,246 C 272,198 316,164 368,158 C 418,152 460,178 480,214 C 496,246 472,282 414,292 C 344,304 268,284 248,246 Z"
             />
             <path
-              stroke="rgba(45,212,191,0.16)"
+              stroke="rgba(244,241,234,0.16)"
               d="M 288,240 C 304,210 330,188 364,184 C 396,180 422,198 434,222 C 444,244 426,268 388,274 C 342,282 298,266 288,240 Z"
             />
           </g>
@@ -353,7 +354,7 @@ function GpxMapShowcaseVisual() {
                   key={`leader-${wpt.name}`}
                   points={`${wpt.x},${wpt.y} ${elbowX},${wpt.calloutY} ${wpt.calloutX},${wpt.calloutY}`}
                   fill="none"
-                  stroke={isSelected ? 'rgba(45,212,191,0.72)' : 'rgba(238,242,247,0.18)'}
+                  stroke={isSelected ? 'rgba(244,241,234,0.72)' : 'rgba(245,247,250,0.18)'}
                   strokeDasharray={isSelected ? undefined : '2 3'}
                 />
               );
@@ -364,7 +365,7 @@ function GpxMapShowcaseVisual() {
           <polyline
             points={RINJANI_GPX_DATA.trailPolyline}
             fill="none"
-            stroke="rgba(45,212,191,0.28)"
+            stroke="rgba(244,241,234,0.28)"
             strokeWidth="2.5"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -374,7 +375,7 @@ function GpxMapShowcaseVisual() {
           <polyline
             points={highlightedMapTrail}
             fill="none"
-            stroke="#2DD4BF"
+            stroke={PRISM.primary}
             strokeWidth="3"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -389,8 +390,8 @@ function GpxMapShowcaseVisual() {
                 cx={w.x}
                 cy={w.y}
                 r="3"
-                fill="#0B101B"
-                stroke="rgba(45,212,191,0.55)"
+                fill={PRISM.background}
+                stroke="rgba(244,241,234,0.55)"
                 strokeWidth="1.5"
               />
             ))}
@@ -410,8 +411,8 @@ function GpxMapShowcaseVisual() {
                     cx="0"
                     cy="0"
                     r="11"
-                    fill="rgba(45,212,191,0.16)"
-                    stroke="rgba(45,212,191,0.45)"
+                    fill="rgba(244,241,234,0.16)"
+                    stroke="rgba(244,241,234,0.45)"
                     strokeWidth="1"
                   />
                 )}
@@ -419,8 +420,8 @@ function GpxMapShowcaseVisual() {
                   cx="0"
                   cy="0"
                   r={isSelected ? 5.5 : wpt.isSummit ? 4.8 : 4}
-                  fill={isSelected || wpt.isSummit ? '#2DD4BF' : '#0B101B'}
-                  stroke={isSelected ? '#EEF2F7' : '#2DD4BF'}
+                  fill={isSelected || wpt.isSummit ? PRISM.primary : PRISM.background}
+                  stroke={isSelected ? PRISM.textPrimary : PRISM.primary}
                   strokeWidth={isSelected ? '2' : '1.6'}
                 />
               </g>
@@ -433,12 +434,12 @@ function GpxMapShowcaseVisual() {
               cx="16"
               cy="16"
               r="14"
-              fill="rgba(11,16,27,0.85)"
+              fill="rgba(8,11,18,0.85)"
               stroke="rgba(255,255,255,0.12)"
               strokeWidth="1"
             />
-            <path d="M 16,7 L 19.5,16 L 16,14.5 L 12.5,16 Z" fill="#2DD4BF" />
-            <path d="M 16,25 L 19.5,16 L 16,17.5 L 12.5,16 Z" fill="#64748B" />
+            <path d="M 16,7 L 19.5,16 L 16,14.5 L 12.5,16 Z" fill={PRISM.primary} />
+            <path d="M 16,25 L 19.5,16 L 16,17.5 L 12.5,16 Z" fill={PRISM.textSecondary} />
           </g>
         </svg>
 
@@ -465,11 +466,11 @@ function GpxMapShowcaseVisual() {
                 className={cn(
                   'pointer-events-auto absolute z-10 min-h-[28px] px-2.5 py-1 rounded-lg border text-[11px] leading-none flex items-center gap-2 whitespace-nowrap tabular-nums transition-all',
                   isSelected
-                    ? 'bg-[#101B2D] border-alpineTeal/70 text-frost shadow-[0_6px_18px_rgba(0,0,0,0.5)]'
-                    : 'bg-[#090E18]/[0.92] border-white/[0.12] text-slateMuted hover:text-frost hover:border-white/30'
+                    ? 'bg-secondary border-alabaster/70 text-frost shadow-[0_6px_18px_rgba(0,0,0,0.5)]'
+                    : 'bg-obsidian/[0.92] border-white/[0.12] text-slateMuted hover:text-frost hover:border-white/30'
                 )}
               >
-                <span className={cn('font-semibold', isSelected ? 'text-alpineTeal' : 'text-frost')}>
+                <span className={cn('font-semibold', isSelected ? 'text-alabaster' : 'text-frost')}>
                   {wpt.name}
                 </span>
                 <span className="text-[10px] font-mono text-slateMuted">
@@ -482,7 +483,7 @@ function GpxMapShowcaseVisual() {
       </div>
 
       {/* Mobile Compact Waypoint Switcher (wraps cleanly on 360-430px screens with zero clipping) */}
-      <div className="sm:hidden border-t border-white/[0.08] bg-[#0A0F1A] px-3 py-2.5 flex flex-wrap items-center gap-1.5">
+      <div className="sm:hidden border-t border-white/[0.08] bg-obsidian px-3 py-2.5 flex flex-wrap items-center gap-1.5">
         {keyWaypoints.map((wpt) => {
           const isSelected = wpt.name === activeWpt.name;
           return (
@@ -494,8 +495,8 @@ function GpxMapShowcaseVisual() {
               className={cn(
                 'min-h-[34px] px-2.5 py-1 rounded-lg border text-[11.5px] font-medium whitespace-nowrap tabular-nums transition-colors',
                 isSelected
-                  ? 'bg-alpineTeal/[0.15] border-alpineTeal/60 text-frost'
-                  : 'bg-[#0E1524] border-white/10 text-slateMuted'
+                  ? 'bg-alabaster/[0.15] border-alabaster/60 text-frost'
+                  : 'bg-surface border-white/10 text-slateMuted'
               )}
             >
               {wpt.shortLabel} · {intFmt.format(wpt.eleM)} m
@@ -505,10 +506,10 @@ function GpxMapShowcaseVisual() {
       </div>
 
       {/* Docked Interactive Elevation Profile */}
-      <div className="border-t border-white/[0.08] bg-[#090E18] px-4 sm:px-5 py-3.5 space-y-2.5">
+      <div className="border-t border-white/[0.08] bg-obsidian px-4 sm:px-5 py-3.5 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="w-2 h-2 rounded-full bg-alpineTeal shrink-0" aria-hidden="true" />
+            <span className="w-2 h-2 rounded-full bg-alabaster shrink-0" aria-hidden="true" />
             <span className="text-xs sm:text-[13px] font-semibold text-frost truncate">
               {activeWpt.name}
             </span>
@@ -520,7 +521,7 @@ function GpxMapShowcaseVisual() {
             <span>
               <strong className="text-frost">{activeWpt.distKm.toFixed(1).replace('.', ',')}</strong> km
             </span>
-            <span className="text-alpineTeal">
+            <span className="text-alabaster">
               +{intFmt.format(activeWpt.gainFromStartM)} m
             </span>
           </div>
@@ -535,11 +536,11 @@ function GpxMapShowcaseVisual() {
           {/* Baseline */}
           <line x1="0" y1="90" x2="600" y2="90" stroke="rgba(255,255,255,0.08)" strokeWidth="1" />
           {/* Full terrain fill & trace */}
-          <path d={chartPoints.fullArea} fill="rgba(45,212,191,0.08)" />
+          <path d={chartPoints.fullArea} fill="rgba(244,241,234,0.08)" />
           <path d={chartPoints.fullLine} fill="none" stroke="rgba(155,166,184,0.38)" strokeWidth="1.5" />
           {/* Highlighted climb up to active waypoint */}
           {chartPoints.activePath && (
-            <path d={chartPoints.activePath} fill="none" stroke="#2DD4BF" strokeWidth="2.4" strokeLinecap="round" />
+            <path d={chartPoints.activePath} fill="none" stroke={PRISM.primary} strokeWidth="2.4" strokeLinecap="round" />
           )}
           {/* Vertical marker at active waypoint */}
           <line
@@ -547,7 +548,7 @@ function GpxMapShowcaseVisual() {
             y1={chartPoints.activeY}
             x2={chartPoints.activeX}
             y2="90"
-            stroke="rgba(45,212,191,0.55)"
+            stroke="rgba(244,241,234,0.55)"
             strokeWidth="1"
             strokeDasharray="3 3"
           />
@@ -565,8 +566,8 @@ function GpxMapShowcaseVisual() {
                   cx={marker.cx}
                   cy={marker.cy}
                   r={isSelected ? 4.5 : 3}
-                  fill={isSelected ? '#2DD4BF' : '#090E18'}
-                  stroke={isSelected ? '#EEF2F7' : 'rgba(45,212,191,0.75)'}
+                  fill={isSelected ? PRISM.primary : PRISM.background}
+                  stroke={isSelected ? PRISM.textPrimary : 'rgba(244,241,234,0.75)'}
                   strokeWidth={isSelected ? '2' : '1.4'}
                 />
               </g>
@@ -628,10 +629,10 @@ const VAM_BARS = [
 ];
 
 const TELEMETRY_ZONES = [
-  { label: 'Pos 1', distKm: 3.2, eleM: 1423, slopeLabel: '+11%', pace: "18'40\"/km", color: '#F97316' },
-  { label: 'Pos 3', distKm: 6.3, eleM: 1789, slopeLabel: '+14%', pace: "21'15\"/km", color: '#F97316' },
-  { label: 'Pelawangan', distKm: 8.8, eleM: 2613, slopeLabel: '+26%', pace: "26'50\"/km", color: '#F97316' },
-  { label: 'Puncak', distKm: 12.8, eleM: 3726, slopeLabel: '+28%', pace: "29'20\"/km", color: '#2DD4BF' },
+  { label: 'Pos 1', distKm: 3.2, eleM: 1423, slopeLabel: '+11%', pace: "18'40\"/km", color: PRISM.zoneClimb },
+  { label: 'Pos 3', distKm: 6.3, eleM: 1789, slopeLabel: '+14%', pace: "21'15\"/km", color: PRISM.zoneClimb },
+  { label: 'Pelawangan', distKm: 8.8, eleM: 2613, slopeLabel: '+26%', pace: "26'50\"/km", color: PRISM.zoneClimb },
+  { label: 'Puncak', distKm: 12.8, eleM: 3726, slopeLabel: '+28%', pace: "29'20\"/km", color: PRISM.primary },
 ];
 
 function TrackingShowcaseVisual() {
@@ -660,7 +661,7 @@ function TrackingShowcaseVisual() {
       const a = coords[i];
       const b = coords[i + 1];
       const color =
-        b.zone === 'uphill' ? '#F97316' : b.zone === 'downhill' ? '#60A5FA' : '#2DD4BF';
+        b.zone === 'uphill' ? PRISM.zoneClimb : b.zone === 'downhill' ? PRISM.zoneDescent : PRISM.zoneFlat;
       strokeSegs.push({
         key: i,
         x1: a.x,
@@ -678,7 +679,7 @@ function TrackingShowcaseVisual() {
   }, []);
 
   return (
-    <div className="relative w-full rounded-[20px] bg-[#0C121E] border border-white/[0.09] overflow-hidden p-4 sm:p-5 space-y-4 shadow-[0_24px_60px_rgba(0,0,0,0.45)]">
+    <div className="relative w-full rounded-[20px] bg-surface border border-white/[0.09] overflow-hidden p-4 sm:p-5 space-y-4 shadow-[0_24px_60px_rgba(0,0,0,0.45)]">
       {/* Header + Slope Legend */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
@@ -689,22 +690,22 @@ function TrackingShowcaseVisual() {
         </div>
         <div className="flex items-center gap-3 text-[11px] text-slateMuted">
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-safetyOrange" aria-hidden="true" />
+            <span className="w-2 h-2 rounded-full bg-zoneClimb" aria-hidden="true" />
             <span>Menanjak</span>
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-alpineTeal" aria-hidden="true" />
+            <span className="w-2 h-2 rounded-full bg-zoneFlat" aria-hidden="true" />
             <span>Datar</span>
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-[#60A5FA]" aria-hidden="true" />
+            <span className="w-2 h-2 rounded-full bg-zoneDescent" aria-hidden="true" />
             <span>Menurun</span>
           </span>
         </div>
       </div>
 
       {/* Multi-Segment Elevation & Pace Telemetry Graph */}
-      <div className="rounded-xl bg-[#090E18] border border-white/[0.07] p-3.5 space-y-2.5">
+      <div className="rounded-xl bg-obsidian border border-white/[0.07] p-3.5 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums">
           <div className="flex items-center gap-1.5">
             {TELEMETRY_ZONES.map((z, idx) => (
@@ -729,10 +730,10 @@ function TrackingShowcaseVisual() {
               Elev <strong className="text-frost">{intFmt.format(activeSegment.eleM)} m</strong>
             </span>
             <span>
-              Kemiringan <strong className="text-safetyOrange">{activeSegment.slopeLabel}</strong>
+              Kemiringan <strong className="text-zoneClimb">{activeSegment.slopeLabel}</strong>
             </span>
             <span>
-              Pace <strong className="text-alpineTeal">{activeSegment.pace}</strong>
+              Pace <strong className="text-alabaster">{activeSegment.pace}</strong>
             </span>
           </div>
         </div>
@@ -743,12 +744,12 @@ function TrackingShowcaseVisual() {
           preserveAspectRatio="none"
           aria-label="Grafik elevasi multi-segmen dan kurva pace"
         >
-          <path d={segments.areaPath} fill="rgba(249,115,22,0.06)" />
+          <path d={segments.areaPath} fill="rgba(242,166,90,0.06)" />
           {/* Dashed Pace Curve */}
           <path
             d={segments.paceLine}
             fill="none"
-            stroke="rgba(238,242,247,0.34)"
+            stroke="rgba(245,247,250,0.34)"
             strokeWidth="1.2"
             strokeDasharray="4 3"
           />
@@ -771,10 +772,10 @@ function TrackingShowcaseVisual() {
       {/* 3 Precision Telemetry Instruments (Data Visualizations, Zero Empty Prose Boxes) */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         {/* VAM Instrument */}
-        <div className="rounded-xl bg-[#0F1625] p-3.5 flex flex-col justify-between gap-2.5">
+        <div className="rounded-xl bg-secondary p-3.5 flex flex-col justify-between gap-2.5">
           <div className="flex items-baseline justify-between gap-2">
             <span className="text-xs text-slateMuted">Kecepatan VAM</span>
-            <span className="text-[11px] font-mono text-alpineTeal tabular-nums">Zona tanjak</span>
+            <span className="text-[11px] font-mono text-alabaster tabular-nums">Zona tanjak</span>
           </div>
           <div className="font-sans font-bold text-xl text-frost tabular-nums">
             462 <span className="text-xs font-medium text-slateMuted">m/jam</span>
@@ -786,7 +787,7 @@ function TrackingShowcaseVisual() {
                 className="flex-1 rounded-sm transition-all"
                 style={{
                   height: `${bar.pct}%`,
-                  backgroundColor: idx >= 3 ? '#2DD4BF' : 'rgba(155,166,184,0.28)',
+                  backgroundColor: idx >= 3 ? PRISM.primary : 'rgba(155,166,184,0.28)',
                 }}
               />
             ))}
@@ -794,7 +795,7 @@ function TrackingShowcaseVisual() {
         </div>
 
         {/* ACWR Gauge */}
-        <div className="rounded-xl bg-[#0F1625] p-3.5 flex flex-col justify-between gap-2.5">
+        <div className="rounded-xl bg-secondary p-3.5 flex flex-col justify-between gap-2.5">
           <div className="flex items-baseline justify-between gap-2">
             <span className="text-xs text-slateMuted">Beban ACWR</span>
             <span className="text-[11px] font-medium text-emeraldCheck">Optimal</span>
@@ -803,10 +804,10 @@ function TrackingShowcaseVisual() {
             1,08 <span className="text-xs font-medium text-slateMuted">7 vs 28 hr</span>
           </div>
           <div className="space-y-1">
-            <div className="relative h-2 rounded-full bg-[#192338] overflow-hidden flex">
+            <div className="relative h-2 rounded-full bg-secondary overflow-hidden flex">
               <div className="w-[30%] bg-white/10" />
-              <div className="w-[45%] bg-alpineTeal/45" />
-              <div className="w-[25%] bg-safetyOrange/45" />
+              <div className="w-[45%] bg-emeraldCheck/45" />
+              <div className="w-[25%] bg-zoneClimb/45" />
               <span
                 aria-hidden="true"
                 className="absolute top-0 bottom-0 w-1.5 rounded-full bg-frost shadow"
@@ -822,7 +823,7 @@ function TrackingShowcaseVisual() {
         </div>
 
         {/* Fatigue Drift Split Bar */}
-        <div className="rounded-xl bg-[#0F1625] p-3.5 flex flex-col justify-between gap-2.5">
+        <div className="rounded-xl bg-secondary p-3.5 flex flex-col justify-between gap-2.5">
           <div className="flex items-baseline justify-between gap-2">
             <span className="text-xs text-slateMuted">Fatigue Drift</span>
             <span className="text-[11px] font-mono text-frost tabular-nums">+7,4%</span>
@@ -832,31 +833,31 @@ function TrackingShowcaseVisual() {
               <span className="text-slateMuted">Paruh 1</span>
               <span className="font-mono text-frost">24&apos;10&quot;/km</span>
             </div>
-            <div className="h-1.5 rounded-full bg-[#192338] overflow-hidden">
-              <div className="h-full rounded-full bg-alpineTeal w-[76%]" />
+            <div className="h-1.5 rounded-full bg-secondary overflow-hidden">
+              <div className="h-full rounded-full bg-alabaster w-[76%]" />
             </div>
             <div className="flex items-center justify-between gap-2">
               <span className="text-slateMuted">Paruh 2</span>
               <span className="font-mono text-frost">25&apos;58&quot;/km</span>
             </div>
-            <div className="h-1.5 rounded-full bg-[#192338] overflow-hidden">
-              <div className="h-full rounded-full bg-safetyOrange w-[82%]" />
+            <div className="h-1.5 rounded-full bg-secondary overflow-hidden">
+              <div className="h-full rounded-full bg-zoneClimb w-[82%]" />
             </div>
           </div>
         </div>
       </div>
 
       {/* Interactive Power Profile Simulator */}
-      <div className="rounded-xl bg-[#090E18] border border-white/[0.07] p-3.5 space-y-3">
+      <div className="rounded-xl bg-obsidian border border-white/[0.07] p-3.5 space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div className="flex items-center gap-2">
-            <BatteryCharging className="w-4 h-4 text-alpineTeal shrink-0" aria-hidden="true" />
+            <BatteryCharging className="w-4 h-4 text-alabaster shrink-0" aria-hidden="true" />
             <span className="text-xs font-semibold text-frost">Simulasi Profil Daya</span>
           </div>
           <div
             role="radiogroup"
             aria-label="Pilih profil daya GPS"
-            className="inline-flex items-center gap-1 rounded-full bg-[#0F1625] p-1 self-start sm:self-auto"
+            className="inline-flex items-center gap-1 rounded-full bg-secondary p-1 self-start sm:self-auto"
           >
             {POWER_PROFILES.map((profile) => {
               const selected = profile.id === activePower.id;
@@ -871,7 +872,7 @@ function TrackingShowcaseVisual() {
                     'min-h-[34px] px-3 rounded-full text-xs font-semibold transition-colors',
                     selected
                       ? profile.id === 'kritis'
-                        ? 'bg-sosCrimson/20 text-sosCrimson'
+                        ? 'bg-warning/20 text-warningText'
                         : 'bg-alabaster text-ctaInk'
                       : 'text-slateMuted hover:text-frost'
                   )}
@@ -894,16 +895,16 @@ function TrackingShowcaseVisual() {
           </div>
           <div className="text-right">
             <div className="text-[11px] text-slateMuted">Estimasi tahan</div>
-            <div className="font-mono font-bold text-alpineTeal">{activePower.enduranceLabel}</div>
+            <div className="font-mono font-bold text-alabaster">{activePower.enduranceLabel}</div>
           </div>
         </div>
 
         <div className="space-y-1">
-          <div className="h-1.5 w-full rounded-full bg-[#151E30] overflow-hidden">
+          <div className="h-1.5 w-full rounded-full bg-secondary overflow-hidden">
             <div
               className={cn(
                 'h-full rounded-full transition-all duration-300',
-                activePower.id === 'kritis' ? 'bg-safetyOrange' : 'bg-alpineTeal'
+                activePower.id === 'kritis' ? 'bg-zoneClimb' : 'bg-alabaster'
               )}
               style={{ width: `${activePower.endurancePct}%` }}
             />
@@ -963,17 +964,17 @@ function SosShowcaseVisual() {
         ];
 
   return (
-    <div className="relative w-full rounded-[20px] bg-[#0C121E] border border-white/[0.09] overflow-hidden p-4 sm:p-5 space-y-4 shadow-[0_24px_60px_rgba(0,0,0,0.45)]">
+    <div className="relative w-full rounded-[20px] bg-surface border border-white/[0.09] overflow-hidden p-4 sm:p-5 space-y-4 shadow-[0_24px_60px_rgba(0,0,0,0.45)]">
       {/* Header + Mode Switch */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <ShieldAlert className="w-4 h-4 text-sosCrimson shrink-0" aria-hidden="true" />
+          <ShieldAlert className="w-4 h-4 text-warningText shrink-0" aria-hidden="true" />
           <span className="text-sm font-semibold text-frost">Alur Eskalasi SOS</span>
         </div>
         <div
           role="radiogroup"
           aria-label="Pilih skenario konektivitas SOS"
-          className="inline-flex items-center gap-1 rounded-full bg-[#090E18] border border-white/10 p-1"
+          className="inline-flex items-center gap-1 rounded-full bg-obsidian border border-white/10 p-1"
         >
           <button
             type="button"
@@ -982,7 +983,7 @@ function SosShowcaseVisual() {
             onClick={() => setSosMode('online')}
             className={cn(
               'min-h-[34px] px-3 rounded-full text-xs font-semibold transition-colors',
-              sosMode === 'online' ? 'bg-alpineTeal/20 text-alpineTeal' : 'text-slateMuted hover:text-frost'
+              sosMode === 'online' ? 'bg-alabaster/20 text-alabaster' : 'text-slateMuted hover:text-frost'
             )}
           >
             Mode Online
@@ -994,7 +995,7 @@ function SosShowcaseVisual() {
             onClick={() => setSosMode('offline')}
             className={cn(
               'min-h-[34px] px-3 rounded-full text-xs font-semibold transition-colors',
-              sosMode === 'offline' ? 'bg-sosCrimson/20 text-sosCrimson' : 'text-slateMuted hover:text-frost'
+              sosMode === 'offline' ? 'bg-warning/20 text-warningText' : 'text-slateMuted hover:text-frost'
             )}
           >
             Mode Offline
@@ -1005,7 +1006,7 @@ function SosShowcaseVisual() {
       {/* Main Split: Beacon Stage + Escalation Steps */}
       <div className="grid grid-cols-1 sm:grid-cols-[1.05fr_1fr] gap-4 items-center">
         {/* Topographic Radar Beacon / Cellular Fallback */}
-        <div className="relative rounded-2xl bg-[#090E18] border border-white/[0.07] p-3 aspect-[4/3] sm:aspect-square max-h-[250px] w-full mx-auto flex items-center justify-center overflow-hidden">
+        <div className="relative rounded-2xl bg-obsidian border border-white/[0.07] p-3 aspect-[4/3] sm:aspect-square max-h-[250px] w-full mx-auto flex items-center justify-center overflow-hidden">
           {sosMode === 'online' ? (
             <svg
               viewBox="0 0 260 220"
@@ -1013,15 +1014,15 @@ function SosShowcaseVisual() {
               aria-label="Visualisasi jangkauan siaran darurat radius 5 km"
             >
               {/* Subtle topographic contours */}
-              <g fill="none" stroke="rgba(238,242,247,0.08)" strokeWidth="1">
+              <g fill="none" stroke="rgba(245,247,250,0.08)" strokeWidth="1">
                 <path d="M 35,165 C 55,105 98,68 148,65 C 195,62 228,96 236,138 C 242,175 204,198 145,200 C 86,202 25,192 35,165 Z" />
                 <path d="M 62,155 C 76,112 108,85 144,82 C 180,80 202,106 208,136 C 212,162 182,178 142,180 C 98,182 54,172 62,155 Z" />
               </g>
 
               {/* Concentric 1km, 3km, 5km radius rings */}
-              <circle cx="130" cy="112" r="88" fill="none" stroke="rgba(45,212,191,0.22)" strokeDasharray="3 4" />
-              <circle cx="130" cy="112" r="58" fill="none" stroke="rgba(45,212,191,0.32)" />
-              <circle cx="130" cy="112" r="30" fill="rgba(248,113,113,0.08)" stroke="rgba(248,113,113,0.45)" />
+              <circle cx="130" cy="112" r="88" fill="none" stroke="rgba(244,241,234,0.22)" strokeDasharray="3 4" />
+              <circle cx="130" cy="112" r="58" fill="none" stroke="rgba(244,241,234,0.32)" />
+              <circle cx="130" cy="112" r="30" fill="rgba(224,112,92,0.08)" stroke="rgba(224,112,92,0.45)" />
 
               {/* Calm single expanding pulse ring when motion allowed */}
               {!reducedMotion && (
@@ -1030,7 +1031,7 @@ function SosShowcaseVisual() {
                   cy="112"
                   r="42"
                   fill="none"
-                  stroke="#F87171"
+                  stroke={PRISM.warning}
                   strokeOpacity="0.45"
                   strokeWidth="1.2"
                 >
@@ -1041,22 +1042,22 @@ function SosShowcaseVisual() {
 
               {/* Nearby Hiqeo responder nodes inside 5 km */}
               <g>
-                <circle cx="84" cy="76" r="4" fill="#2DD4BF" />
-                <circle cx="186" cy="88" r="4" fill="#2DD4BF" />
-                <circle cx="164" cy="164" r="4" fill="#2DD4BF" />
-                <line x1="130" y1="112" x2="84" y2="76" stroke="rgba(45,212,191,0.35)" strokeWidth="1" />
-                <line x1="130" y1="112" x2="186" y2="88" stroke="rgba(45,212,191,0.35)" strokeWidth="1" />
-                <line x1="130" y1="112" x2="164" y2="164" stroke="rgba(45,212,191,0.35)" strokeWidth="1" />
+                <circle cx="84" cy="76" r="4" fill={PRISM.primary} />
+                <circle cx="186" cy="88" r="4" fill={PRISM.primary} />
+                <circle cx="164" cy="164" r="4" fill={PRISM.primary} />
+                <line x1="130" y1="112" x2="84" y2="76" stroke="rgba(244,241,234,0.35)" strokeWidth="1" />
+                <line x1="130" y1="112" x2="186" y2="88" stroke="rgba(244,241,234,0.35)" strokeWidth="1" />
+                <line x1="130" y1="112" x2="164" y2="164" stroke="rgba(244,241,234,0.35)" strokeWidth="1" />
               </g>
 
               {/* Center locked SOS beacon */}
-              <circle cx="130" cy="112" r="7" fill="#F87171" stroke="#090E18" strokeWidth="2.5" />
+              <circle cx="130" cy="112" r="7" fill={PRISM.warning} stroke={PRISM.background} strokeWidth="2.5" />
 
               {/* Ring scale labels */}
-              <text x="130" y="18" textAnchor="middle" fill="#9BA6B8" fontSize="9.5" fontFamily="var(--font-space-mono), monospace">
+              <text x="130" y="18" textAnchor="middle" fill={PRISM.textSecondary} fontSize="9.5" fontFamily="var(--font-space-mono), monospace">
                 Radius 5 km · Pelawangan Sembalun
               </text>
-              <text x="192" y="128" fill="#2DD4BF" fontSize="8.5" fontFamily="var(--font-space-mono), monospace">
+              <text x="192" y="128" fill={PRISM.primary} fontSize="8.5" fontFamily="var(--font-space-mono), monospace">
                 3 perangkat
               </text>
             </svg>
@@ -1064,25 +1065,25 @@ function SosShowcaseVisual() {
             <div className="w-full h-full flex flex-col justify-between p-2">
               <div className="flex items-center justify-between text-[11px] font-mono text-slateMuted">
                 <span>Tanpa internet</span>
-                <span className="text-sosCrimson">Seluler / SMS</span>
+                <span className="text-warningText">Seluler / SMS</span>
               </div>
               <div className="space-y-2 my-auto">
-                <div className="rounded-xl bg-[#0F1625] border border-white/10 px-3 py-2.5 flex items-center justify-between">
+                <div className="rounded-xl bg-secondary border border-white/10 px-3 py-2.5 flex items-center justify-between">
                   <div>
                     <div className="text-xs font-semibold text-frost">Basarnas 115</div>
                     <div className="text-[11px] text-slateMuted">Panggilan pencarian &amp; pertolongan</div>
                   </div>
-                  <PhoneCall className="w-4 h-4 text-sosCrimson shrink-0" aria-hidden="true" />
+                  <PhoneCall className="w-4 h-4 text-warningText shrink-0" aria-hidden="true" />
                 </div>
-                <div className="rounded-xl bg-[#0F1625] border border-white/10 px-3 py-2.5 flex items-center justify-between">
+                <div className="rounded-xl bg-secondary border border-white/10 px-3 py-2.5 flex items-center justify-between">
                   <div>
                     <div className="text-xs font-semibold text-frost">Darurat Nasional 112</div>
                     <div className="text-[11px] text-slateMuted">Bebas pulsa operator</div>
                   </div>
-                  <Radio className="w-4 h-4 text-alpineTeal shrink-0" aria-hidden="true" />
+                  <Radio className="w-4 h-4 text-alabaster shrink-0" aria-hidden="true" />
                 </div>
               </div>
-              <div className="rounded-lg bg-[#11192A] px-2.5 py-2 text-[10.5px] font-mono text-slateMuted tabular-nums">
+              <div className="rounded-lg bg-secondary px-2.5 py-2 text-[10.5px] font-mono text-slateMuted tabular-nums">
                 SMS: HIQEO SOS -8.3881, 116.4427 (2613m)
               </div>
             </div>
@@ -1103,8 +1104,8 @@ function SosShowcaseVisual() {
                 className={cn(
                   'relative z-10 w-7 h-7 rounded-full flex items-center justify-center text-xs font-mono font-bold shrink-0 tabular-nums',
                   idx === 0
-                    ? 'bg-sosCrimson/20 text-sosCrimson border border-sosCrimson/40'
-                    : 'bg-[#121B2D] text-alpineTeal border border-alpineTeal/35'
+                    ? 'bg-warning/20 text-warningText border border-warning/40'
+                    : 'bg-secondary text-alabaster border border-alabaster/35'
                 )}
               >
                 {item.step}
@@ -1172,10 +1173,10 @@ function KartuShowcaseVisual() {
   }, []);
 
   return (
-    <div className="relative w-full rounded-[20px] bg-[#0C121E] border border-white/[0.09] overflow-hidden p-4 sm:p-6 shadow-[0_24px_60px_rgba(0,0,0,0.45)]">
+    <div className="relative w-full rounded-[20px] bg-surface border border-white/[0.09] overflow-hidden p-4 sm:p-6 shadow-[0_24px_60px_rgba(0,0,0,0.45)]">
       <div className="flex flex-col sm:flex-row items-center gap-6">
         {/* Centerpiece Live 4:5 Shareable Card */}
-        <div className="relative w-[224px] sm:w-[238px] aspect-[4/5] rounded-[18px] overflow-hidden border border-white/20 shadow-[0_22px_50px_rgba(0,0,0,0.65)] shrink-0 bg-[#0A0F1A]">
+        <div className="relative w-[224px] sm:w-[238px] aspect-[4/5] rounded-[18px] overflow-hidden border border-white/20 shadow-[0_22px_50px_rgba(0,0,0,0.65)] shrink-0 bg-obsidian">
           <img
             src="/images/hero-mountain.jpg"
             alt="Latar puncak gunung pada kartu riwayat Hiqeo"
@@ -1185,7 +1186,7 @@ function KartuShowcaseVisual() {
           />
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-b from-[#080B12]/70 via-[#080B12]/55 to-[#080B12]/95"
+            className="absolute inset-0 bg-gradient-to-b from-obsidian/70 via-obsidian/55 to-obsidian/95"
           />
 
           {/* Subtle Topographic Watermark Layer */}
@@ -1194,7 +1195,7 @@ function KartuShowcaseVisual() {
             viewBox="0 0 240 300"
             className="absolute inset-0 w-full h-full opacity-25 pointer-events-none"
           >
-            <g fill="none" stroke="#EEF2F7" strokeWidth="0.7">
+            <g fill="none" stroke={PRISM.textPrimary} strokeWidth="0.7">
               <path d="M -20,210 C 40,165 110,150 185,175 C 230,190 250,210 265,230" />
               <path d="M -10,235 C 55,190 120,175 190,200 C 235,215 255,235 270,255" />
             </g>
@@ -1204,7 +1205,7 @@ function KartuShowcaseVisual() {
             {/* Card Header */}
             <div className="flex items-start justify-between gap-2">
               <div>
-                <div className="text-[11px] font-semibold text-alpineTeal">Gunung Rinjani</div>
+                <div className="text-[11px] font-semibold text-alabaster">Gunung Rinjani</div>
                 <div className="text-[10.5px] text-frost/80">
                   {hideEndpoints ? 'Jalur disamarkan' : 'Via Sembalun'}
                 </div>
@@ -1220,7 +1221,7 @@ function KartuShowcaseVisual() {
                     <path
                       d="M 8,66 L 34,62 L 62,55 L 92,48 L 120,38 L 148,26 L 172,18 L 192,10"
                       fill="none"
-                      stroke={hideEndpoints ? 'rgba(238,242,247,0.22)' : '#2DD4BF'}
+                      stroke={hideEndpoints ? 'rgba(245,247,250,0.22)' : PRISM.primary}
                       strokeWidth="2.4"
                       strokeLinecap="round"
                       strokeDasharray={hideEndpoints ? '4 4' : undefined}
@@ -1229,7 +1230,7 @@ function KartuShowcaseVisual() {
                       <path
                         d="M 42,60 L 62,55 L 92,48 L 120,38 L 148,26 L 164,20"
                         fill="none"
-                        stroke="#2DD4BF"
+                        stroke={PRISM.primary}
                         strokeWidth="2.8"
                         strokeLinecap="round"
                       />
@@ -1238,7 +1239,7 @@ function KartuShowcaseVisual() {
                       cx={hideEndpoints ? 164 : 192}
                       cy={hideEndpoints ? 20 : 10}
                       r="3.5"
-                      fill="#2DD4BF"
+                      fill={PRISM.primary}
                     />
                   </svg>
                   <div className="text-[10px] font-mono text-frost/75 tabular-nums flex justify-between">
@@ -1252,7 +1253,7 @@ function KartuShowcaseVisual() {
                 <div className="py-2 space-y-1 text-left">
                   <div className="text-[11px] text-frost/75">Elevasi puncak</div>
                   <div className="font-sans font-extrabold text-[34px] leading-none tracking-tight text-frost tabular-nums">
-                    3.726 <span className="text-sm font-semibold text-alpineTeal">mdpl</span>
+                    3.726 <span className="text-sm font-semibold text-alabaster">mdpl</span>
                   </div>
                   <div className="pt-2 flex items-center gap-2 text-[11px] text-frost/80 tabular-nums">
                     <span>Gradien rata-rata +21%</span>
@@ -1261,13 +1262,13 @@ function KartuShowcaseVisual() {
               )}
 
               {layout === 'peta' && (
-                <div className="rounded-xl bg-[#080C14]/75 border border-white/10 p-2">
+                <div className="rounded-xl bg-obsidian/75 border border-white/10 p-2">
                   <svg viewBox="0 0 180 130" className="w-full h-[108px]" aria-hidden="true">
                     {hideEndpoints && (
                       <polyline
                         points={miniRoute.fullStr}
                         fill="none"
-                        stroke="rgba(238,242,247,0.2)"
+                        stroke="rgba(245,247,250,0.2)"
                         strokeWidth="2"
                         strokeDasharray="3 4"
                       />
@@ -1275,7 +1276,7 @@ function KartuShowcaseVisual() {
                     <polyline
                       points={hideEndpoints ? miniRoute.safeStr : miniRoute.fullStr}
                       fill="none"
-                      stroke="#2DD4BF"
+                      stroke={PRISM.primary}
                       strokeWidth="2.6"
                       strokeLinecap="round"
                       strokeLinejoin="round"
@@ -1284,13 +1285,13 @@ function KartuShowcaseVisual() {
                       cx={hideEndpoints ? miniRoute.safeStartPt[0] : miniRoute.startPt[0]}
                       cy={hideEndpoints ? miniRoute.safeStartPt[1] : miniRoute.startPt[1]}
                       r="3.5"
-                      fill="#EEF2F7"
+                      fill={PRISM.textPrimary}
                     />
                     <circle
                       cx={hideEndpoints ? miniRoute.safeEndPt[0] : miniRoute.endPt[0]}
                       cy={hideEndpoints ? miniRoute.safeEndPt[1] : miniRoute.endPt[1]}
                       r="4"
-                      fill="#2DD4BF"
+                      fill={PRISM.primary}
                     />
                   </svg>
                 </div>
@@ -1310,11 +1311,11 @@ function KartuShowcaseVisual() {
                 </div>
                 <div className="text-right">
                   <div className="text-[9.5px] text-frost/70">Puncak</div>
-                  <div className="text-xs font-bold text-alpineTeal">3.726 m</div>
+                  <div className="text-xs font-bold text-alabaster">3.726 m</div>
                 </div>
               </div>
               {hideEndpoints && (
-                <div className="flex items-center gap-1.5 text-[10px] text-alpineTeal">
+                <div className="flex items-center gap-1.5 text-[10px] text-alabaster">
                   <Lock className="w-3 h-3 shrink-0" aria-hidden="true" />
                   <span>Titik awal &amp; akhir disamarkan</span>
                 </div>
@@ -1344,8 +1345,8 @@ function KartuShowcaseVisual() {
                     className={cn(
                       'min-h-[44px] w-full px-3.5 py-2 rounded-xl border text-left transition-colors',
                       selected
-                        ? 'bg-[#121C2E] border-alpineTeal/65 text-frost'
-                        : 'bg-[#090E18] border-white/[0.08] text-slateMuted hover:text-frost hover:border-white/20'
+                        ? 'bg-secondary border-alabaster/65 text-frost'
+                        : 'bg-obsidian border-white/[0.08] text-slateMuted hover:text-frost hover:border-white/20'
                     )}
                   >
                     <div className="text-xs font-semibold">{opt.label}</div>
@@ -1362,10 +1363,10 @@ function KartuShowcaseVisual() {
               role="switch"
               aria-checked={hideEndpoints}
               onClick={() => setHideEndpoints((prev) => !prev)}
-              className="w-full min-h-[44px] flex items-center justify-between gap-3 rounded-xl bg-[#090E18] border border-white/[0.08] hover:border-white/20 px-3.5 py-2.5 text-left transition-colors"
+              className="w-full min-h-[44px] flex items-center justify-between gap-3 rounded-xl bg-obsidian border border-white/[0.08] hover:border-white/20 px-3.5 py-2.5 text-left transition-colors"
             >
               <div className="flex items-start gap-2.5 min-w-0">
-                <EyeOff className="w-4 h-4 text-alpineTeal shrink-0 mt-0.5" aria-hidden="true" />
+                <EyeOff className="w-4 h-4 text-alabaster shrink-0 mt-0.5" aria-hidden="true" />
                 <div>
                   <div className="text-xs font-semibold text-frost">
                     Sembunyikan titik awal &amp; akhir
@@ -1379,7 +1380,7 @@ function KartuShowcaseVisual() {
                 aria-hidden="true"
                 className={cn(
                   'w-10 h-6 rounded-full p-0.5 transition-colors shrink-0 flex items-center',
-                  hideEndpoints ? 'bg-alpineTeal justify-end' : 'bg-white/15 justify-start'
+                  hideEndpoints ? 'bg-alabaster justify-end' : 'bg-white/15 justify-start'
                 )}
               >
                 <span className="w-5 h-5 rounded-full bg-obsidian shadow" />
@@ -1491,7 +1492,7 @@ export function ShowcaseMultiTab() {
               {selected && (
                 <span
                   aria-hidden="true"
-                  className="absolute bottom-0 left-0 right-0 h-[2px] bg-alpineTeal"
+                  className="absolute bottom-0 left-0 right-0 h-[2px] bg-alabaster"
                 />
               )}
             </button>
@@ -1507,7 +1508,7 @@ export function ShowcaseMultiTab() {
         className="grid grid-cols-1 lg:grid-cols-[43%_57%] gap-7 lg:gap-12 items-center my-auto"
       >
         <div ref={textColRef} className="flex flex-col justify-center gap-4 lg:pr-4">
-          <div data-stagger className="text-[13px] font-medium text-alpineTeal">
+          <div data-stagger className="text-[13px] font-medium text-alabaster">
             {activeTab.categoryLabel}
           </div>
 
@@ -1525,7 +1526,7 @@ export function ShowcaseMultiTab() {
           <div data-stagger className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
             <TransitionLink
               href={activeTab.primaryCtaHref}
-              className="min-h-[46px] px-6 rounded-full bg-alabaster hover:bg-white text-ctaInk font-bold text-[14px] inline-flex items-center justify-center gap-2 transition-colors"
+              className="min-h-[46px] px-6 rounded-full bg-alabaster hover:bg-alabaster/90 text-ctaInk font-bold text-[14px] inline-flex items-center justify-center gap-2 transition-colors"
             >
               <span>{activeTab.primaryCtaLabel}</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />

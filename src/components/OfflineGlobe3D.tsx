@@ -11,6 +11,7 @@ import type { Topology, GeometryCollection } from 'topojson-specification';
 import type { GeoJsonProperties, Geometry } from 'geojson';
 import type { GpxCatalogItem } from '@/data/gpx-catalog';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
+import { PRISM } from '@/config/palette';
 
 const GLOBE_RADIUS = 2.0;
 const INDONESIA_CENTER = { lat: -2.4, lng: 114.5 };
@@ -80,12 +81,7 @@ function buildLandTextureAndLines(
   const indonesiaSegments: number[] = [];
 
   if (ctx) {
-    // Deep obsidian ocean base with subtle equatorial bathymetry sheen
-    const oceanGrad = ctx.createLinearGradient(0, 0, 0, height);
-    oceanGrad.addColorStop(0, '#060A11');
-    oceanGrad.addColorStop(0.5, '#09101C');
-    oceanGrad.addColorStop(1, '#060A11');
-    ctx.fillStyle = oceanGrad;
+    ctx.fillStyle = PRISM.background;
     ctx.fillRect(0, 0, width, height);
 
     const projectX = (lng: number) => ((lng + 180) / 360) * width;
@@ -115,10 +111,10 @@ function buildLandTextureAndLines(
           ctx.closePath();
         }
       }
-      ctx.fillStyle = isIndonesia ? '#182840' : '#0F1726';
+      ctx.fillStyle = isIndonesia ? PRISM.secondary : PRISM.surface;
       ctx.fill();
       ctx.lineWidth = isIndonesia ? 1.4 : 0.8;
-      ctx.strokeStyle = isIndonesia ? 'rgba(94, 234, 212, 0.36)' : 'rgba(148, 163, 184, 0.14)';
+      ctx.strokeStyle = isIndonesia ? 'rgba(244, 241, 234, 0.36)' : 'rgba(155, 166, 184, 0.14)';
       ctx.stroke();
     };
 
@@ -234,7 +230,7 @@ const ATMOSPHERE_FRAGMENT = `
     // BackSide shell: rim intensity peaks smoothly along silhouette limb
     float ndv = dot(normalize(vNormalWorld), normalize(vViewDir));
     float rim = pow(clamp(0.62 + ndv, 0.0, 1.0), 3.4);
-    vec3 glowColor = mix(vec3(0.08, 0.17, 0.28), vec3(0.176, 0.831, 0.749), 0.35);
+    vec3 glowColor = mix(vec3(0.145, 0.176, 0.247), vec3(0.608, 0.651, 0.722), 0.35);
     gl_FragColor = vec4(glowColor, rim * 0.42);
   }
 `;
@@ -635,23 +631,23 @@ function GlobeScene({
       {/* Base Earth Sphere with 50m Landmass + Indonesia Relief Tint */}
       <mesh>
         <sphereGeometry args={[GLOBE_RADIUS, 72, 72]} />
-        <meshBasicMaterial map={geoResources.texture} />
+        <meshBasicMaterial map={geoResources.texture} toneMapped={false} />
       </mesh>
 
       {/* Subtle 15-degree Graticule + Equator */}
       <lineSegments geometry={graticule.minorGeom}>
-        <lineBasicMaterial color="#64748B" transparent opacity={0.11} />
+        <lineBasicMaterial color={PRISM.textSecondary} transparent opacity={0.11} />
       </lineSegments>
       <lineSegments geometry={graticule.equatorGeom}>
-        <lineBasicMaterial color="#94A3B8" transparent opacity={0.2} />
+        <lineBasicMaterial color={PRISM.textSecondary} transparent opacity={0.2} />
       </lineSegments>
 
       {/* Crisp World Coastlines + Highlighted Indonesian Archipelago Coastlines */}
       <lineSegments geometry={geoResources.worldLinesGeom}>
-        <lineBasicMaterial color="#64748B" transparent opacity={0.34} />
+        <lineBasicMaterial color={PRISM.textSecondary} transparent opacity={0.34} />
       </lineSegments>
       <lineSegments geometry={geoResources.indonesiaLinesGeom}>
-        <lineBasicMaterial color="#5EEAD4" transparent opacity={0.62} />
+        <lineBasicMaterial color={PRISM.primary} transparent opacity={0.62} />
       </lineSegments>
 
       {/* Subtle Atmospheric Rim Shell */}
@@ -662,7 +658,7 @@ function GlobeScene({
       {/* Selected Trail Real GPX Polyline on Globe Surface */}
       <Line
         points={selectedTrailPoints}
-        color="#2DD4BF"
+        color={PRISM.primary}
         lineWidth={2.4}
         transparent
         opacity={0.95}
@@ -671,7 +667,7 @@ function GlobeScene({
       {/* Trailhead marker for active trail */}
       <mesh position={activeStartPos}>
         <sphereGeometry args={[0.0085, 10, 10]} />
-        <meshBasicMaterial color="#EEF2F7" />
+        <meshBasicMaterial color={PRISM.textPrimary} />
       </mesh>
 
       {/* All Filtered Mountain Pins */}
@@ -680,12 +676,12 @@ function GlobeScene({
         const isHovered = pin.route.id === hoveredId;
         const isPeak3000 = pin.route.maxEleM >= 3000;
         const pinColor = isSelected
-          ? '#2DD4BF'
+          ? PRISM.primary
           : isHovered
-            ? '#F4F1EA'
+            ? PRISM.textPrimary
             : isPeak3000
-              ? '#5EEAD4'
-              : '#94A3B8';
+              ? PRISM.primary
+              : PRISM.textSecondary;
         const dotRadius = isSelected ? 0.016 : isHovered ? 0.014 : 0.0095;
 
         return (
@@ -700,15 +696,15 @@ function GlobeScene({
       <group position={activePinPos} quaternion={activeQuaternion}>
         <mesh position={[0, 0.036, 0]}>
           <cylinderGeometry args={[0.003, 0.003, 0.072, 8]} />
-          <meshBasicMaterial color="#2DD4BF" />
+          <meshBasicMaterial color={PRISM.primary} />
         </mesh>
         <mesh position={[0, 0.074, 0]}>
           <sphereGeometry args={[0.014, 12, 12]} />
-          <meshBasicMaterial color="#EEF2F7" />
+          <meshBasicMaterial color={PRISM.textPrimary} />
         </mesh>
         <mesh ref={pulseRingRef} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.004, 0]}>
           <ringGeometry args={[0.026, 0.036, 32]} />
-          <meshBasicMaterial color="#2DD4BF" transparent opacity={0.65} side={THREE.DoubleSide} />
+          <meshBasicMaterial color={PRISM.primary} transparent opacity={0.65} side={THREE.DoubleSide} />
         </mesh>
       </group>
     </>
@@ -762,7 +758,7 @@ export default function OfflineGlobe3D({
 
   if (loadError) {
     return (
-      <div className="w-full h-full flex items-center justify-center px-6 text-center bg-[#060910]">
+      <div className="w-full h-full flex items-center justify-center px-6 text-center bg-obsidian">
         <div className="max-w-sm space-y-3">
           <p className="text-sm font-medium text-frost">{loadError}</p>
           <p className="text-xs text-slateMuted">
@@ -784,9 +780,9 @@ export default function OfflineGlobe3D({
 
   if (!features) {
     return (
-      <div className="w-full h-full flex items-center justify-center bg-[#060910]">
+      <div className="w-full h-full flex items-center justify-center bg-obsidian">
         <div className="flex flex-col items-center gap-3 text-center">
-          <div className="w-9 h-9 rounded-full border-2 border-alpineTeal/25 border-t-alpineTeal animate-spin" />
+          <div className="w-9 h-9 rounded-full border-2 border-alabaster/25 border-t-alabaster animate-spin" />
           <p className="text-xs text-slateMuted">Menyiapkan proyeksi globe Nusantara...</p>
         </div>
       </div>
@@ -794,11 +790,11 @@ export default function OfflineGlobe3D({
   }
 
   return (
-    <div className="relative w-full h-full bg-[#060910] select-none">
+    <div className="relative w-full h-full bg-obsidian select-none">
       {/* Subtle radial obsidian vignette */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_48%,rgba(45,212,191,0.055),transparent_62%)]"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_48%,rgba(244,241,234,0.055),transparent_62%)]"
       />
 
       <Canvas
@@ -806,7 +802,7 @@ export default function OfflineGlobe3D({
         camera={{ fov: 38, near: 0.1, far: 40, position: [0, 0, 4.35] }}
         gl={{ antialias: true, alpha: false, powerPreference: 'high-performance' }}
         onCreated={({ gl }) => {
-          gl.setClearColor('#060910', 1);
+          gl.setClearColor(PRISM.background, 1);
         }}
         className="w-full h-full touch-none"
       >
@@ -831,8 +827,8 @@ export default function OfflineGlobe3D({
           aria-hidden="true"
           className="pointer-events-none absolute top-0 left-0 z-10 opacity-0 transition-opacity duration-150 will-change-transform"
         >
-          <div className="rounded-full bg-[#0B101B]/95 border border-alpineTeal/65 px-2.5 py-1 text-[11px] font-semibold text-frost whitespace-nowrap shadow-lg tabular-nums">
-            {selectedRoute.mountain} <span className="text-alpineTeal font-mono">{intFmt.format(selectedRoute.maxEleM)} m</span>
+          <div className="rounded-full bg-obsidian/95 border border-alabaster/65 px-2.5 py-1 text-[11px] font-semibold text-frost whitespace-nowrap shadow-lg tabular-nums">
+            {selectedRoute.mountain} <span className="text-alabaster font-mono">{intFmt.format(selectedRoute.maxEleM)} m</span>
           </div>
         </div>
       )}
@@ -841,7 +837,7 @@ export default function OfflineGlobe3D({
       <div
         ref={hoverTooltipRef}
         aria-hidden="true"
-        className="pointer-events-none absolute top-0 left-0 z-20 opacity-0 transition-opacity duration-100 will-change-transform rounded-lg bg-[#0B101B]/95 border border-white/20 px-2.5 py-1 text-[11px] font-medium text-frost whitespace-nowrap shadow-lg tabular-nums"
+        className="pointer-events-none absolute top-0 left-0 z-20 opacity-0 transition-opacity duration-100 will-change-transform rounded-lg bg-obsidian/95 border border-white/20 px-2.5 py-1 text-[11px] font-medium text-frost whitespace-nowrap shadow-lg tabular-nums"
       />
     </div>
   );

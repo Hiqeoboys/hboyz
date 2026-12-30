@@ -162,7 +162,7 @@ export function BlockTransitionProvider({ children }: { children: React.ReactNod
             ref={(el) => {
               blocksRef.current[i] = el;
             }}
-            className="w-full h-full bg-[#080B12] border-[0.5px] border-white/[0.04] origin-top"
+            className="w-full h-full bg-obsidian border-[0.5px] border-white/[0.04] origin-top"
             style={{ transform: 'scaleY(0)' }}
           />
         ))}

@@ -344,9 +344,9 @@ export function MountainsManager({
       {loadError && (
         <div
           role="alert"
-          className="rounded-xl bg-sosCrimson/10 border border-sosCrimson/35 p-4 flex items-center gap-3 text-xs text-frost"
+          className="rounded-xl bg-warning/10 border border-warning/35 p-4 flex items-center gap-3 text-xs text-frost"
         >
-          <AlertCircle className="w-4 h-4 text-sosCrimson shrink-0" aria-hidden="true" />
+          <AlertCircle className="w-4 h-4 text-warningText shrink-0" aria-hidden="true" />
           <span>Gagal memuat tabel mountain_trail_guides: {loadError}</span>
         </div>
       )}
@@ -358,7 +358,7 @@ export function MountainsManager({
             <span className="text-xs font-mono uppercase tracking-[0.1em] text-slateMuted">
               Total Jalur
             </span>
-            <Mountain className="w-4 h-4 text-alpineTeal" aria-hidden="true" />
+            <Mountain className="w-4 h-4 text-alabaster" aria-hidden="true" />
           </div>
           <div className="mt-2.5 text-3xl font-mono font-bold text-frost">
             {stats.total}
@@ -389,9 +389,9 @@ export function MountainsManager({
             <span className="text-xs font-mono uppercase tracking-[0.1em] text-slateMuted">
               Perlu Dilengkapi
             </span>
-            <AlertCircle className="w-4 h-4 text-amber-300" aria-hidden="true" />
+            <AlertCircle className="w-4 h-4 text-zoneClimb" aria-hidden="true" />
           </div>
-          <div className="mt-2.5 text-3xl font-mono font-bold text-amber-300">
+          <div className="mt-2.5 text-3xl font-mono font-bold text-zoneClimb">
             {stats.needsCompletion}
           </div>
           <p className="mt-1 text-xs text-slateMuted">
@@ -411,7 +411,7 @@ export function MountainsManager({
               className={cn(
                 'min-h-[44px] px-3.5 rounded-xl text-xs font-semibold border transition-colors inline-flex items-center gap-2',
                 filter === item.value
-                  ? 'bg-alpineTeal/15 text-alpineTeal border-alpineTeal/35'
+                  ? 'bg-alabaster text-ctaInk border-alabaster'
                   : 'bg-obsidian/60 text-slateMuted border-white/10 hover:text-frost'
               )}
             >
@@ -437,7 +437,7 @@ export function MountainsManager({
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Cari gunung, jalur, atau trail_id..."
               aria-label="Cari info gunung"
-              className="w-full min-h-[44px] pl-9 pr-3 rounded-xl bg-obsidian border border-white/15 text-sm text-frost placeholder:text-slateMuted/60 focus:border-alpineTeal"
+              className="w-full min-h-[44px] pl-9 pr-3 rounded-xl bg-obsidian border border-white/15 text-sm text-frost placeholder:text-slateMuted focus:border-alabaster"
             />
           </div>
         </div>
@@ -469,7 +469,7 @@ export function MountainsManager({
                       key={row.trail_id}
                       className={cn(
                         'transition-colors hover:bg-white/[0.04]',
-                        activeRow && 'bg-alpineTeal/[0.07]'
+                        activeRow && 'bg-alabaster/[0.07]'
                       )}
                     >
                       <td className="py-3.5 px-4 max-w-xs">
@@ -519,7 +519,7 @@ export function MountainsManager({
                         <button
                           type="button"
                           onClick={() => setSelectedTrailId(row.trail_id)}
-                          className="min-h-[44px] px-4 rounded-xl bg-obsidian/70 border border-white/15 hover:border-alpineTeal/50 hover:text-alpineTeal text-xs font-semibold text-frost inline-flex items-center gap-1.5 transition-colors"
+                          className="min-h-[44px] px-4 rounded-xl bg-obsidian/70 border border-white/15 hover:border-alabaster/50 hover:text-alabaster text-xs font-semibold text-frost inline-flex items-center gap-1.5 transition-colors"
                         >
                           <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>Edit</span>
@@ -589,7 +589,7 @@ export function MountainsManager({
               {/* Top Section: Read-only GPX Metrics & Waypoints */}
               <div className="rounded-2xl bg-obsidian/75 border border-white/10 p-4 space-y-3.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-[11px] font-mono uppercase tracking-[0.12em] text-alpineTeal">
+                  <span className="text-[11px] font-mono uppercase tracking-[0.12em] text-slateMuted">
                     Referensi Otomatis GPX (Read-Only)
                   </span>
                   <span className="text-[11px] font-mono text-slateMuted">
@@ -684,7 +684,7 @@ export function MountainsManager({
                       onChange={(e) =>
                         setForm({ ...form, trailStatus: e.target.value as TrailStatus })
                       }
-                      className="w-full min-h-[44px] px-3 rounded-xl bg-obsidian border border-white/15 text-sm text-frost focus:border-alpineTeal"
+                      className="w-full min-h-[44px] px-3 rounded-xl bg-obsidian border border-white/15 text-sm text-frost focus:border-alabaster"
                     >
                       <option value="open">Buka (open)</option>
                       <option value="restricted">Terbatas (restricted)</option>
@@ -708,7 +708,7 @@ export function MountainsManager({
                           difficultyLevel: e.target.value as DifficultyLevel | '',
                         })
                       }
-                      className="w-full min-h-[44px] px-3 rounded-xl bg-obsidian border border-white/15 text-sm text-frost focus:border-alpineTeal"
+                      className="w-full min-h-[44px] px-3 rounded-xl bg-obsidian border border-white/15 text-sm text-frost focus:border-alabaster"
                     >
                       <option value="">Belum ditentukan</option>
                       <option value="pemula">Pemula</option>
@@ -731,7 +731,7 @@ export function MountainsManager({
                     value={form.trailStatusNote}
                     onChange={(e) => setForm({ ...form, trailStatusNote: e.target.value })}
                     placeholder="Contoh: Tutup pemeliharaan ekosistem hingga 15 Januari"
-                    className="w-full min-h-[44px] px-3.5 rounded-xl bg-obsidian border border-white/15 text-sm text-frost placeholder:text-slateMuted/60 focus:border-alpineTeal"
+                    className="w-full min-h-[44px] px-3.5 rounded-xl bg-obsidian border border-white/15 text-sm text-frost placeholder:text-slateMuted focus:border-alabaster"
                   />
                 </div>
 
@@ -749,7 +749,7 @@ export function MountainsManager({
                       onChange={(e) =>
                         setForm({ ...form, guidePolicy: e.target.value as GuidePolicy | '' })
                       }
-                      className="w-full min-h-[44px] px-3 rounded-xl bg-obsidian border border-white/15 text-sm text-frost focus:border-alpineTeal"
+                      className="w-full min-h-[44px] px-3 rounded-xl bg-obsidian border border-white/15 text-sm text-frost focus:border-alabaster"
                     >
                       <option value="">Belum ditentukan</option>
                       <option value="optional">Opsional</option>
@@ -771,7 +771,7 @@ export function MountainsManager({
                     <span
                       className={cn(
                         'w-10 h-6 rounded-full p-0.5 transition-colors flex items-center shrink-0',
-                        form.beginnerFriendly ? 'bg-alpineTeal justify-end' : 'bg-white/15 justify-start'
+                        form.beginnerFriendly ? 'bg-alabaster justify-end' : 'bg-white/15 justify-start'
                       )}
                     >
                       <span className="w-5 h-5 rounded-full bg-obsidian" />
@@ -800,7 +800,7 @@ export function MountainsManager({
                       value={form.htmEstimate}
                       onChange={(e) => setForm({ ...form, htmEstimate: e.target.value })}
                       placeholder="Contoh: Rp 30.000 - 45.000"
-                      className="w-full min-h-[44px] px-3.5 rounded-xl bg-obsidian border border-white/15 text-sm text-frost placeholder:text-slateMuted/60 focus:border-alpineTeal"
+                      className="w-full min-h-[44px] px-3.5 rounded-xl bg-obsidian border border-white/15 text-sm text-frost placeholder:text-slateMuted focus:border-alabaster"
                     />
                   </div>
 
@@ -817,7 +817,7 @@ export function MountainsManager({
                       onChange={(e) =>
                         setForm({ ...form, bookingType: e.target.value as BookingType | '' })
                       }
-                      className="w-full min-h-[44px] px-3 rounded-xl bg-obsidian border border-white/15 text-sm text-frost focus:border-alpineTeal"
+                      className="w-full min-h-[44px] px-3 rounded-xl bg-obsidian border border-white/15 text-sm text-frost focus:border-alabaster"
                     >
                       <option value="">Belum ditentukan</option>
                       <option value="online">Online</option>
@@ -841,7 +841,7 @@ export function MountainsManager({
                       value={form.htmNote}
                       onChange={(e) => setForm({ ...form, htmNote: e.target.value })}
                       placeholder="Contoh: Weekday lebih murah, belum termasuk parkir"
-                      className="w-full min-h-[44px] px-3.5 rounded-xl bg-obsidian border border-white/15 text-sm text-frost placeholder:text-slateMuted/60 focus:border-alpineTeal"
+                      className="w-full min-h-[44px] px-3.5 rounded-xl bg-obsidian border border-white/15 text-sm text-frost placeholder:text-slateMuted focus:border-alabaster"
                     />
                   </div>
 
@@ -858,7 +858,7 @@ export function MountainsManager({
                       value={form.bookingLabel}
                       onChange={(e) => setForm({ ...form, bookingLabel: e.target.value })}
                       placeholder="Contoh: Booking Online TNGGP"
-                      className="w-full min-h-[44px] px-3.5 rounded-xl bg-obsidian border border-white/15 text-sm text-frost placeholder:text-slateMuted/60 focus:border-alpineTeal"
+                      className="w-full min-h-[44px] px-3.5 rounded-xl bg-obsidian border border-white/15 text-sm text-frost placeholder:text-slateMuted focus:border-alabaster"
                     />
                   </div>
                 </div>
@@ -877,10 +877,10 @@ export function MountainsManager({
                     onChange={(e) => setForm({ ...form, bookingUrl: e.target.value })}
                     placeholder="https://booking.gedepangrango.org"
                     className={cn(
-                      'w-full min-h-[44px] px-3.5 rounded-xl bg-obsidian border text-sm text-frost placeholder:text-slateMuted/60 focus:border-alpineTeal',
+                      'w-full min-h-[44px] px-3.5 rounded-xl bg-obsidian border text-sm text-frost placeholder:text-slateMuted focus:border-alabaster',
                       isValidOptionalHttpsUrl(form.bookingUrl)
                         ? 'border-white/15'
-                        : 'border-sosCrimson/70'
+                        : 'border-warning/70'
                     )}
                   />
                 </div>
@@ -909,7 +909,7 @@ export function MountainsManager({
                         className={cn(
                           'min-h-[38px] px-3 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors',
                           active
-                            ? 'bg-alpineTeal/15 border-alpineTeal/40 text-alpineTeal'
+                            ? 'bg-alabaster/15 border-alabaster/40 text-alabaster'
                             : 'bg-obsidian/70 border-white/15 text-slateMuted hover:text-frost'
                         )}
                       >
@@ -937,12 +937,12 @@ export function MountainsManager({
                     }}
                     placeholder="Tambah syarat custom lalu Enter (contoh: Wajib Simaksi)"
                     aria-label="Tambah syarat pendakian custom"
-                    className="flex-1 min-h-[44px] px-3.5 rounded-xl bg-obsidian border border-white/15 text-sm text-frost placeholder:text-slateMuted/60 focus:border-alpineTeal"
+                    className="flex-1 min-h-[44px] px-3.5 rounded-xl bg-obsidian border border-white/15 text-sm text-frost placeholder:text-slateMuted focus:border-alabaster"
                   />
                   <button
                     type="button"
                     onClick={handleAddCustomRequirement}
-                    className="min-h-[44px] px-4 rounded-xl bg-obsidian border border-white/15 hover:border-alpineTeal/45 text-xs font-semibold text-frost transition-colors shrink-0"
+                    className="min-h-[44px] px-4 rounded-xl bg-obsidian border border-white/15 hover:border-alabaster/45 text-xs font-semibold text-frost transition-colors shrink-0"
                   >
                     Tambah
                   </button>
@@ -989,7 +989,7 @@ export function MountainsManager({
                     value={form.waterSourceInfo}
                     onChange={(e) => setForm({ ...form, waterSourceInfo: e.target.value })}
                     placeholder="Contoh: Sumber air melimpah di Pos 2 Kandang Badak, kering saat kemarau di puncak"
-                    className="w-full rounded-xl bg-obsidian border border-white/15 p-3 text-sm text-frost placeholder:text-slateMuted/60 focus:border-alpineTeal"
+                    className="w-full rounded-xl bg-obsidian border border-white/15 p-3 text-sm text-frost placeholder:text-slateMuted focus:border-alabaster"
                   />
                 </div>
 
@@ -1006,7 +1006,7 @@ export function MountainsManager({
                     value={form.facilitiesInfo}
                     onChange={(e) => setForm({ ...form, facilitiesInfo: e.target.value })}
                     placeholder="Contoh: Toilet, warung basecamp, penyewaan alat, shelter darurat di Pos 3"
-                    className="w-full rounded-xl bg-obsidian border border-white/15 p-3 text-sm text-frost placeholder:text-slateMuted/60 focus:border-alpineTeal"
+                    className="w-full rounded-xl bg-obsidian border border-white/15 p-3 text-sm text-frost placeholder:text-slateMuted focus:border-alabaster"
                   />
                 </div>
 
@@ -1023,7 +1023,7 @@ export function MountainsManager({
                     value={form.safetyNotes}
                     onChange={(e) => setForm({ ...form, safetyNotes: e.target.value })}
                     placeholder="Contoh: Waspada jalur curam berpasir menuju puncak dan angin kencang di punggungan terbuka"
-                    className="w-full rounded-xl bg-obsidian border border-white/15 p-3 text-sm text-frost placeholder:text-slateMuted/60 focus:border-alpineTeal"
+                    className="w-full rounded-xl bg-obsidian border border-white/15 p-3 text-sm text-frost placeholder:text-slateMuted focus:border-alabaster"
                   />
                 </div>
               </div>
@@ -1038,13 +1038,13 @@ export function MountainsManager({
                     'rounded-xl px-3.5 py-2.5 text-xs flex items-center gap-2 border',
                     feedback.ok
                       ? 'bg-emeraldCheck/10 border-emeraldCheck/35 text-frost'
-                      : 'bg-sosCrimson/10 border-sosCrimson/40 text-frost'
+                      : 'bg-warning/10 border-warning/40 text-frost'
                   )}
                 >
                   {feedback.ok ? (
                     <CheckCircle2 className="w-4 h-4 text-emeraldCheck shrink-0" aria-hidden="true" />
                   ) : (
-                    <AlertCircle className="w-4 h-4 text-sosCrimson shrink-0" aria-hidden="true" />
+                    <AlertCircle className="w-4 h-4 text-warningText shrink-0" aria-hidden="true" />
                   )}
                   <span>{feedback.text}</span>
                 </div>
@@ -1056,7 +1056,7 @@ export function MountainsManager({
                     type="checkbox"
                     checked={form.markVerified}
                     onChange={(e) => setForm({ ...form, markVerified: e.target.checked })}
-                    className="w-4 h-4 accent-[#2DD4BF] rounded"
+                    className="w-4 h-4 accent-alabaster rounded"
                   />
                   <span>Tandai Terverifikasi</span>
                 </label>
@@ -1086,7 +1086,7 @@ export function MountainsManager({
                     type="button"
                     disabled={isPending || !nextTrailIdInFiltered}
                     onClick={() => saveGuide('save_and_next')}
-                    className="min-h-[44px] px-4 rounded-xl bg-alabaster hover:bg-white text-ctaInk text-xs font-bold disabled:opacity-40 inline-flex items-center gap-1.5 transition-colors"
+                    className="min-h-[44px] px-4 rounded-xl bg-alabaster hover:bg-alabaster/90 text-ctaInk text-xs font-bold disabled:opacity-40 inline-flex items-center gap-1.5 transition-colors"
                   >
                     <span>Simpan &amp; Buka Jalur Berikutnya</span>
                     <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />

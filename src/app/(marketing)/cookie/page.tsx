@@ -111,7 +111,7 @@ export default function CookiePage() {
           dan preferensi perangkat yang dijelaskan pada{' '}
           <TransitionLink
             href={LEGAL_CONFIG.routes.privacy}
-            className="text-alpineTeal hover:text-frost underline underline-offset-4"
+            className="text-frost hover:text-slateMuted underline underline-offset-4"
           >
             Kebijakan Privasi
           </TransitionLink>
@@ -266,14 +266,14 @@ export default function CookiePage() {
           tim privasi kami melalui{' '}
           <a
             href={`mailto:${LEGAL_CONFIG.privacyEmail}`}
-            className="text-alpineTeal hover:text-frost underline underline-offset-4"
+            className="text-frost hover:text-slateMuted underline underline-offset-4"
           >
             {LEGAL_CONFIG.privacyEmail}
           </a>{' '}
           atau layanan dukungan pengguna di{' '}
           <a
             href={`mailto:${LEGAL_CONFIG.supportEmail}`}
-            className="text-alpineTeal hover:text-frost underline underline-offset-4"
+            className="text-frost hover:text-slateMuted underline underline-offset-4"
           >
             {LEGAL_CONFIG.supportEmail}
           </a>

@@ -77,7 +77,7 @@ export function AdminMfaGate({
       <div className="w-full max-w-[420px] rounded-2xl bg-surface border border-white/10 p-7 shadow-2xl">
         <div className="flex items-center justify-between">
           <HiqeoBrandMark />
-          <span className="px-2.5 py-1 rounded-md bg-alpineTeal/10 border border-alpineTeal/25 text-[11px] font-mono uppercase tracking-[0.14em] text-alpineTeal">
+          <span className="px-2.5 py-1 rounded-md bg-secondary border border-white/15 text-[11px] font-mono uppercase tracking-[0.14em] text-frost">
             MFA Required
           </span>
         </div>
@@ -94,7 +94,7 @@ export function AdminMfaGate({
         {errorMsg && (
           <div
             role="alert"
-            className="mt-4 rounded-xl bg-sosCrimson/10 border border-sosCrimson/35 px-4 py-3 text-xs text-frost leading-relaxed"
+            className="mt-4 rounded-xl bg-warning/10 border border-warning/35 px-4 py-3 text-xs text-frost leading-relaxed"
           >
             {errorMsg}
           </div>
@@ -119,14 +119,14 @@ export function AdminMfaGate({
                 value={code}
                 onChange={(e) => setCode(e.target.value.replace(/[^0-9]/g, '').slice(0, 6))}
                 placeholder="000000"
-                className="w-full min-h-[48px] rounded-xl bg-obsidian border border-white/15 px-3.5 text-center font-mono text-lg tracking-[0.35em] text-frost placeholder:text-slateMuted/50 focus:border-alpineTeal"
+                className="w-full min-h-[48px] rounded-xl bg-obsidian border border-white/15 px-3.5 text-center font-mono text-lg tracking-[0.35em] text-frost placeholder:text-slateMuted focus:border-alabaster"
               />
             </div>
 
             <button
               type="submit"
               disabled={submitting || code.length !== 6}
-              className="w-full min-h-[46px] rounded-xl bg-alabaster text-ctaInk text-sm font-bold inline-flex items-center justify-center gap-2 hover:bg-white transition-colors disabled:opacity-50"
+              className="w-full min-h-[46px] rounded-xl bg-alabaster text-ctaInk text-sm font-bold inline-flex items-center justify-center gap-2 hover:bg-alabaster/90 transition-colors disabled:opacity-50"
             >
               {submitting ? (
                 <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />

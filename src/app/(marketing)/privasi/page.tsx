@@ -228,14 +228,14 @@ export default function PrivasiPage() {
                 koreksi jalur, tangkapan layar, atau lampiran yang Anda kirim saat menghubungi{' '}
                 <a
                   href={`mailto:${LEGAL_CONFIG.supportEmail}`}
-                  className="text-alpineTeal hover:text-frost underline underline-offset-4"
+                  className="text-frost hover:text-slateMuted underline underline-offset-4"
                 >
                   {LEGAL_CONFIG.supportEmail}
                 </a>{' '}
                 atau{' '}
                 <a
                   href={`mailto:${LEGAL_CONFIG.privacyEmail}`}
-                  className="text-alpineTeal hover:text-frost underline underline-offset-4"
+                  className="text-frost hover:text-slateMuted underline underline-offset-4"
                 >
                   {LEGAL_CONFIG.privacyEmail}
                 </a>
@@ -310,7 +310,7 @@ export default function PrivasiPage() {
                 diagnostik error. Rincian daftarnya tersedia di{' '}
                 <TransitionLink
                   href={LEGAL_CONFIG.routes.cookies}
-                  className="text-alpineTeal hover:text-frost underline underline-offset-4"
+                  className="text-frost hover:text-slateMuted underline underline-offset-4"
                 >
                   Kebijakan Cookie
                 </TransitionLink>
@@ -504,7 +504,7 @@ export default function PrivasiPage() {
             <p className="font-semibold text-frost">
               Cara 1: Penghapusan Mandiri dari Dalam Aplikasi Hiqeo
             </p>
-            <ol className="list-decimal pl-5 space-y-1.5 text-sm leading-relaxed text-[#C2CBD8]">
+            <ol className="list-decimal pl-5 space-y-1.5 text-sm leading-relaxed text-slateMuted">
               <li>Buka aplikasi Hiqeo di perangkat Android atau iOS lalu pastikan Anda sudah masuk.</li>
               <li>
                 Masuk ke halaman <strong className="text-frost">Akun</strong> melalui bar navigasi.
@@ -524,11 +524,11 @@ export default function PrivasiPage() {
             <p className="font-semibold text-frost">
               Cara 2: Permintaan Melalui Email (Jika Aplikasi Tidak Terpasang atau Terkendala Akses)
             </p>
-            <p className="text-sm leading-relaxed text-[#C2CBD8]">
+            <p className="text-sm leading-relaxed text-slateMuted">
               Kirim email dari alamat email yang terdaftar pada akun Hiqeo Anda ke{' '}
               <a
                 href={`mailto:${LEGAL_CONFIG.privacyEmail}?subject=Permintaan%20Penghapusan%20Akun%20Hiqeo`}
-                className="text-alpineTeal hover:text-frost underline underline-offset-4"
+                className="text-frost hover:text-slateMuted underline underline-offset-4"
               >
                 {LEGAL_CONFIG.privacyEmail}
               </a>{' '}
@@ -538,7 +538,7 @@ export default function PrivasiPage() {
             </p>
           </div>
 
-          <div className="rounded-xl bg-surface border border-white/12 p-4 space-y-1.5 text-sm text-[#C2CBD8]">
+          <div className="rounded-xl bg-surface border border-white/12 p-4 space-y-1.5 text-sm text-slateMuted">
             <p className="font-semibold text-frost">
               Estimasi Pembersihan Permanen: {LEGAL_CONFIG.accountPurgeWindow}
             </p>
@@ -557,7 +557,7 @@ export default function PrivasiPage() {
           <div className="pt-1 flex flex-wrap gap-3">
             <a
               href={`mailto:${LEGAL_CONFIG.privacyEmail}?subject=Permintaan%20Penghapusan%20Akun%20Hiqeo`}
-              className="min-h-[44px] px-5 rounded-xl bg-alabaster hover:bg-white text-ctaInk text-sm font-bold inline-flex items-center transition-colors"
+              className="min-h-[44px] px-5 rounded-xl bg-alabaster hover:bg-alabaster/90 text-ctaInk text-sm font-bold inline-flex items-center transition-colors"
             >
               Ajukan Hapus Akun via Email
             </a>
@@ -595,7 +595,7 @@ export default function PrivasiPage() {
           mengirimkan Data Pribadi tanpa izin, silakan hubungi{' '}
           <a
             href={`mailto:${LEGAL_CONFIG.privacyEmail}`}
-            className="text-alpineTeal hover:text-frost underline underline-offset-4"
+            className="text-frost hover:text-slateMuted underline underline-offset-4"
           >
             {LEGAL_CONFIG.privacyEmail}
           </a>{' '}
@@ -681,7 +681,7 @@ export default function PrivasiPage() {
           Pertanyaan, permintaan hak Subjek Data Pribadi, atau laporan terkait privasi dapat
           diajukan kepada Pengendali Data Pribadi melalui:
         </LegalParagraph>
-        <div className="rounded-xl bg-surface border border-white/12 p-5 space-y-2 text-sm text-[#C2CBD8]">
+        <div className="rounded-xl bg-surface border border-white/12 p-5 space-y-2 text-sm text-slateMuted">
           <p>
             <strong className="text-frost">Entitas Pengelola:</strong> {LEGAL_CONFIG.legalEntity}
           </p>
@@ -693,7 +693,7 @@ export default function PrivasiPage() {
             <strong className="text-frost">Email Privasi &amp; Data PDP:</strong>{' '}
             <a
               href={`mailto:${LEGAL_CONFIG.privacyEmail}`}
-              className="text-alpineTeal hover:text-frost underline underline-offset-4"
+              className="text-frost hover:text-slateMuted underline underline-offset-4"
             >
               {LEGAL_CONFIG.privacyEmail}
             </a>
@@ -702,7 +702,7 @@ export default function PrivasiPage() {
             <strong className="text-frost">Email Dukungan Umum:</strong>{' '}
             <a
               href={`mailto:${LEGAL_CONFIG.supportEmail}`}
-              className="text-alpineTeal hover:text-frost underline underline-offset-4"
+              className="text-frost hover:text-slateMuted underline underline-offset-4"
             >
               {LEGAL_CONFIG.supportEmail}
             </a>

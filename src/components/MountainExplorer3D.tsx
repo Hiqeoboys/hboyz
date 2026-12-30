@@ -14,6 +14,7 @@ import {
 } from '@/data/rinjani-terrain';
 import { MOUNTAIN_FEATURE_PINS, type MountainFeaturePin } from '@/data/hiqeo-content';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
+import { PRISM } from '@/config/palette';
 import { cn } from '@/lib/utils';
 
 interface HeightField {
@@ -114,9 +115,9 @@ const FRAGMENT_SHADER = `
     float keyDiff = max(dot(norm, keyLight), 0.0);
     float rimDiff = max(dot(norm, rimLight), 0.0);
 
-    vec3 valleyObsidian = vec3(0.035, 0.051, 0.086);   // #090D16
-    vec3 ridgeSlate     = vec3(0.094, 0.137, 0.216);   // #182337
-    vec3 canvasBg       = vec3(0.031, 0.043, 0.071);   // #080B12
+    vec3 valleyObsidian = vec3(0.031, 0.043, 0.071);   // background
+    vec3 ridgeSlate     = vec3(0.145, 0.176, 0.247);   // secondary
+    vec3 canvasBg       = vec3(0.031, 0.043, 0.071);   // background
 
     float shadeMix = clamp(keyDiff * 0.85 + rimDiff * 0.25 + vElevation * 0.22, 0.0, 1.0);
     vec3 terrainBase = mix(valleyObsidian, ridgeSlate, shadeMix);
@@ -133,19 +134,20 @@ const FRAGMENT_SHADER = `
     float majorDist = abs(fract(majorVal - 0.5) - 0.5) / majorFw;
     float majorLine = 1.0 - smoothstep(0.0, 1.55, majorDist);
 
-    vec3 alpineFrost = vec3(0.933, 0.949, 0.969); // #EEF2F7
-    vec3 alpineTeal  = vec3(0.176, 0.831, 0.749); // #2DD4BF
+    vec3 contourTone = vec3(0.608, 0.651, 0.722); // textSecondary
+    vec3 accentTone  = vec3(0.957, 0.945, 0.918); // primary
 
-    // Localized Alpine Teal lidar glint near the active pin and its elevation band
+    // Localized primary lidar glint near the active pin and its elevation band
     float distToPinXZ = length(vWorldPos.xz - uActivePinPos.xz);
     float pinProx = exp(-distToPinXZ * distToPinXZ * 0.35);
     float elevProx = exp(-pow((vElevation - uActivePinElev) * 10.0, 2.0));
-    float tealAccentWeight = clamp(pinProx * 0.85 + elevProx * 0.32 * exp(-distToPinXZ * 0.28), 0.0, 1.0);
+    float accentWeight = clamp(pinProx * 0.85 + elevProx * 0.32 * exp(-distToPinXZ * 0.28), 0.0, 1.0);
 
     float contourAlpha = max(minorLine * 0.20, majorLine * 0.52);
     contourAlpha *= smoothstep(0.03, 0.12, vElevation);
 
-    vec3 lineColor = mix(alpineFrost, alpineTeal, tealAccentWeight);
+    contourAlpha *= 1.0 + 0.6 * accentWeight;
+    vec3 lineColor = mix(contourTone, accentTone, accentWeight);
     vec3 litTerrain = mix(terrainBase, lineColor, clamp(contourAlpha, 0.0, 0.88));
 
     // Radial edge fade cleanly into #080B12
@@ -414,7 +416,7 @@ function TerrainScene({
         {pinWorldData.map((pin, idx) => {
           const isActive = idx === activeIndex;
           const stemHeight = isActive ? 0.85 : 0.65;
-          const stemColor = isActive ? '#2DD4BF' : '#9BA6B8';
+          const stemColor = isActive ? PRISM.primary : PRISM.textSecondary;
 
           return (
             <group key={pin.feature.id} position={[pin.localX, pin.localY, pin.localZ]}>
@@ -554,15 +556,15 @@ export default function MountainExplorer3D() {
                   onClick={() => handleSelect(idx)}
                   className={cn(
                     'group flex flex-col items-center min-w-[44px] min-h-[44px] rounded-2xl p-1 transition-[opacity,transform] duration-200 hover:scale-105',
-                    !isActive && 'opacity-55 hover:opacity-100 focus-visible:opacity-100'
+                    !isActive && 'opacity-80 hover:opacity-100 focus-visible:opacity-100'
                   )}
                 >
                   <span
                     className={cn(
                       'mb-1.5 px-2.5 py-1 rounded-full font-mono text-[10px] tracking-[0.04em] whitespace-nowrap border transition-colors',
                       isActive
-                        ? 'bg-[#0E131F]/95 border-alpineTeal/70 text-frost shadow-lg'
-                        : 'bg-[#0E131F]/90 border-white/15 text-slateMuted group-hover:text-frost group-hover:border-white/35'
+                        ? 'bg-obsidian/95 border-alabaster/70 text-frost shadow-lg'
+                        : 'bg-obsidian/90 border-white/15 text-slateMuted group-hover:text-frost group-hover:border-white/35'
                     )}
                   >
                     {pin.id} · {pin.shortTitle}
@@ -572,8 +574,8 @@ export default function MountainExplorer3D() {
                     className={cn(
                       'w-8 h-8 rounded-full flex items-center justify-center border transition-all',
                       isActive
-                        ? 'bg-surface border-2 border-alpineTeal text-alpineTeal shadow-[0_0_16px_rgba(45,212,191,0.45)]'
-                        : 'bg-[#0E131F]/95 border-white/25 text-slateMuted group-hover:text-frost group-hover:border-white/50'
+                        ? 'bg-surface border-2 border-alabaster text-alabaster shadow-[0_0_16px_rgba(244,241,234,0.45)]'
+                        : 'bg-obsidian/95 border-white/25 text-slateMuted group-hover:text-frost group-hover:border-white/50'
                     )}
                   >
                     <Plus className="w-3.5 h-3.5" aria-hidden="true" />
@@ -591,7 +593,7 @@ export default function MountainExplorer3D() {
         className="relative mx-4 mb-8 mt-2 lg:m-0 lg:absolute lg:right-12 lg:top-1/2 lg:-translate-y-1/2 w-[calc(100%-2rem)] lg:w-[380px] rounded-[20px] p-5 md:p-6 z-30 liquid-glass-panel flex flex-col gap-5"
       >
         <div className="flex items-center justify-between gap-2">
-          <span className="font-mono text-[13px] font-bold tracking-[0.08em] text-alpineTeal">
+          <span className="font-mono text-[13px] font-bold tracking-[0.08em] text-slateMuted">
             {activeFeature.indexLabel}
           </span>
           <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-slateMuted">
@@ -617,7 +619,7 @@ export default function MountainExplorer3D() {
               <span
                 className={cn(
                   'font-mono text-[12.5px] sm:text-[13px] leading-tight font-bold whitespace-nowrap',
-                  spec.highlight ? 'text-alpineTeal' : 'text-frost'
+                  spec.highlight ? 'text-alabaster' : 'text-frost'
                 )}
               >
                 {spec.value}
@@ -636,13 +638,13 @@ export default function MountainExplorer3D() {
           <svg className="w-full h-9" viewBox="0 0 340 40" fill="none" preserveAspectRatio="none">
             <path
               d={activeFeature.sparklinePath}
-              stroke="#2DD4BF"
+              stroke={PRISM.primary}
               strokeWidth="2"
               strokeLinecap="round"
             />
             <path
               d="M0 36 L340 36"
-              stroke="#9BA6B8"
+              stroke={PRISM.textSecondary}
               strokeOpacity="0.2"
               strokeWidth="1"
               strokeDasharray="3 3"
@@ -668,7 +670,7 @@ export default function MountainExplorer3D() {
                     <span
                       className={cn(
                         'block h-1.5 rounded-full transition-all duration-300',
-                        selected ? 'w-5 bg-alpineTeal' : 'w-1.5 bg-slateMuted/40 hover:bg-slateMuted'
+                        selected ? 'w-5 bg-alabaster' : 'w-1.5 bg-slateMuted/40 hover:bg-slateMuted'
                       )}
                     />
                   </button>
@@ -681,7 +683,7 @@ export default function MountainExplorer3D() {
                 type="button"
                 aria-label="Fitur sebelumnya"
                 onClick={() => handleSelect(activeIndex - 1)}
-                className="w-11 h-11 rounded-full bg-obsidian/80 border border-white/20 hover:border-alpineTeal text-frost flex items-center justify-center transition-colors"
+                className="w-11 h-11 rounded-full bg-obsidian/80 border border-white/20 hover:border-alabaster text-frost flex items-center justify-center transition-colors"
               >
                 <ChevronLeft className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -689,7 +691,7 @@ export default function MountainExplorer3D() {
                 type="button"
                 aria-label="Fitur berikutnya"
                 onClick={() => handleSelect(activeIndex + 1)}
-                className="w-11 h-11 rounded-full bg-obsidian/80 border border-white/20 hover:border-alpineTeal text-frost flex items-center justify-center transition-colors"
+                className="w-11 h-11 rounded-full bg-obsidian/80 border border-white/20 hover:border-alabaster text-frost flex items-center justify-center transition-colors"
               >
                 <ChevronRight className="w-4 h-4" aria-hidden="true" />
               </button>

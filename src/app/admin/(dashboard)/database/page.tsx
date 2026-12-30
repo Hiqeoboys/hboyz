@@ -14,15 +14,15 @@ async function DatabaseExplorerSection() {
     return (
       <div
         role="alert"
-        className="rounded-2xl bg-surface border border-sosCrimson/35 p-6 flex items-start gap-3"
+        className="rounded-2xl bg-surface border border-warning/35 p-6 flex items-start gap-3"
       >
-        <ShieldAlert className="w-5 h-5 text-sosCrimson shrink-0 mt-0.5" aria-hidden="true" />
+        <ShieldAlert className="w-5 h-5 text-warningText shrink-0 mt-0.5" aria-hidden="true" />
         <div className="space-y-1">
           <h2 className="text-base font-bold text-frost">Khusus Role Administrator</h2>
           <p className="text-sm text-slateMuted">
             Akses Database Explorer PostgreSQL dibatasi hanya untuk akun dengan role{' '}
             <code className="font-mono text-frost">admin</code>. Akun Anda saat ini berstatus{' '}
-            <code className="font-mono text-alpineTeal">{session.profile.role}</code>.
+            <code className="font-mono text-alabaster">{session.profile.role}</code>.
           </p>
         </div>
       </div>
@@ -61,19 +61,7 @@ async function DatabaseExplorerSection() {
 export default function AdminDatabasePage() {
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-        <div>
-          <p className="text-xs font-mono uppercase tracking-[0.14em] text-alpineTeal">
-            PostgreSQL Safe CRUD
-          </p>
-          <h1 className="mt-1 text-2xl sm:text-3xl font-extrabold tracking-tight text-frost">
-            Database Explorer
-          </h1>
-        </div>
-        <div className="text-xs font-mono text-slateMuted">
-          Allowlisted · Parameterized · Audited
-        </div>
-      </div>
+      <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-frost">Database</h1>
 
       <Suspense fallback={<AdminTableContentSkeleton />}>
         <DatabaseExplorerSection />
