@@ -20,7 +20,7 @@ function buildSameOriginBounceHtml(targetPath: string): string {
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="refresh" content="0;url=${safePath}">
   <title>Mengalihkan ke Hiqeo...</title>
-  <style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0a0d12;color:#f3f5f8;font-family:system-ui,-apple-system,sans-serif;font-size:14px}a{color:#38bdf8}</style>
+  <style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#080B12;color:#F5F7FA;font-family:system-ui,-apple-system,sans-serif;font-size:14px}a{color:#F4F1EA}</style>
 </head>
 <body>
   <p>Menyiapkan sesi aman... <a href="${safePath}">Lanjutkan</a></p>

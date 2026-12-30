@@ -181,9 +181,9 @@ export function ReportsManager({
       {loadError && (
         <div
           role="alert"
-          className="rounded-xl bg-sosCrimson/10 border border-sosCrimson/35 p-4 flex items-center gap-3 text-xs text-frost"
+          className="rounded-xl bg-warning/10 border border-warning/35 p-4 flex items-center gap-3 text-xs text-frost"
         >
-          <AlertCircle className="w-4 h-4 text-sosCrimson shrink-0" aria-hidden="true" />
+          <AlertCircle className="w-4 h-4 text-warningText shrink-0" aria-hidden="true" />
           <span>Gagal memuat tabel user_reports: {loadError}</span>
         </div>
       )}
@@ -200,7 +200,7 @@ export function ReportsManager({
                 className={cn(
                   'min-h-[44px] px-3.5 rounded-xl text-xs font-semibold border transition-colors',
                   statusFilter === f.value
-                    ? 'bg-alpineTeal/15 text-alpineTeal border-alpineTeal/35'
+                    ? 'bg-alabaster text-ctaInk border-alabaster'
                     : 'bg-obsidian/60 text-slateMuted border-white/10 hover:text-frost'
                 )}
               >
@@ -242,7 +242,7 @@ export function ReportsManager({
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Cari alasan, username, ID..."
               aria-label="Cari laporan"
-              className="w-full min-h-[44px] pl-9 pr-3 rounded-xl bg-obsidian border border-white/15 text-sm text-frost placeholder:text-slateMuted/60 focus:border-alpineTeal"
+              className="w-full min-h-[44px] pl-9 pr-3 rounded-xl bg-obsidian border border-white/15 text-sm text-frost placeholder:text-slateMuted focus:border-alabaster"
             />
           </div>
         </div>
@@ -277,7 +277,7 @@ export function ReportsManager({
                       key={row.id}
                       className={cn(
                         'transition-colors hover:bg-white/[0.04]',
-                        activeRow && 'bg-alpineTeal/[0.07]'
+                        activeRow && 'bg-alabaster/[0.07]'
                       )}
                     >
                       <td className="py-3.5 px-4 font-mono text-xs text-slateMuted whitespace-nowrap">
@@ -292,7 +292,7 @@ export function ReportsManager({
                           onClick={() => setSelectedId(row.id)}
                           className="w-full min-h-[44px] text-left rounded-lg py-1 group"
                         >
-                          <div className="font-semibold text-frost group-hover:text-alpineTeal transition-colors truncate">
+                          <div className="font-semibold text-frost group-hover:underline transition-colors truncate">
                             {row.reason}
                           </div>
                           {row.content_snippet && (
@@ -435,7 +435,7 @@ export function ReportsManager({
                 value={adminNotes}
                 onChange={(e) => setAdminNotes(e.target.value)}
                 placeholder="Catat hasil investigasi atau tindakan moderasi..."
-                className="w-full rounded-xl bg-obsidian border border-white/15 p-3 text-sm text-frost placeholder:text-slateMuted/60 focus:border-alpineTeal"
+                className="w-full rounded-xl bg-obsidian border border-white/15 p-3 text-sm text-frost placeholder:text-slateMuted focus:border-alabaster"
               />
             </div>
 
@@ -446,7 +446,7 @@ export function ReportsManager({
                   'rounded-xl px-4 py-3 text-xs border flex items-center gap-2',
                   feedback.ok
                     ? 'bg-emeraldCheck/10 border-emeraldCheck/35 text-emeraldCheck'
-                    : 'bg-sosCrimson/10 border-sosCrimson/35 text-sosCrimson'
+                    : 'bg-warning/10 border-warning/35 text-warningText'
                 )}
               >
                 {feedback.ok ? (
@@ -474,9 +474,9 @@ export function ReportsManager({
                       st === 'resolved'
                         ? 'bg-emeraldCheck/15 border-emeraldCheck/35 text-emeraldCheck hover:bg-emeraldCheck/25'
                         : st === 'in_review'
-                          ? 'bg-amber-400/15 border-amber-400/35 text-amber-300 hover:bg-amber-400/25'
+                          ? 'bg-zoneClimb/15 border-zoneClimb/35 text-zoneClimb hover:bg-zoneClimb/25'
                           : st === 'open'
-                            ? 'bg-sosCrimson/15 border-sosCrimson/35 text-sosCrimson hover:bg-sosCrimson/25'
+                            ? 'bg-warning/15 border-warning/35 text-warningText hover:bg-warning/25'
                             : 'bg-white/5 border-white/15 text-slateMuted hover:text-frost hover:bg-white/10'
                     )}
                   >

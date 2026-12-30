@@ -42,7 +42,7 @@ export function AdminCursorPager({
           <Link
             href={buildHref(null)}
             prefetch={false}
-            className="min-h-[44px] px-3.5 rounded-xl border border-white/15 bg-obsidian/70 text-xs font-semibold text-frost hover:border-alpineTeal/40 inline-flex items-center gap-1.5 transition-colors"
+            className="min-h-[44px] px-3.5 rounded-xl border border-white/15 bg-obsidian/70 text-xs font-semibold text-frost hover:border-alabaster/40 inline-flex items-center gap-1.5 transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Terbaru</span>
@@ -52,7 +52,7 @@ export function AdminCursorPager({
           <Link
             href={buildHref(nextCursor)}
             prefetch={false}
-            className="min-h-[44px] px-3.5 rounded-xl border border-alpineTeal/35 bg-alpineTeal/15 text-xs font-semibold text-alpineTeal hover:bg-alpineTeal/20 inline-flex items-center gap-1.5 transition-colors"
+            className="min-h-[44px] px-3.5 rounded-xl border border-white/15 bg-secondary text-xs font-semibold text-frost hover:border-white/35 inline-flex items-center gap-1.5 transition-colors"
           >
             <span>50 Berikutnya</span>
             <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />

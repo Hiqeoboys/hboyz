@@ -19,7 +19,7 @@ export default function TentangPage() {
       >
         <div className="max-w-[920px] mx-auto space-y-10">
           <div className="space-y-4">
-            <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-alpineTeal">
+            <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-slateMuted">
               TENTANG HIQEO
             </p>
             <h1
@@ -38,7 +38,7 @@ export default function TentangPage() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <article className="rounded-[24px] bg-surface border border-white/10 p-6 sm:p-7 space-y-3">
-              <div className="inline-flex items-center gap-2 font-mono text-xs text-emeraldBrand">
+              <div className="inline-flex items-center gap-2 font-mono text-xs text-alabaster">
                 <ShieldCheck className="w-4 h-4" aria-hidden="true" />
                 <span>KESELAMATAN BUKAN FITUR BERBAYAR</span>
               </div>
@@ -52,7 +52,7 @@ export default function TentangPage() {
             </article>
 
             <article className="rounded-[24px] bg-surface border border-white/10 p-6 sm:p-7 space-y-3">
-              <div className="inline-flex items-center gap-2 font-mono text-xs text-alpineTeal">
+              <div className="inline-flex items-center gap-2 font-mono text-xs text-alabaster">
                 <Compass className="w-4 h-4" aria-hidden="true" />
                 <span>KURASI JALUR INDONESIA</span>
               </div>
@@ -69,7 +69,7 @@ export default function TentangPage() {
           <div className="rounded-[24px] bg-surface border border-white/12 p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
             <div className="space-y-1.5">
               <div className="inline-flex items-center gap-2 font-mono text-xs text-slateMuted">
-                <Mail className="w-4 h-4 text-alpineTeal" aria-hidden="true" />
+                <Mail className="w-4 h-4 text-alabaster" aria-hidden="true" />
                 <span>HUBUNGI TIM HIQEO</span>
               </div>
               <p className="text-sm text-frost font-semibold">
@@ -79,7 +79,7 @@ export default function TentangPage() {
             <div className="flex flex-wrap items-center gap-3 shrink-0">
               <a
                 href={`mailto:${SITE_CONFIG.contactEmail}`}
-                className="min-h-[46px] px-5 rounded-full bg-emeraldBrand hover:bg-[#0EA572] text-obsidian font-bold text-sm inline-flex items-center gap-2 transition-colors"
+                className="min-h-[46px] px-5 rounded-full bg-alabaster hover:bg-alabaster/90 text-ctaInk font-bold text-sm inline-flex items-center gap-2 transition-colors"
               >
                 <span>Kirim Email</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />

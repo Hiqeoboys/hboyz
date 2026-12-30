@@ -115,7 +115,7 @@ export function AdminShell({
         {!isCompact && (
           <div className="flex items-center gap-2.5 min-w-0">
             <HiqeoBrandMark />
-            <span className="px-2 py-0.5 rounded bg-alpineTeal/15 border border-alpineTeal/30 text-[10px] font-mono uppercase tracking-[0.12em] text-alpineTeal shrink-0">
+            <span className="px-2 py-0.5 rounded bg-secondary border border-white/15 text-[10px] font-mono uppercase tracking-[0.12em] text-frost shrink-0">
               OPS
             </span>
           </div>
@@ -190,14 +190,14 @@ export function AdminShell({
                       'relative min-h-[44px] rounded-xl flex items-center text-sm transition-colors border',
                       isCompact ? 'justify-center px-2' : 'gap-3 px-3.5',
                       isActive
-                        ? 'bg-alpineTeal/15 text-alpineTeal border-alpineTeal/35 font-bold'
+                        ? 'bg-alabaster/15 text-alabaster border-alabaster/35 font-bold'
                         : 'text-slateMuted hover:text-frost hover:bg-white/5 active:bg-white/10 border-transparent font-medium',
                     )}
                   >
                     {isActive && (
                       <span
                         aria-hidden="true"
-                        className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r bg-alpineTeal"
+                        className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r bg-alabaster"
                       />
                     )}
                     <Icon className="w-4 h-4 shrink-0" strokeWidth={isActive ? 2.1 : 1.75} aria-hidden="true" />
@@ -215,7 +215,7 @@ export function AdminShell({
           <div className="rounded-xl bg-obsidian/70 border border-white/10 p-3">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-bold text-frost truncate">{displayName}</span>
-              <span className="px-2 py-0.5 rounded bg-white/5 border border-white/10 text-[10px] font-mono uppercase text-alpineTeal shrink-0">
+              <span className="px-2 py-0.5 rounded bg-white/5 border border-white/10 text-[10px] font-mono uppercase text-slateMuted shrink-0">
                 {profile.role}
               </span>
             </div>
@@ -246,7 +246,7 @@ export function AdminShell({
               aria-label={isCompact ? 'Keluar dari panel admin' : undefined}
               title={isCompact ? 'Keluar' : undefined}
               className={cn(
-                'w-full min-h-[44px] rounded-xl border border-white/10 text-xs font-semibold text-slateMuted hover:text-sosCrimson hover:border-sosCrimson/30 hover:bg-sosCrimson/5 inline-flex items-center justify-center gap-1.5 transition-colors',
+                'w-full min-h-[44px] rounded-xl border border-white/10 text-xs font-semibold text-slateMuted hover:text-warningText hover:border-warning/30 hover:bg-warning/5 inline-flex items-center justify-center gap-1.5 transition-colors',
                 isCompact ? 'px-0' : 'px-3',
               )}
             >
@@ -264,9 +264,9 @@ export function AdminShell({
       {pendingHref !== null && (
         <div
           aria-hidden="true"
-          className="fixed top-0 left-0 right-0 z-50 h-[2px] bg-alpineTeal/20 pointer-events-none overflow-hidden"
+          className="fixed top-0 left-0 right-0 z-50 h-[2px] bg-alabaster/20 pointer-events-none overflow-hidden"
         >
-          <div className="h-full w-2/3 bg-alpineTeal" />
+          <div className="h-full w-2/3 bg-alabaster" />
         </div>
       )}
 
@@ -310,7 +310,7 @@ export function AdminShell({
             <span>Menu</span>
           </button>
           <HiqeoBrandMark />
-          <div className="inline-flex items-center gap-1.5 text-[11px] font-mono text-alpineTeal">
+          <div className="inline-flex items-center gap-1.5 text-[11px] font-mono text-alabaster">
             <Activity className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{profile.role.toUpperCase()}</span>
           </div>

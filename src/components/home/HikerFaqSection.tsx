@@ -54,7 +54,7 @@ export function HikerFaqSection() {
     >
       <div className="max-w-[1312px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12">
         <div className="lg:col-span-4 space-y-3">
-          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-alpineTeal">
+          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-slateMuted">
             PERTANYAAN PENDAKI
           </p>
           <h2
@@ -81,14 +81,14 @@ export function HikerFaqSection() {
                   onClick={() => setOpenId(isOpen ? null : item.id)}
                   className="w-full min-h-[64px] py-5 text-left flex items-center justify-between gap-4 group"
                 >
-                  <span className="font-sans font-bold text-base sm:text-[17px] text-frost group-hover:text-emeraldBrand transition-colors">
+                  <span className="font-sans font-bold text-base sm:text-[17px] text-frost group-hover:underline underline-offset-4 transition-colors">
                     {item.question}
                   </span>
                   <span
                     aria-hidden="true"
                     className={cn(
                       'w-8 h-8 rounded-full border border-white/15 flex items-center justify-center shrink-0 text-slateMuted transition-transform duration-200 motion-reduce:transition-none',
-                      isOpen && 'rotate-45 text-emeraldBrand border-emeraldBrand/40'
+                      isOpen && 'rotate-45 text-alabaster border-alabaster/40'
                     )}
                   >
                     <Plus className="w-4 h-4" />

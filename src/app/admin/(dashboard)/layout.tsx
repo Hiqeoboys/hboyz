@@ -15,7 +15,7 @@ export default async function AdminDashboardLayout({
     return (
       <main className="min-h-screen bg-obsidian flex items-center justify-center p-6">
         <div className="max-w-md w-full rounded-2xl bg-surface border border-white/10 p-7">
-          <p className="text-xs font-mono uppercase tracking-[0.16em] text-sosCrimson">
+          <p className="text-xs font-mono uppercase tracking-[0.16em] text-warningText">
             Server Misconfiguration
           </p>
           <h1 className="mt-2 text-xl font-extrabold text-frost">

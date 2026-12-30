@@ -43,7 +43,7 @@ export default function AdminMonitoringPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
-          <p className="text-xs font-mono uppercase tracking-[0.14em] text-alpineTeal">
+          <p className="text-xs font-mono uppercase tracking-[0.14em] text-slateMuted">
             Incident Response &amp; Error Telemetry
           </p>
           <h1 className="mt-1 text-2xl sm:text-3xl font-extrabold tracking-tight text-frost">

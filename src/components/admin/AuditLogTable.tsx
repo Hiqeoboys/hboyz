@@ -122,7 +122,7 @@ export function AuditLogTable({
     <div className="space-y-5">
       <div className="rounded-xl bg-surface border border-white/10 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slateMuted">
         <div className="inline-flex items-center gap-2 text-frost">
-          <Lock className="w-4 h-4 text-alpineTeal shrink-0" aria-hidden="true" />
+          <Lock className="w-4 h-4 text-alabaster shrink-0" aria-hidden="true" />
           <span className="font-semibold">Append-Only Immutable Audit Trail</span>
         </div>
         <span>
@@ -133,9 +133,9 @@ export function AuditLogTable({
       {loadError && (
         <div
           role="alert"
-          className="rounded-xl bg-sosCrimson/10 border border-sosCrimson/35 p-4 flex items-center gap-3 text-xs text-frost"
+          className="rounded-xl bg-warning/10 border border-warning/35 p-4 flex items-center gap-3 text-xs text-frost"
         >
-          <AlertCircle className="w-4 h-4 text-sosCrimson shrink-0" aria-hidden="true" />
+          <AlertCircle className="w-4 h-4 text-warningText shrink-0" aria-hidden="true" />
           <span>Gagal memuat admin_audit_logs: {loadError}</span>
         </div>
       )}
@@ -151,7 +151,7 @@ export function AuditLogTable({
               className={cn(
                 'min-h-[44px] px-3.5 rounded-xl text-xs font-semibold border transition-colors',
                 filter === f.value
-                  ? 'bg-alpineTeal/15 text-alpineTeal border-alpineTeal/35'
+                  ? 'bg-alabaster text-ctaInk border-alabaster'
                   : 'bg-obsidian/60 text-slateMuted border-white/10 hover:text-frost',
               )}
             >
@@ -179,7 +179,7 @@ export function AuditLogTable({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Cari aksi, tabel, IP, admin..."
-              className="w-full min-h-[44px] pl-9 pr-3 rounded-xl bg-obsidian border border-white/15 text-sm text-frost placeholder:text-slateMuted/60 focus:border-alpineTeal"
+              className="w-full min-h-[44px] pl-9 pr-3 rounded-xl bg-obsidian border border-white/15 text-sm text-frost placeholder:text-slateMuted focus:border-alabaster"
             />
           </div>
         </div>
@@ -232,12 +232,12 @@ export function AuditLogTable({
                             {formatProfileLabel(actor, row.admin_id)}
                           </div>
                           {actor?.role && (
-                            <span className="font-mono text-[10px] uppercase text-alpineTeal">
+                            <span className="font-mono text-[10px] uppercase text-slateMuted">
                               {actor.role}
                             </span>
                           )}
                         </td>
-                        <td className="py-3.5 px-4 font-mono text-xs text-alpineTeal whitespace-nowrap">
+                        <td className="py-3.5 px-4 font-mono text-xs text-alabaster whitespace-nowrap">
                           {row.action}
                         </td>
                         <td className="py-3.5 px-4 font-mono text-xs text-frost whitespace-nowrap">
@@ -253,7 +253,7 @@ export function AuditLogTable({
                               type="button"
                               onClick={() => setExpandedId(isOpen ? null : row.id)}
                               aria-expanded={isOpen}
-                              className="min-h-[44px] px-3 rounded-lg border border-white/15 bg-obsidian/70 hover:border-alpineTeal/40 text-xs font-semibold text-frost inline-flex items-center gap-1.5"
+                              className="min-h-[44px] px-3 rounded-lg border border-white/15 bg-obsidian/70 hover:border-alabaster/40 text-xs font-semibold text-frost inline-flex items-center gap-1.5"
                             >
                               <span>{isOpen ? 'Tutup' : 'Inspeksi'}</span>
                               {isOpen ? (
@@ -289,7 +289,7 @@ export function AuditLogTable({
                                   </pre>
                                 </div>
                                 <div className="rounded-xl bg-surface border border-white/10 p-3">
-                                  <div className="text-[11px] font-mono uppercase text-alpineTeal mb-2">
+                                  <div className="text-[11px] font-mono uppercase text-slateMuted mb-2">
                                     After Snapshot / Metadata
                                   </div>
                                   <pre className="font-mono text-xs text-frost/90 whitespace-pre-wrap break-words max-h-60 overflow-y-auto">

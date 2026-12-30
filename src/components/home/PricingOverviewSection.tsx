@@ -94,7 +94,7 @@ export function PricingOverviewSection() {
       <div className="max-w-[1312px] mx-auto space-y-12">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div className="max-w-[620px]">
-            <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-alpineTeal">
+            <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-slateMuted">
               HARGA TRANSPARAN
             </p>
             <h2
@@ -116,7 +116,7 @@ export function PricingOverviewSection() {
               className={cn(
                 'rounded-[24px] bg-surface border p-6 flex flex-col justify-between gap-6 transition-all hover:-translate-y-0.5',
                 tier.highlighted
-                  ? 'border-emeraldBrand/45 hover:border-emeraldBrand/70'
+                  ? 'border-alabaster/45 hover:border-alabaster/70'
                   : 'border-white/10 hover:border-white/25'
               )}
             >
@@ -126,7 +126,7 @@ export function PricingOverviewSection() {
                     {tier.badge}
                   </span>
                   {tier.id === 'mahasiswa' && (
-                    <span className="font-mono text-[10px] uppercase text-alpineTeal">
+                    <span className="font-mono text-[10px] uppercase text-slateMuted">
                       .AC.ID / .EDU
                     </span>
                   )}
@@ -147,7 +147,7 @@ export function PricingOverviewSection() {
                   {tier.bullets.map((bullet) => (
                     <li key={bullet} className="flex items-start gap-2.5 text-xs sm:text-sm text-frost/90">
                       <Check
-                        className="w-4 h-4 text-emeraldBrand shrink-0 mt-0.5"
+                        className="w-4 h-4 text-emeraldCheck shrink-0 mt-0.5"
                         aria-hidden="true"
                       />
                       <span>{bullet}</span>
@@ -161,7 +161,7 @@ export function PricingOverviewSection() {
                 className={cn(
                   'min-h-[46px] px-5 rounded-full text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors',
                   tier.highlighted
-                    ? 'bg-emeraldBrand hover:bg-[#0EA572] text-obsidian'
+                    ? 'bg-alabaster hover:bg-alabaster/90 text-ctaInk'
                     : 'bg-obsidian/80 border border-white/15 hover:border-white/35 text-frost'
                 )}
               >

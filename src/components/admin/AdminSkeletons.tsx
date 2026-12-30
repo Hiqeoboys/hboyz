@@ -68,7 +68,7 @@ export function AdminOverviewSkeleton() {
     <div className="space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 animate-pulse">
         <div className="space-y-2">
-          <div className="h-3 w-28 rounded bg-alpineTeal/30" />
+          <div className="h-3 w-28 rounded bg-alabaster/30" />
           <div className="h-8 w-64 max-w-full rounded bg-white/15" />
         </div>
         <div className="h-3 w-32 rounded bg-white/10" />
@@ -163,7 +163,7 @@ export function AdminTableSkeleton({ showStats = false }: { showStats?: boolean 
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 animate-pulse">
         <div className="space-y-2">
-          <div className="h-3 w-32 rounded bg-alpineTeal/30" />
+          <div className="h-3 w-32 rounded bg-alabaster/30" />
           <div className="h-8 w-64 max-w-full rounded bg-white/15" />
         </div>
         <div className="h-3 w-28 rounded bg-white/10" />

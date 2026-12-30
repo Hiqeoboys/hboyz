@@ -11,7 +11,7 @@ export function CoreFeaturesSection() {
     >
       <div className="max-w-[1312px] mx-auto space-y-12">
         <div className="max-w-[660px]">
-          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-alpineTeal">
+          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-slateMuted">
             FUNGSI INTI DI LAPANGAN
           </p>
           <h2
@@ -33,10 +33,10 @@ export function CoreFeaturesSection() {
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <span className="inline-flex items-center gap-2 font-mono text-xs text-slateMuted">
-                  <Route className="w-4 h-4 text-emeraldBrand" aria-hidden="true" />
+                  <Route className="w-4 h-4 text-alabaster" aria-hidden="true" />
                   <span>01 · KESELAMATAN INTI</span>
                 </span>
-                <span className="rounded-full bg-emeraldBrand/12 border border-emeraldBrand/35 px-3 py-1 font-mono text-[11px] font-semibold text-emeraldBrand">
+                <span className="rounded-full bg-secondary border border-white/15 px-3 py-1 font-mono text-[11px] font-semibold text-frost">
                   Gratis Selamanya
                 </span>
               </div>
@@ -54,7 +54,7 @@ export function CoreFeaturesSection() {
 
             <div className="pt-5 border-t border-white/10 flex flex-wrap items-center justify-between gap-4">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-lg bg-safetyOrange/12 border border-safetyOrange/35 px-2.5 py-1 font-mono text-[11px] text-safetyOrange">
+                <span className="rounded-lg bg-zoneClimb/12 border border-zoneClimb/35 px-2.5 py-1 font-mono text-[11px] text-zoneClimb">
                   Alert Keluar Jalur &gt; 50 m
                 </span>
                 <span className="rounded-lg bg-obsidian/80 border border-white/10 px-2.5 py-1 font-mono text-[11px] text-frost/85">
@@ -64,7 +64,7 @@ export function CoreFeaturesSection() {
 
               <TransitionLink
                 href="/protokol-sos"
-                className="min-h-[44px] inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-frost hover:text-alpineTeal transition-colors"
+                className="min-h-[44px] inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-frost hover:text-slateMuted transition-colors"
               >
                 <span>Detail Protokol SOS</span>
                 <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
@@ -77,7 +77,7 @@ export function CoreFeaturesSection() {
             <div className="space-y-4">
               <div className="flex items-center justify-between gap-3">
                 <span className="inline-flex items-center gap-2 font-mono text-xs text-slateMuted">
-                  <Layers className="w-4 h-4 text-alpineTeal" aria-hidden="true" />
+                  <Layers className="w-4 h-4 text-alabaster" aria-hidden="true" />
                   <span>02 · TOPOGRAFI LOKAL</span>
                 </span>
                 <span className="font-mono text-[11px] text-slateMuted">ZOOM 8-16</span>
@@ -100,7 +100,7 @@ export function CoreFeaturesSection() {
               </span>
               <TransitionLink
                 href="/fitur"
-                className="min-h-[44px] inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-alpineTeal hover:text-frost transition-colors"
+                className="min-h-[44px] inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-frost hover:text-slateMuted transition-colors"
               >
                 <span>Pratinjau 3D Rinjani</span>
                 <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
@@ -112,7 +112,7 @@ export function CoreFeaturesSection() {
           <article className="lg:col-span-12 rounded-[24px] bg-surface border border-white/10 p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-7 items-center hover:-translate-y-0.5 hover:border-white/20 transition-all">
             <div className="lg:col-span-7 space-y-3.5">
               <div className="inline-flex items-center gap-2 font-mono text-xs text-slateMuted">
-                <Compass className="w-4 h-4 text-alpineTeal" aria-hidden="true" />
+                <Compass className="w-4 h-4 text-alabaster" aria-hidden="true" />
                 <span>03 · DATA JALUR TERKURASI</span>
               </div>
 
@@ -134,13 +134,13 @@ export function CoreFeaturesSection() {
               </div>
               <div className="rounded-2xl bg-obsidian/75 border border-white/10 px-4 py-3 flex items-center justify-between gap-3">
                 <span className="text-xs text-slateMuted">Estimasi Waktu Dinamis</span>
-                <span className="font-mono text-xs font-bold text-alpineTeal">
+                <span className="font-mono text-xs font-bold text-alabaster">
                   Beban &amp; Laju Jalan
                 </span>
               </div>
               <div className="rounded-2xl bg-obsidian/75 border border-white/10 px-4 py-3 flex items-center justify-between gap-3">
                 <span className="text-xs text-slateMuted">HTM, Syarat &amp; Status</span>
-                <span className="font-mono text-xs font-bold text-emeraldBrand">
+                <span className="font-mono text-xs font-bold text-alabaster">
                   Sinkron Panel Admin
                 </span>
               </div>

@@ -89,21 +89,21 @@ export function LandingExperience({
         {/* Mobile portrait vertical scrims: subtle top navbar legibility, clear center peak, dark bottom behind H1 */}
         <div
           aria-hidden="true"
-          className="md:hidden absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[#080B12]/75 via-[#080B12]/30 to-transparent pointer-events-none"
+          className="md:hidden absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-obsidian/75 via-obsidian/30 to-transparent pointer-events-none"
         />
         <div
           aria-hidden="true"
-          className="md:hidden absolute inset-x-0 bottom-0 h-[48%] bg-gradient-to-t from-[#080B12] via-[#080B12]/75 to-transparent pointer-events-none"
+          className="md:hidden absolute inset-x-0 bottom-0 h-[48%] bg-gradient-to-t from-obsidian via-obsidian/75 to-transparent pointer-events-none"
         />
 
         {/* Desktop obsidian tonal scrims preserving >7:1 bottom-left contrast while leaving right open */}
         <div
           aria-hidden="true"
-          className="hidden md:block absolute inset-0 bg-gradient-to-t from-[#080B12] via-[#080B12]/55 to-transparent opacity-90 pointer-events-none"
+          className="hidden md:block absolute inset-0 bg-gradient-to-t from-obsidian via-obsidian/55 to-transparent opacity-90 pointer-events-none"
         />
         <div
           aria-hidden="true"
-          className="hidden md:block absolute inset-y-0 left-0 md:w-3/4 bg-gradient-to-r from-[#080B12]/90 via-[#080B12]/40 to-transparent pointer-events-none"
+          className="hidden md:block absolute inset-y-0 left-0 md:w-3/4 bg-gradient-to-r from-obsidian/90 via-obsidian/40 to-transparent pointer-events-none"
         />
 
         {/* Bottom-left monumental editorial headline */}

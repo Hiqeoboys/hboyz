@@ -83,7 +83,7 @@ export function AuthModal() {
         {errorMessage && (
           <div
             role="alert"
-            className="mt-4 rounded-xl bg-sosCrimson/10 border border-sosCrimson/40 px-4 py-3 text-xs text-frost leading-relaxed"
+            className="mt-4 rounded-xl bg-warning/10 border border-warning/40 px-4 py-3 text-xs text-frost leading-relaxed"
           >
             {errorMessage}
           </div>
@@ -96,7 +96,7 @@ export function AuthModal() {
               {user.email && (
                 <div className="text-xs font-mono text-slateMuted truncate">{user.email}</div>
               )}
-              <div className="inline-flex items-center gap-1.5 text-xs font-mono text-alpineTeal pt-1">
+              <div className="inline-flex items-center gap-1.5 text-xs font-mono text-alabaster pt-1">
                 <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>
                   {hasActivePlus ? `Hiqeo Plus (${activePlanId})` : 'Hiqeo Free'}
@@ -120,7 +120,7 @@ export function AuthModal() {
             <button
               type="button"
               onClick={() => void signInWithProvider('google')}
-              className="w-full min-h-[48px] rounded-full bg-alabaster hover:bg-white text-ctaInk font-bold text-sm px-5 flex items-center justify-center transition-colors"
+              className="w-full min-h-[48px] rounded-full bg-alabaster hover:bg-alabaster/90 text-ctaInk font-bold text-sm px-5 flex items-center justify-center transition-colors"
             >
               Masuk dengan Google
             </button>

@@ -17,15 +17,16 @@ import {
 } from 'lucide-react';
 import { TransitionLink } from '@/components/BlockTransitionProvider';
 import { GPX_CATALOG, type GpxCatalogItem } from '@/data/gpx-catalog';
+import { PRISM } from '@/config/palette';
 import type { GlobeCameraCommand } from '@/components/OfflineGlobe3D';
 import { cn } from '@/lib/utils';
 
 const OfflineGlobe3D = dynamic(() => import('@/components/OfflineGlobe3D'), {
   ssr: false,
   loading: () => (
-    <div className="w-full h-full flex items-center justify-center bg-[#060910]">
+    <div className="w-full h-full flex items-center justify-center bg-obsidian">
       <div className="flex flex-col items-center gap-3 text-center px-6">
-        <div className="w-9 h-9 rounded-full border-2 border-alpineTeal/25 border-t-alpineTeal animate-spin" />
+        <div className="w-9 h-9 rounded-full border-2 border-alabaster/25 border-t-alabaster animate-spin" />
         <p className="text-xs text-slateMuted">Memuat globe topografi Nusantara...</p>
       </div>
     </div>
@@ -176,7 +177,7 @@ export function OfflineCatalogView({
   return (
     <section
       aria-labelledby="peta-offline-title"
-      className="relative w-full h-[100dvh] min-h-[660px] bg-[#060910] overflow-hidden"
+      className="relative w-full h-[100dvh] min-h-[660px] bg-obsidian overflow-hidden"
     >
       {/* Full-Viewport 3D Nusantara Globe */}
       <div className="absolute inset-0 z-0 isolate">
@@ -193,7 +194,7 @@ export function OfflineCatalogView({
 
       {/* Floating Left Command Bar (Clear of fixed HiqeoHeader at top-4/6) */}
       <div className="pointer-events-none absolute top-[80px] md:top-[92px] left-3 right-3 sm:left-6 sm:right-auto sm:w-[356px] z-30 flex flex-col gap-2.5">
-        <div className="pointer-events-auto rounded-[18px] bg-[#0B101B]/[0.86] backdrop-blur-md border border-white/[0.12] p-3.5 sm:p-4 shadow-[0_20px_50px_rgba(0,0,0,0.55)] space-y-3">
+        <div className="pointer-events-auto rounded-[18px] bg-obsidian/[0.86] backdrop-blur-md border border-white/[0.12] p-3.5 sm:p-4 shadow-[0_20px_50px_rgba(0,0,0,0.55)] space-y-3">
           <div>
             <h1
               id="peta-offline-title"
@@ -221,7 +222,7 @@ export function OfflineCatalogView({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Cari gunung atau jalur..."
-              className="w-full min-h-[42px] pl-10 pr-9 rounded-full bg-[#060A11]/90 border border-white/[0.14] text-xs sm:text-[13px] text-frost placeholder:text-slateMuted"
+              className="w-full min-h-[42px] pl-10 pr-9 rounded-full bg-obsidian/90 border border-white/[0.14] text-xs sm:text-[13px] text-frost placeholder:text-slateMuted"
             />
             {query.length > 0 && (
               <button
@@ -253,7 +254,7 @@ export function OfflineCatalogView({
                     'shrink-0 min-h-[34px] px-3 rounded-full text-[11.5px] font-medium transition-colors whitespace-nowrap',
                     active
                       ? 'bg-alabaster text-ctaInk font-semibold'
-                      : 'bg-[#080C15]/90 border border-white/[0.10] text-slateMuted hover:text-frost hover:border-white/25',
+                      : 'bg-surface/90 border border-white/[0.10] text-slateMuted hover:text-frost hover:border-white/25',
                   )}
                 >
                   {opt.label}
@@ -269,10 +270,10 @@ export function OfflineCatalogView({
               aria-expanded={drawerOpen}
               aria-controls="route-list-drawer"
               onClick={() => setDrawerOpen((prev) => !prev)}
-              className="min-h-[40px] flex-1 px-3.5 rounded-xl bg-[#0F1727] hover:bg-[#141F34] border border-white/[0.10] text-xs font-semibold text-frost inline-flex items-center justify-between gap-2 transition-colors tabular-nums"
+              className="min-h-[40px] flex-1 px-3.5 rounded-xl bg-secondary hover:bg-secondary/80 border border-white/[0.10] text-xs font-semibold text-frost inline-flex items-center justify-between gap-2 transition-colors tabular-nums"
             >
               <span className="inline-flex items-center gap-2">
-                <ListFilter className="w-3.5 h-3.5 text-alpineTeal" aria-hidden="true" />
+                <ListFilter className="w-3.5 h-3.5 text-alabaster" aria-hidden="true" />
                 <span>Jelajahi Daftar ({filteredRoutes.length})</span>
               </span>
               {drawerOpen ? (
@@ -298,7 +299,7 @@ export function OfflineCatalogView({
         {drawerOpen && (
           <div
             id="route-list-drawer"
-            className="pointer-events-auto rounded-[18px] bg-[#0B101B]/[0.96] border border-white/[0.12] shadow-[0_24px_60px_rgba(0,0,0,0.7)] overflow-hidden flex flex-col max-h-[44dvh] sm:max-h-[calc(100dvh-345px)]"
+            className="pointer-events-auto rounded-[18px] bg-obsidian/[0.96] border border-white/[0.12] shadow-[0_24px_60px_rgba(0,0,0,0.7)] overflow-hidden flex flex-col max-h-[44dvh] sm:max-h-[calc(100dvh-345px)]"
           >
             <div className="px-4 py-2.5 border-b border-white/[0.08] flex items-center justify-between text-[11px] text-slateMuted tabular-nums">
               <span>{filteredRoutes.length} rute tersedia</span>
@@ -341,14 +342,14 @@ export function OfflineCatalogView({
                         }}
                         className={cn(
                           'w-full min-h-[48px] px-4 py-2.5 flex items-center justify-between gap-3 text-left transition-colors',
-                          selected ? 'bg-alpineTeal/[0.12]' : 'hover:bg-white/[0.04]',
+                          selected ? 'bg-alabaster/[0.12]' : 'hover:bg-white/[0.04]',
                         )}
                       >
                         <div className="min-w-0">
                           <div
                             className={cn(
                               'text-xs font-semibold truncate',
-                              selected ? 'text-alpineTeal' : 'text-frost',
+                              selected ? 'text-alabaster' : 'text-frost',
                             )}
                           >
                             Gunung {item.mountain}
@@ -373,7 +374,7 @@ export function OfflineCatalogView({
       {/* Globe Zoom & Reset Controls */}
       <div
         className={cn(
-          'pointer-events-auto absolute z-20 flex items-center gap-1.5 rounded-full bg-[#0B101B]/[0.92] border border-white/[0.12] p-1 shadow-xl',
+          'pointer-events-auto absolute z-20 flex items-center gap-1.5 rounded-full bg-obsidian/[0.92] border border-white/[0.12] p-1 shadow-xl',
           'right-3 lg:right-auto lg:left-1/2 lg:-translate-x-1/2 lg:bottom-6',
           mobileSheetExpanded ? 'hidden lg:flex' : 'bottom-[114px]',
         )}
@@ -410,7 +411,7 @@ export function OfflineCatalogView({
       <aside
         aria-label="Detail gunung terpilih"
         aria-live="polite"
-        className="hidden lg:flex pointer-events-auto absolute right-6 top-[92px] z-30 w-[356px] rounded-[20px] bg-[#0B101B]/95 border border-white/[0.12] p-5 shadow-[0_24px_64px_rgba(0,0,0,0.72)] flex-col gap-4"
+        className="hidden lg:flex pointer-events-auto absolute right-6 top-[92px] z-30 w-[356px] rounded-[20px] bg-obsidian/95 border border-white/[0.12] p-5 shadow-[0_24px_64px_rgba(0,0,0,0.72)] flex-col gap-4"
       >
         <InspectorCardContent
           route={activeRoute}
@@ -428,7 +429,7 @@ export function OfflineCatalogView({
       <aside
         aria-label="Detail gunung terpilih"
         aria-live="polite"
-        className="lg:hidden pointer-events-auto fixed bottom-3 left-3 right-3 z-40 rounded-[20px] bg-[#0B101B]/[0.96] border border-white/[0.12] shadow-[0_20px_50px_rgba(0,0,0,0.85)] overflow-hidden"
+        className="lg:hidden pointer-events-auto fixed bottom-3 left-3 right-3 z-40 rounded-[20px] bg-obsidian/[0.96] border border-white/[0.12] shadow-[0_20px_50px_rgba(0,0,0,0.85)] overflow-hidden"
       >
         {/* Compact Header Strip */}
         <div className="px-4 py-3 flex items-center justify-between gap-2.5">
@@ -438,7 +439,7 @@ export function OfflineCatalogView({
             </h2>
             <p className="mt-0.5 text-[11.5px] text-slateMuted truncate tabular-nums">
               {formatViaLabel(activeRoute.via)} ·{' '}
-              <span className="text-alpineTeal font-mono font-semibold">
+              <span className="text-alabaster font-mono font-semibold">
                 {intFormatter.format(activeRoute.maxEleM)} mdpl
               </span>
             </p>
@@ -483,7 +484,7 @@ export function OfflineCatalogView({
         {mobileSheetExpanded && (
           <div className="px-4 pb-4 pt-2.5 border-t border-white/[0.08] max-h-[52dvh] overflow-y-auto space-y-3.5">
             <div className="flex items-center justify-between text-[11px] text-slateMuted tabular-nums">
-              <span className="text-alpineTeal font-medium">
+              <span className="text-alabaster font-medium">
                 {activeRoute.province} · {activeRoute.region}
               </span>
               <span className="font-mono">
@@ -534,7 +535,7 @@ function InspectorCardContent({
       {!compactMobile && (
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <div className="text-[11.5px] font-medium text-alpineTeal truncate">
+            <div className="text-[11.5px] font-medium text-alabaster truncate">
               {route.province} · {route.region}
             </div>
             <h2 className="mt-1 font-sans font-extrabold text-[22px] leading-tight tracking-[-0.02em] text-frost truncate">
@@ -544,8 +545,8 @@ function InspectorCardContent({
               {formatViaLabel(route.via)}
             </p>
           </div>
-          <span className="shrink-0 rounded-xl bg-[#111A2B] border border-alpineTeal/30 px-2.5 py-1.5 text-right tabular-nums">
-            <span className="block font-mono text-sm font-bold text-alpineTeal leading-none">
+          <span className="shrink-0 rounded-xl bg-secondary border border-alabaster/30 px-2.5 py-1.5 text-right tabular-nums">
+            <span className="block font-mono text-sm font-bold text-alabaster leading-none">
               {intFormatter.format(route.maxEleM)}
             </span>
             <span className="block text-[10px] text-slateMuted mt-0.5">mdpl</span>
@@ -569,8 +570,8 @@ function InspectorCardContent({
                   className={cn(
                     'min-h-[32px] px-2.5 rounded-lg text-[11px] font-medium transition-colors',
                     isCurrent
-                      ? 'bg-alpineTeal/[0.18] border border-alpineTeal/60 text-frost'
-                      : 'bg-[#080C15] border border-white/[0.10] text-slateMuted hover:text-frost',
+                      ? 'bg-alabaster/[0.18] border border-alabaster/60 text-frost'
+                      : 'bg-surface border border-white/[0.10] text-slateMuted hover:text-frost',
                   )}
                 >
                   {formatViaLabel(sib.via)}
@@ -582,7 +583,7 @@ function InspectorCardContent({
       )}
 
       {/* Core Hiking Metrics */}
-      <div className="grid grid-cols-2 gap-2.5 rounded-2xl bg-[#080C15] border border-white/[0.08] p-3.5 tabular-nums">
+      <div className="grid grid-cols-2 gap-2.5 rounded-2xl bg-surface border border-white/[0.08] p-3.5 tabular-nums">
         <div>
           <div className="text-[11px] text-slateMuted">Jarak tempuh</div>
           <div className="mt-0.5 font-sans font-bold text-sm text-frost">
@@ -603,14 +604,14 @@ function InspectorCardContent({
         </div>
         <div>
           <div className="text-[11px] text-slateMuted">Estimasi naik</div>
-          <div className="mt-0.5 font-sans font-bold text-sm text-alpineTeal">
+          <div className="mt-0.5 font-sans font-bold text-sm text-alabaster">
             {formatDurationMinutes(route.estAscentMin)}
           </div>
         </div>
       </div>
 
       {/* Real GPX Mini Elevation Profile */}
-      <div className="rounded-xl bg-[#080C15] border border-white/[0.08] p-3 space-y-2">
+      <div className="rounded-xl bg-surface border border-white/[0.08] p-3 space-y-2">
         <div className="flex items-center justify-between text-[11px] tabular-nums">
           <span className="text-slateMuted">Profil elevasi GPX</span>
           <span className="font-mono text-frost">
@@ -623,11 +624,11 @@ function InspectorCardContent({
           preserveAspectRatio="none"
           aria-label={`Profil elevasi Gunung ${route.mountain}`}
         >
-          <path d={miniElevation.area} fill="rgba(45,212,191,0.12)" />
+          <path d={miniElevation.area} fill="rgba(244,241,234,0.12)" />
           <path
             d={miniElevation.line}
             fill="none"
-            stroke="#2DD4BF"
+            stroke={PRISM.primary}
             strokeWidth="2"
             strokeLinecap="round"
           />
@@ -672,7 +673,7 @@ function InspectorCardContent({
       {/* Primary Download CTA */}
       <TransitionLink
         href="/unduh"
-        className="w-full min-h-[46px] px-5 rounded-full bg-alabaster hover:bg-white text-ctaInk font-bold text-sm inline-flex items-center justify-center gap-2 transition-colors"
+        className="w-full min-h-[46px] px-5 rounded-full bg-alabaster hover:bg-alabaster/90 text-ctaInk font-bold text-sm inline-flex items-center justify-center gap-2 transition-colors"
       >
         <span>Unduh di Aplikasi Hiqeo</span>
         <ArrowRight className="w-4 h-4" aria-hidden="true" />

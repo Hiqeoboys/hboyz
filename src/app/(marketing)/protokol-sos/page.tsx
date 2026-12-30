@@ -60,7 +60,7 @@ export default function ProtokolSosPage() {
     >
       <div className="max-w-[1120px] mx-auto space-y-12">
         <div className="max-w-[740px]">
-          <div className="inline-flex items-center gap-2 rounded-full border border-sosCrimson/40 bg-sosCrimson/10 px-3.5 py-1 font-mono text-[11px] uppercase tracking-[0.2em] text-sosCrimson">
+          <div className="inline-flex items-center gap-2 rounded-full border border-warning/40 bg-warning/10 px-3.5 py-1 font-mono text-[11px] uppercase tracking-[0.2em] text-warningText">
             <ShieldAlert className="w-3.5 h-3.5" aria-hidden="true" />
             <span>PROTOKOL KESELAMATAN HIQEO</span>
           </div>
@@ -92,14 +92,14 @@ export default function ProtokolSosPage() {
             <div className="font-mono text-[11px] uppercase tracking-[0.16em] text-slateMuted">
               SIARAN ONLINE
             </div>
-            <div className="mt-2 font-mono text-2xl font-bold text-alpineTeal">Radius 5 km</div>
+            <div className="mt-2 font-mono text-2xl font-bold text-alabaster">Radius 5 km</div>
             <p className="mt-1 text-xs text-slateMuted">Pengguna sekitar &amp; kontak darurat</p>
           </div>
           <div className="rounded-2xl bg-surface border border-white/10 p-5">
             <div className="font-mono text-[11px] uppercase tracking-[0.16em] text-slateMuted">
               PANGGILAN OFFLINE
             </div>
-            <div className="mt-2 font-mono text-2xl font-bold text-sosCrimson">112 &amp; 115</div>
+            <div className="mt-2 font-mono text-2xl font-bold text-warningText">112 &amp; 115</div>
             <p className="mt-1 text-xs text-slateMuted">Bebas pulsa tanpa paket data</p>
           </div>
           <div className="rounded-2xl bg-surface border border-white/10 p-5">
@@ -122,7 +122,7 @@ export default function ProtokolSosPage() {
               >
                 <div>
                   <div className="flex items-center justify-between gap-3">
-                    <span className="inline-flex items-center gap-2 font-mono text-xs text-alpineTeal tracking-[0.16em]">
+                    <span className="inline-flex items-center gap-2 font-mono text-xs text-alabaster tracking-[0.16em]">
                       <Icon className="w-4 h-4" aria-hidden="true" />
                       <span>TAHAP {item.step}</span>
                     </span>
@@ -143,9 +143,9 @@ export default function ProtokolSosPage() {
         </div>
 
         {/* Honest Operational Disclaimer */}
-        <div className="rounded-[24px] bg-surface border border-sosCrimson/35 p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div className="rounded-[24px] bg-surface border border-warning/35 p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="max-w-[700px] space-y-2">
-            <div className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-[0.16em] text-sosCrimson">
+            <div className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-[0.16em] text-warningText">
               <LocateFixed className="w-4 h-4" aria-hidden="true" />
               <span>BATASAN OPERASIONAL LAPANGAN</span>
             </div>
@@ -160,7 +160,7 @@ export default function ProtokolSosPage() {
           <div className="flex flex-wrap items-center gap-3 shrink-0">
             <TransitionLink
               href="/peta-offline"
-              className="min-h-[48px] px-6 rounded-full bg-alabaster text-ctaInk font-bold text-sm hover:bg-white transition-colors inline-flex items-center gap-2"
+              className="min-h-[48px] px-6 rounded-full bg-alabaster text-ctaInk font-bold text-sm hover:bg-alabaster/90 transition-colors inline-flex items-center gap-2"
             >
               <span>Lihat {GPX_CATALOG.length} Peta Jalur</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />

@@ -29,7 +29,7 @@ export function MountainCatalogSection({
       <div className="max-w-[1312px] mx-auto space-y-10">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
           <div className="max-w-[600px]">
-            <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-emeraldBrand">
+            <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-slateMuted">
               KATALOG JALUR LIVE
             </p>
             <h2
@@ -55,7 +55,7 @@ export function MountainCatalogSection({
                 </div>
               </div>
               <div className="rounded-2xl bg-surface border border-white/10 px-4 py-3.5">
-                <div className="font-mono text-2xl sm:text-3xl font-bold text-emeraldBrand">
+                <div className="font-mono text-2xl sm:text-3xl font-bold text-emeraldCheck">
                   {intFmt.format(catalog.openCount)}
                 </div>
                 <div className="mt-1 font-mono text-[10px] uppercase tracking-[0.1em] text-slateMuted">
@@ -63,7 +63,7 @@ export function MountainCatalogSection({
                 </div>
               </div>
               <div className="rounded-2xl bg-surface border border-white/10 px-4 py-3.5">
-                <div className="font-mono text-2xl sm:text-3xl font-bold text-alpineTeal">
+                <div className="font-mono text-2xl sm:text-3xl font-bold text-alabaster">
                   {intFmt.format(catalog.verifiedCount)}
                 </div>
                 <div className="mt-1 font-mono text-[10px] uppercase tracking-[0.1em] text-slateMuted">
@@ -77,7 +77,7 @@ export function MountainCatalogSection({
         {!catalog.available || catalog.featured.length === 0 ? (
           <div className="rounded-[24px] bg-surface border border-white/10 p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1.5">
-              <div className="inline-flex items-center gap-2 font-mono text-xs text-alpineTeal">
+              <div className="inline-flex items-center gap-2 font-mono text-xs text-alabaster">
                 <Mountain className="w-4 h-4" aria-hidden="true" />
                 <span>SINKRONISASI KATALOG</span>
               </div>
@@ -88,7 +88,7 @@ export function MountainCatalogSection({
             </div>
             <TransitionLink
               href="/peta-offline"
-              className="min-h-[46px] px-5 rounded-full bg-alabaster hover:bg-white text-ctaInk text-xs sm:text-sm font-bold inline-flex items-center gap-2 shrink-0 transition-colors"
+              className="min-h-[46px] px-5 rounded-full bg-alabaster hover:bg-alabaster/90 text-ctaInk text-xs sm:text-sm font-bold inline-flex items-center gap-2 shrink-0 transition-colors"
             >
               <span>Buka Katalog Rute</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -99,7 +99,7 @@ export function MountainCatalogSection({
             {catalog.featured.map((trail) => (
               <article
                 key={trail.trail_id}
-                className="rounded-[22px] bg-surface border border-white/10 p-6 flex flex-col justify-between gap-5 hover:-translate-y-0.5 hover:border-emeraldBrand/35 transition-all"
+                className="rounded-[22px] bg-surface border border-white/10 p-6 flex flex-col justify-between gap-5 hover:-translate-y-0.5 hover:border-alabaster/35 transition-all"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
@@ -110,8 +110,8 @@ export function MountainCatalogSection({
                       {formatRouteLabel(trail.route_name)}
                     </p>
                   </div>
-                  <span className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-emeraldBrand/12 border border-emeraldBrand/35 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.08em] text-emeraldBrand">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emeraldBrand" aria-hidden="true" />
+                  <span className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-emeraldCheck/12 border border-emeraldCheck/35 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.08em] text-emeraldCheck">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emeraldCheck" aria-hidden="true" />
                     <span>Jalur Buka</span>
                   </span>
                 </div>
@@ -152,7 +152,7 @@ export function MountainCatalogSection({
                     {trail.verified_at !== null && (
                       <>
                         <CheckCircle2
-                          className="w-3.5 h-3.5 text-emeraldBrand shrink-0"
+                          className="w-3.5 h-3.5 text-emeraldCheck shrink-0"
                           aria-hidden="true"
                         />
                         <span className="text-frost/85">Terverifikasi</span>
@@ -174,7 +174,7 @@ export function MountainCatalogSection({
           </p>
           <TransitionLink
             href="/peta-offline"
-            className="min-h-[44px] inline-flex items-center gap-2 text-sm font-bold text-alpineTeal hover:text-frost transition-colors"
+            className="min-h-[44px] inline-flex items-center gap-2 text-sm font-bold text-frost hover:text-slateMuted transition-colors"
           >
             <span>Lihat Seluruh Paket Peta Offline</span>
             <ArrowRight className="w-4 h-4" aria-hidden="true" />

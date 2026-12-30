@@ -1,20 +1,10 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import {
-  ArrowRight,
-  Check,
-  ExternalLink,
-  LogOut,
-  RefreshCw,
-  ShieldCheck,
-  Smartphone,
-  X,
-} from 'lucide-react';
+import { Check, ExternalLink, LogOut, RefreshCw, X } from 'lucide-react';
 import { useHiqeoAuth } from '@/components/AuthProvider';
 import { TransitionLink } from '@/components/BlockTransitionProvider';
-import { PriceOdometer } from '@/components/PriceOdometer';
-import { HIQEO_PLANS, HiqeoPlanId } from '@/data/hiqeo-content';
+import { HIQEO_PLANS, type HiqeoPlanDefinition } from '@/data/hiqeo-content';
 import { formatIndonesianDate, isLifetimePlanId } from '@/lib/api/types';
 import { cn } from '@/lib/utils';
 
@@ -77,7 +67,7 @@ function ManageSubscriptionModal({
       <div className="w-full max-w-[460px] rounded-[24px] bg-surface border border-white/15 p-7 shadow-2xl">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-alpineTeal">
+            <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-slateMuted">
               KELOLA LANGGANAN
             </span>
             <h2
@@ -156,9 +146,9 @@ function ManageSubscriptionModal({
               await onSignOut();
               onClose();
             }}
-            className="min-h-[44px] px-4 rounded-xl border border-sosCrimson/40 hover:bg-sosCrimson/10 inline-flex items-center gap-2 text-xs font-semibold text-frost transition-colors"
+            className="min-h-[44px] px-4 rounded-xl border border-warning/40 hover:bg-warning/10 inline-flex items-center gap-2 text-xs font-semibold text-frost transition-colors"
           >
-            <LogOut className="w-3.5 h-3.5 text-sosCrimson" aria-hidden="true" />
+            <LogOut className="w-3.5 h-3.5 text-warningText" aria-hidden="true" />
             <span>Keluar Akun</span>
           </button>
         </div>
@@ -166,6 +156,8 @@ function ManageSubscriptionModal({
     </div>
   );
 }
+
+type PlanAction = { label: string; href: string } | { label: string; onClick: () => void };
 
 export function PricingExperience() {
   const {
@@ -180,18 +172,7 @@ export function PricingExperience() {
     signOut,
   } = useHiqeoAuth();
 
-  const [manualTab, setManualTab] = useState<HiqeoPlanId | null>(null);
   const [manageOpen, setManageOpen] = useState(false);
-
-  const selectedTabId: HiqeoPlanId =
-    manualTab ?? (user && hasActivePlus ? activePlanId : 'free');
-  const selectedPlan =
-    HIQEO_PLANS.find((plan) => plan.id === selectedTabId) ?? HIQEO_PLANS[0];
-
-  const isViewingActivePlan =
-    Boolean(user) &&
-    ((hasActivePlus && activePlanId === selectedPlan.id) ||
-      (!hasActivePlus && selectedPlan.id === 'free'));
 
   const displayName =
     profile?.full_name ||
@@ -211,323 +192,215 @@ export function PricingExperience() {
       ? `Berlaku hingga ${formattedExpiry}`
       : 'Aktif · Tersinkron';
 
-  const handleTabKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, currentIndex: number) => {
-    let nextIndex: number | null = null;
-    if (event.key === 'ArrowRight') {
-      nextIndex = (currentIndex + 1) % HIQEO_PLANS.length;
-    } else if (event.key === 'ArrowLeft') {
-      nextIndex = (currentIndex - 1 + HIQEO_PLANS.length) % HIQEO_PLANS.length;
-    } else if (event.key === 'Home') {
-      nextIndex = 0;
-    } else if (event.key === 'End') {
-      nextIndex = HIQEO_PLANS.length - 1;
-    }
+  const highlightedPlanId = hasActivePlus ? activePlanId : 'tahunan';
 
-    if (nextIndex !== null) {
-      event.preventDefault();
-      const targetPlan = HIQEO_PLANS[nextIndex];
-      setManualTab(targetPlan.id);
-      const targetButton = document.getElementById(`plan-tab-${targetPlan.id}`);
-      targetButton?.focus();
+  const actionFor = (plan: HiqeoPlanDefinition): PlanAction => {
+    const isFree = plan.id === 'free';
+    if (user && hasActivePlus) {
+      return isFree
+        ? { label: 'Buka Peta Offline', href: '/peta-offline' }
+        : { label: 'Kelola Langganan', onClick: () => setManageOpen(true) };
     }
+    if (user) {
+      return isFree
+        ? { label: 'Jelajahi Peta Jalur', href: '/peta-offline' }
+        : { label: 'Aktivasi di Aplikasi', href: '/unduh' };
+    }
+    return isFree
+      ? {
+          label: 'Mulai Gratis',
+          onClick: () =>
+            openAuthModal(
+              'Masuk dengan Google atau Apple untuk menyinkronkan peta jalur dan riwayat pendakian gratis.',
+            ),
+        }
+      : {
+          label: 'Masuk Google & Apple',
+          onClick: () =>
+            openAuthModal(
+              `Masuk dengan Google atau Apple yang sama dengan perangkat Anda untuk mengecek atau mengaktifkan ${plan.name}.`,
+            ),
+        };
   };
 
   return (
     <section
       aria-labelledby="pricing-page-title"
-      className="min-h-screen bg-obsidian micro-dot-grid pt-28 pb-20 sm:pt-32 sm:pb-24 px-5 sm:px-8"
+      className="min-h-[100dvh] bg-obsidian micro-dot-grid flex flex-col px-5 sm:px-8 pt-24 pb-10 lg:pb-6"
     >
-      <div className="max-w-[780px] mx-auto">
-        <div className="text-center max-w-[580px] mx-auto">
-          <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-alpineTeal">
-            LANGGANAN & PAKET HIQEO
-          </p>
-          <h1
-            id="pricing-page-title"
-            className="mt-3 font-sans font-extrabold text-[34px] sm:text-[46px] leading-[1.08] tracking-[-0.03em] text-frost"
-          >
-            Pilih Paket Pendakian
-          </h1>
-          <p className="mt-3.5 text-sm sm:text-base text-slateMuted leading-relaxed">
-            Peta offline, tracking GPS, dan SOS Hybrid tetap gratis selamanya. Tingkatkan ke Hiqeo
-            Plus untuk prakiraan cuaca per pos dan analitik medan lengkap.
-          </p>
-        </div>
-
-        {/* 4 Segmented Plan Tabs */}
-        <div className="mt-8 flex justify-center">
-          <div
-            role="tablist"
-            aria-label="Pilihan paket Hiqeo"
-            className="inline-flex flex-wrap items-center justify-center gap-1 rounded-full bg-surface border border-white/12 p-1.5"
-          >
-            {HIQEO_PLANS.map((plan, index) => {
-              const isSelected = plan.id === selectedPlan.id;
-              const isUserSubscribedPlan =
-                Boolean(user) && hasActivePlus && activePlanId === plan.id;
-
-              return (
-                <button
-                  key={plan.id}
-                  id={`plan-tab-${plan.id}`}
-                  type="button"
-                  role="tab"
-                  aria-selected={isSelected}
-                  aria-controls="pricing-plan-panel"
-                  tabIndex={isSelected ? 0 : -1}
-                  onClick={() => setManualTab(plan.id)}
-                  onKeyDown={(event) => handleTabKeyDown(event, index)}
-                  className={cn(
-                    'min-h-[44px] px-4 sm:px-5 rounded-full text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors',
-                    isSelected
-                      ? 'bg-alabaster text-ctaInk'
-                      : 'text-slateMuted hover:text-frost',
-                  )}
-                >
-                  <span>{plan.tabLabel}</span>
-                  {isUserSubscribedPlan && (
-                    <span
-                      className={cn(
-                        'w-2 h-2 rounded-full',
-                        isSelected ? 'bg-ctaInk' : 'bg-emeraldCheck',
-                      )}
-                      aria-label="Paket aktif"
-                    />
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Single Centered 720px Matte Pricing Card */}
-        <div
-          id="pricing-plan-panel"
-          role="tabpanel"
-          aria-labelledby={`plan-tab-${selectedPlan.id}`}
-          className="mt-8 max-w-[720px] mx-auto rounded-[28px] bg-surface border border-white/12 p-6 sm:p-10 shadow-2xl"
-        >
-          {/* Synced Account / Loading / Error Bar */}
-          {loading ? (
-            <div
-              className="mb-6 rounded-2xl bg-obsidian/70 border border-white/10 p-4 flex items-center justify-between gap-4"
-              aria-label="Memuat status akun Hiqeo"
+      <div className="w-full max-w-[1240px] mx-auto my-auto flex flex-col gap-6 lg:gap-5">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 lg:gap-10">
+          <div className="max-w-[640px]">
+            <h1
+              id="pricing-page-title"
+              className="font-sans font-extrabold text-[30px] lg:text-[34px] leading-[1.1] tracking-[-0.03em] text-frost"
             >
-              <div className="flex items-center gap-3">
+              Pilih Paket Pendakian
+            </h1>
+            <p className="mt-2 text-sm text-slateMuted leading-relaxed">
+              Peta offline, tracking GPS, dan SOS Hybrid tetap gratis selamanya. Hiqeo Plus menambah
+              prakiraan cuaca per pos dan analitik medan lengkap.
+            </p>
+          </div>
+
+          {/* Account slot: fixed minimum height so the cards do not move while the status loads */}
+          <div className="min-h-[48px] flex flex-wrap lg:flex-nowrap items-center gap-3 lg:shrink-0">
+            {loading ? (
+              <div
+                role="status"
+                aria-label="Memuat status akun Hiqeo"
+                className="flex items-center gap-3"
+              >
                 <div className="w-10 h-10 rounded-full bg-white/10 animate-pulse" />
                 <div className="space-y-2">
                   <div className="h-3.5 w-36 rounded bg-white/10 animate-pulse" />
                   <div className="h-3 w-48 rounded bg-white/10 animate-pulse" />
                 </div>
               </div>
-              <div className="h-6 w-24 rounded-full bg-white/10 animate-pulse" />
-            </div>
-          ) : errorMessage ? (
-            <div
-              role="alert"
-              className="mb-6 rounded-2xl bg-sosCrimson/10 border border-sosCrimson/40 p-4 flex flex-wrap items-center justify-between gap-3"
-            >
-              <p className="text-xs sm:text-sm text-frost leading-relaxed">{errorMessage}</p>
-              <button
-                type="button"
-                onClick={() => void refreshProfile()}
-                className="min-h-[40px] px-3.5 rounded-full border border-white/20 text-xs font-semibold text-frost hover:border-white/40 transition-colors"
-              >
-                Coba Lagi
-              </button>
-            </div>
-          ) : user ? (
-            <div className="mb-6 rounded-2xl bg-obsidian/80 border border-white/10 p-4 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-3 min-w-0">
-                <span className="w-10 h-10 rounded-full bg-emeraldCheck/15 border border-emeraldCheck/40 flex items-center justify-center font-mono text-sm font-bold text-emeraldCheck shrink-0">
-                  {accountInitial}
-                </span>
-                <div className="min-w-0">
-                  <div className="text-sm font-bold text-frost truncate">{displayName}</div>
-                  <div className="text-xs text-slateMuted truncate">
-                    {user.email || (hasActivePlus ? activePlanLabel : 'Akun Hiqeo Free')}
-                  </div>
-                </div>
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
-                {hasActivePlus ? (
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-emeraldCheck/12 border border-emeraldCheck/35 px-3 py-1 font-mono text-[11px] font-medium text-emeraldCheck">
-                    <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>{expirySummary}</span>
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center rounded-full border border-white/15 px-3 py-1 font-mono text-[11px] text-slateMuted">
-                    Status: Free
-                  </span>
-                )}
-              </div>
-            </div>
-          ) : null}
-
-          {/* Plan Header & Active Pill */}
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-slateMuted">
-                {selectedPlan.overline}
-              </p>
-              <h2 className="mt-1.5 font-sans font-extrabold text-[26px] sm:text-[32px] tracking-tight text-frost">
-                {selectedPlan.name}
-              </h2>
-            </div>
-
-            {isViewingActivePlan && (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-emeraldCheck/15 border border-emeraldCheck/40 px-3.5 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-emeraldCheck">
-                <Check className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Paket Aktifmu</span>
-              </span>
-            )}
-          </div>
-
-          {/* Rolling Price Odometer */}
-          <div className="mt-6 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <PriceOdometer
-              value={selectedPlan.priceDisplay}
-              className="text-[44px] sm:text-[58px] font-bold text-frost"
-            />
-            <span className="font-mono text-xs sm:text-sm text-slateMuted">
-              {selectedPlan.periodLabel}
-            </span>
-          </div>
-          <p className="mt-2.5 text-sm text-slateMuted">{selectedPlan.note}</p>
-
-          {selectedPlan.id === 'pelajar' && (
-            <p className="mt-2 text-xs text-alpineTeal">
-              Verifikasi kartu pelajar atau mahasiswa dilakukan langsung di dalam aplikasi Hiqeo.
-            </p>
-          )}
-
-          <div className="my-7 border-t border-white/10" />
-
-          {/* Complete Benefits List */}
-          <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-slateMuted">
-              FITUR TERMASUK DALAM PAKET
-            </p>
-            <ul className="mt-4 space-y-4">
-              {selectedPlan.benefits.map((benefit) => (
-                <li key={benefit.title} className="flex items-start gap-3.5">
-                  <span className="mt-0.5 w-5 h-5 rounded-full bg-emeraldCheck/12 border border-emeraldCheck/30 flex items-center justify-center shrink-0">
-                    <Check className="w-3.5 h-3.5 text-emeraldCheck" aria-hidden="true" />
-                  </span>
-                  <div className="min-w-0">
-                    <div className="text-sm sm:text-[15px] font-semibold text-frost leading-snug">
-                      {benefit.title}
-                    </div>
-                    <p className="mt-0.5 text-xs sm:text-sm text-slateMuted leading-relaxed">
-                      {benefit.subtitle}
-                    </p>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          {/* Card Footer Actions */}
-          <div className="mt-8 pt-6 border-t border-white/10 flex flex-wrap items-center justify-between gap-4">
-            {user && hasActivePlus ? (
-              <>
-                <button
-                  type="button"
-                  onClick={() => setManageOpen(true)}
-                  className="min-h-[48px] px-7 rounded-full bg-alabaster text-ctaInk font-bold text-sm hover:bg-white transition-colors inline-flex items-center gap-2"
-                >
-                  <span>Kelola Langganan</span>
-                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                </button>
-                <TransitionLink
-                  href="/peta-offline"
-                  className="min-h-[48px] px-6 rounded-full border border-white/15 hover:border-white/35 text-sm font-semibold text-frost transition-colors inline-flex items-center gap-2"
-                >
-                  <span>Buka Peta Offline</span>
-                </TransitionLink>
-              </>
-            ) : user && !hasActivePlus && selectedPlan.id === 'free' ? (
-              <>
-                <TransitionLink
-                  href="/peta-offline"
-                  className="min-h-[48px] px-7 rounded-full bg-alabaster text-ctaInk font-bold text-sm hover:bg-white transition-colors inline-flex items-center gap-2"
-                >
-                  <span>Jelajahi 29 Peta Jalur GPX</span>
-                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                </TransitionLink>
-                <button
-                  type="button"
-                  onClick={() =>
-                    openAuthModal('Akun Google/Apple Anda sudah terhubung ke paket Hiqeo Free.')
-                  }
-                  className="min-h-[48px] px-5 rounded-full border border-white/15 hover:border-white/35 text-sm font-semibold text-frost transition-colors"
-                >
-                  Pengaturan Akun
-                </button>
-              </>
-            ) : user && !hasActivePlus ? (
-              <>
-                <TransitionLink
-                  href="/unduh"
-                  className="min-h-[48px] px-7 rounded-full bg-alabaster text-ctaInk font-bold text-sm hover:bg-white transition-colors inline-flex items-center gap-2"
-                >
-                  <Smartphone className="w-4 h-4" aria-hidden="true" />
-                  <span>Aktivasi di Aplikasi Hiqeo</span>
-                </TransitionLink>
+            ) : errorMessage ? (
+              <div role="alert" className="flex flex-wrap items-center gap-3">
+                <p className="text-sm text-warningText">{errorMessage}</p>
                 <button
                   type="button"
                   onClick={() => void refreshProfile()}
-                  className="min-h-[48px] px-5 rounded-full border border-white/15 hover:border-white/35 text-sm font-semibold text-frost transition-colors inline-flex items-center gap-2"
+                  className="min-h-[44px] px-4 rounded-full bg-secondary border border-white/15 hover:border-white/35 text-sm font-semibold text-frost transition-colors"
                 >
-                  <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Cek Status Pembayaran</span>
+                  Coba Lagi
                 </button>
-              </>
-            ) : selectedPlan.id === 'free' ? (
+              </div>
+            ) : user ? (
               <>
                 <button
                   type="button"
                   onClick={() =>
                     openAuthModal(
-                      'Masuk dengan Google atau Apple untuk menyinkronkan peta jalur dan riwayat pendakian gratis.',
+                      hasActivePlus
+                        ? undefined
+                        : 'Akun Google/Apple Anda sudah terhubung ke paket Hiqeo Free.',
                     )
                   }
-                  className="min-h-[48px] px-7 rounded-full bg-alabaster text-ctaInk font-bold text-sm hover:bg-white transition-colors inline-flex items-center gap-2"
+                  aria-label={`Pengaturan akun ${displayName}`}
+                  className="min-h-[48px] min-w-0 flex items-center gap-3 rounded-full pr-3 text-left hover:bg-white/5 transition-colors"
                 >
-                  <span>Mulai Gratis</span>
-                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                  <span className="w-10 h-10 rounded-full bg-secondary flex items-center justify-center text-sm font-bold text-frost shrink-0">
+                    {accountInitial}
+                  </span>
+                  <span className={cn('min-w-0 max-w-[220px]', !hasActivePlus && 'lg:max-w-[140px] xl:max-w-[220px]')}>
+                    <span className="block text-sm font-bold text-frost truncate">{displayName}</span>
+                    <span
+                      className={cn(
+                        'block text-xs truncate',
+                        hasActivePlus ? 'text-emeraldCheck' : 'text-slateMuted',
+                      )}
+                    >
+                      {hasActivePlus ? expirySummary : user.email || 'Akun Hiqeo Free'}
+                    </span>
+                  </span>
                 </button>
-                <TransitionLink
-                  href="/unduh"
-                  className="min-h-[48px] px-6 rounded-full border border-white/15 hover:border-white/35 text-sm font-semibold text-frost transition-colors inline-flex items-center gap-2"
-                >
-                  <span>Unduh Aplikasi</span>
-                </TransitionLink>
+                {!hasActivePlus && (
+                  <button
+                    type="button"
+                    onClick={() => void refreshProfile()}
+                    className="min-h-[44px] px-4 rounded-full bg-secondary border border-white/15 hover:border-white/35 text-sm font-semibold text-frost transition-colors inline-flex items-center gap-2 whitespace-nowrap"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Cek Status Pembayaran</span>
+                  </button>
+                )}
               </>
             ) : (
-              <>
-                <button
-                  type="button"
-                  onClick={() =>
-                    openAuthModal(
-                      `Masuk dengan Google atau Apple yang sama dengan perangkat Anda untuk mengecek atau mengaktifkan ${selectedPlan.name}.`,
-                    )
-                  }
-                  className="min-h-[48px] px-7 rounded-full bg-alabaster text-ctaInk font-bold text-sm hover:bg-white transition-colors inline-flex items-center gap-2"
-                >
-                  <span>Masuk Google & Apple</span>
-                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                </button>
-                <TransitionLink
-                  href="/unduh"
-                  className="min-h-[48px] px-6 rounded-full border border-white/15 hover:border-white/35 text-sm font-semibold text-frost transition-colors inline-flex items-center gap-2"
-                >
-                  <span>Unduh Aplikasi</span>
-                </TransitionLink>
-              </>
+              <TransitionLink
+                href="/unduh"
+                className="min-h-[48px] px-6 rounded-full bg-secondary border border-white/15 hover:border-white/35 text-sm font-semibold text-frost transition-colors inline-flex items-center"
+              >
+                Unduh Aplikasi
+              </TransitionLink>
             )}
           </div>
         </div>
+
+        <ul className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          {HIQEO_PLANS.map((plan) => {
+            const highlighted = plan.id === highlightedPlanId;
+            const isActive = Boolean(user) && activePlanId === plan.id;
+            const action = actionFor(plan);
+            const actionProps = {
+              'aria-label': `${action.label}: ${plan.name}`,
+              className: cn(
+                'mt-auto w-full min-h-[48px] px-4 rounded-full text-sm font-bold inline-flex items-center justify-center text-center transition-colors',
+                highlighted
+                  ? 'bg-alabaster text-ctaInk hover:bg-alabaster/90'
+                  : 'bg-secondary text-frost border border-white/15 hover:border-white/35',
+              ),
+            };
+
+            return (
+              <li
+                key={plan.id}
+                className={cn(
+                  'rounded-[24px] border p-5 lg:p-4 xl:p-5 flex flex-col',
+                  highlighted ? 'bg-card border-alabaster/60' : 'bg-surface border-white/10',
+                )}
+              >
+                <div className="min-h-[24px] flex items-center justify-between gap-2">
+                  <h2 className="text-lg font-extrabold leading-tight tracking-tight text-frost">
+                    <span className="sr-only">Paket </span>
+                    {plan.tabLabel}
+                  </h2>
+                  {isActive && (
+                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-emeraldCheck">
+                      <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                      Paket Aktifmu
+                    </span>
+                  )}
+                </div>
+
+                <p className="mt-3 text-[30px] font-extrabold leading-none tracking-[-0.03em] tabular-nums text-frost">
+                  <span className="text-base font-bold tracking-normal text-slateMuted">Rp </span>
+                  {plan.priceDisplay}
+                </p>
+                <p className="mt-1.5 text-xs text-slateMuted">{plan.periodLabel}</p>
+                <p className="mt-3 text-[13px] leading-snug text-frost lg:min-h-[36px]">{plan.note}</p>
+
+                <ul className="mt-4 mb-5 pt-4 border-t border-white/10 flex flex-col gap-3 lg:gap-[clamp(8px,1.5dvh,14px)]">
+                  {plan.benefits.map((benefit) => (
+                    <li key={benefit.title} className="flex items-start gap-2.5">
+                      <Check
+                        className="w-4 h-4 mt-0.5 text-emeraldCheck shrink-0"
+                        aria-hidden="true"
+                      />
+                      <div className="min-w-0">
+                        <p className="text-sm lg:text-[13px] font-semibold leading-snug text-frost">
+                          {benefit.title}
+                        </p>
+                        {/* Four columns on one screen leave no room for the details; screen readers still get them */}
+                        <p className="mt-0.5 text-[13px] leading-relaxed text-slateMuted lg:sr-only">
+                          {benefit.subtitle}
+                        </p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+
+                {plan.id === 'pelajar' && (
+                  <p className="mb-4 text-xs leading-snug text-slateMuted">
+                    Verifikasi kartu dilakukan di aplikasi.
+                  </p>
+                )}
+
+                {'href' in action ? (
+                  <TransitionLink href={action.href} {...actionProps}>
+                    {action.label}
+                  </TransitionLink>
+                ) : (
+                  <button type="button" onClick={action.onClick} {...actionProps}>
+                    {action.label}
+                  </button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
       </div>
 
       <ManageSubscriptionModal

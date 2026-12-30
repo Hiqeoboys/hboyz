@@ -350,14 +350,14 @@ export function MonitoringDashboard({
             'rounded-xl border px-4 py-3 flex items-center justify-between gap-3 text-sm',
             toast.kind === 'ok'
               ? 'bg-emeraldCheck/10 border-emeraldCheck/35 text-frost'
-              : 'bg-sosCrimson/10 border-sosCrimson/35 text-frost',
+              : 'bg-warning/10 border-warning/35 text-frost',
           )}
         >
           <div className="flex items-center gap-2.5 min-w-0">
             {toast.kind === 'ok' ? (
               <CheckCircle2 className="w-4 h-4 text-emeraldCheck shrink-0" aria-hidden="true" />
             ) : (
-              <AlertCircle className="w-4 h-4 text-sosCrimson shrink-0" aria-hidden="true" />
+              <AlertCircle className="w-4 h-4 text-warningText shrink-0" aria-hidden="true" />
             )}
             <span className="break-words">{toast.text}</span>
           </div>
@@ -385,18 +385,18 @@ export function MonitoringDashboard({
                 <span
                   className={cn(
                     'text-4xl font-mono font-bold',
-                    criticalOpen > 0 ? 'text-sosCrimson' : 'text-frost',
+                    criticalOpen > 0 ? 'text-warningText' : 'text-frost',
                   )}
                 >
                   {criticalOpen}
                 </span>
-                <span className="text-xs font-mono uppercase text-sosCrimson">Critical</span>
-                <span className="text-xl font-mono font-bold text-amber-300 ml-2">{highOpen}</span>
-                <span className="text-xs font-mono uppercase text-amber-300">High</span>
+                <span className="text-xs font-mono uppercase text-warningText">Critical</span>
+                <span className="text-xl font-mono font-bold text-zoneClimb ml-2">{highOpen}</span>
+                <span className="text-xs font-mono uppercase text-zoneClimb">High</span>
               </div>
             </div>
             <ShieldAlert
-              className={cn('w-6 h-6 shrink-0', criticalOpen > 0 ? 'text-sosCrimson' : 'text-alpineTeal')}
+              className={cn('w-6 h-6 shrink-0', criticalOpen > 0 ? 'text-warningText' : 'text-alabaster')}
               aria-hidden="true"
             />
           </div>
@@ -410,7 +410,7 @@ export function MonitoringDashboard({
             </div>
             <div>
               <dt className="text-slateMuted">IP Diblokir</dt>
-              <dd className="mt-0.5 font-mono font-bold text-alpineTeal">
+              <dd className="mt-0.5 font-mono font-bold text-alabaster">
                 {summary?.activeIpBlocks ?? 0}
               </dd>
             </div>
@@ -434,20 +434,20 @@ export function MonitoringDashboard({
                 <span className="text-3xl font-mono font-bold text-frost">
                   {summary?.errors24h.total_24h ?? 0}
                 </span>
-                <span className="text-xs font-mono text-sosCrimson">
+                <span className="text-xs font-mono text-warningText">
                   {summary?.errors24h.fatal_24h ?? 0} fatal
                 </span>
-                <span className="text-xs font-mono text-amber-300">
+                <span className="text-xs font-mono text-zoneClimb">
                   {summary?.errors24h.unresolved_24h ?? 0} belum selesai
                 </span>
               </div>
             </div>
 
             <div className="flex flex-wrap gap-2 text-xs font-mono">
-              <span className="px-2.5 py-1 rounded-lg bg-obsidian border border-white/10 text-alpineTeal">
+              <span className="px-2.5 py-1 rounded-lg bg-obsidian border border-white/10 text-alabaster">
                 Backend: {summary?.errors24h.backend_24h ?? 0}
               </span>
-              <span className="px-2.5 py-1 rounded-lg bg-obsidian border border-white/10 text-sky-300">
+              <span className="px-2.5 py-1 rounded-lg bg-obsidian border border-white/10 text-zoneFlat">
                 Flutter: {summary?.errors24h.flutter_24h ?? 0}
               </span>
               <span className="px-2.5 py-1 rounded-lg bg-obsidian border border-white/10 text-emeraldCheck">
@@ -462,8 +462,8 @@ export function MonitoringDashboard({
                 Jumlah error dan insiden keamanan per jam (24 jam terakhir)
               </span>
               <span className="font-mono">
-                <span className="text-sosCrimson">Merah: Security</span> ·{' '}
-                <span className="text-alpineTeal">Teal: Error</span>
+                <span className="text-warningText">Merah: Security</span> ·{' '}
+                <span className="text-alabaster">Krem: Error</span>
               </span>
             </div>
             {hourlyTrend.length > 0 ? (
@@ -484,13 +484,13 @@ export function MonitoringDashboard({
                     >
                       {b.security_count > 0 && (
                         <div
-                          className="w-full rounded-t-sm bg-sosCrimson"
+                          className="w-full rounded-t-sm bg-warning"
                           style={{ height: `${Math.max(10, secPct)}%` }}
                         />
                       )}
                       {b.error_count > 0 && (
                         <div
-                          className="w-full rounded-t-sm bg-alpineTeal"
+                          className="w-full rounded-t-sm bg-alabaster"
                           style={{ height: `${Math.max(10, errPct)}%` }}
                         />
                       )}
@@ -522,7 +522,7 @@ export function MonitoringDashboard({
                   setBlockModal({ ip: '', eventId: null });
                   setBlockReason('');
                 }}
-                className="min-h-[44px] px-3 rounded-lg border border-sosCrimson/40 bg-sosCrimson/10 text-xs font-semibold text-sosCrimson hover:bg-sosCrimson/20 inline-flex items-center gap-1.5"
+                className="min-h-[44px] px-3 rounded-lg border border-warning/40 bg-warning/10 text-xs font-semibold text-warningText hover:bg-warning/20 inline-flex items-center gap-1.5"
               >
                 <Ban className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Blokir IP Manual</span>
@@ -545,7 +545,7 @@ export function MonitoringDashboard({
                     <div className="font-mono font-bold text-frost flex items-center gap-2">
                       <span>{item.ip_address || `hash:${item.ip_hash.slice(0, 12)}`}</span>
                       {item.is_blocked && (
-                        <span className="px-1.5 py-0.5 rounded bg-sosCrimson/20 border border-sosCrimson/40 text-[10px] text-sosCrimson">
+                        <span className="px-1.5 py-0.5 rounded bg-warning/20 border border-warning/40 text-[10px] text-warningText">
                           Diblokir
                         </span>
                       )}
@@ -563,7 +563,7 @@ export function MonitoringDashboard({
                         setBlockModal({ ip: item.ip_address!, eventId: null });
                         setBlockReason(`Aktivitas mencurigakan (${item.event_count} event, skor ${item.max_risk_score})`);
                       }}
-                      className="min-h-[44px] px-3 rounded-lg border border-sosCrimson/35 bg-sosCrimson/10 text-sosCrimson hover:bg-sosCrimson/20 font-semibold"
+                      className="min-h-[44px] px-3 rounded-lg border border-warning/35 bg-warning/10 text-warningText hover:bg-warning/20 font-semibold"
                     >
                       Blokir IP
                     </button>
@@ -609,7 +609,7 @@ export function MonitoringDashboard({
                           setRevokeModal({ userId: acc.user_id, label, eventId: null });
                           setRevokeReason(`Tindak lanjut ${acc.event_count} insiden anomali (skor ${acc.max_risk_score})`);
                         }}
-                        className="min-h-[44px] px-3 rounded-lg border border-amber-400/35 bg-amber-400/10 text-amber-300 hover:bg-amber-400/20 font-semibold inline-flex items-center gap-1.5"
+                        className="min-h-[44px] px-3 rounded-lg border border-zoneClimb/35 bg-zoneClimb/10 text-zoneClimb hover:bg-zoneClimb/20 font-semibold inline-flex items-center gap-1.5"
                       >
                         <KeyRound className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Revoke Sesi</span>
@@ -637,7 +637,7 @@ export function MonitoringDashboard({
                 className={cn(
                   'min-h-[44px] px-4 rounded-xl text-xs font-bold border transition-colors inline-flex items-center gap-2',
                   activeTab === 'events'
-                    ? 'bg-alpineTeal/15 text-alpineTeal border-alpineTeal/40'
+                    ? 'bg-alabaster text-ctaInk border-alabaster'
                     : 'bg-obsidian/60 text-slateMuted border-white/10 hover:text-frost',
                 )}
               >
@@ -652,7 +652,7 @@ export function MonitoringDashboard({
                 className={cn(
                   'min-h-[44px] px-4 rounded-xl text-xs font-bold border transition-colors inline-flex items-center gap-2',
                   activeTab === 'errors'
-                    ? 'bg-alpineTeal/15 text-alpineTeal border-alpineTeal/40'
+                    ? 'bg-alabaster text-ctaInk border-alabaster'
                     : 'bg-obsidian/60 text-slateMuted border-white/10 hover:text-frost',
                 )}
               >
@@ -667,7 +667,7 @@ export function MonitoringDashboard({
                 className={cn(
                   'min-h-[44px] px-4 rounded-xl text-xs font-bold border transition-colors inline-flex items-center gap-2',
                   activeTab === 'blocks'
-                    ? 'bg-alpineTeal/15 text-alpineTeal border-alpineTeal/40'
+                    ? 'bg-alabaster text-ctaInk border-alabaster'
                     : 'bg-obsidian/60 text-slateMuted border-white/10 hover:text-frost',
                 )}
               >
@@ -704,7 +704,7 @@ export function MonitoringDashboard({
                 type="button"
                 onClick={() => void fetchTabData(activeTab, true)}
                 disabled={isLoading}
-                className="min-h-[44px] px-3.5 rounded-xl border border-white/15 bg-obsidian/70 hover:border-alpineTeal/40 text-xs font-semibold text-frost inline-flex items-center gap-1.5 disabled:opacity-50"
+                className="min-h-[44px] px-3.5 rounded-xl border border-white/15 bg-obsidian/70 hover:border-alabaster/40 text-xs font-semibold text-frost inline-flex items-center gap-1.5 disabled:opacity-50"
               >
                 <RefreshCw className={cn('w-3.5 h-3.5', isLoading && 'animate-spin')} aria-hidden="true" />
                 <span>Segarkan</span>
@@ -861,13 +861,13 @@ export function MonitoringDashboard({
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Cari rute, IP, pesan..."
-                    className="w-full min-h-[44px] pl-9 pr-3 rounded-xl bg-obsidian border border-white/15 text-xs text-frost placeholder:text-slateMuted/60"
+                    className="w-full min-h-[44px] pl-9 pr-3 rounded-xl bg-obsidian border border-white/15 text-xs text-frost placeholder:text-slateMuted"
                   />
                 </div>
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="min-h-[44px] px-4 rounded-xl bg-alpineTeal/15 border border-alpineTeal/40 text-alpineTeal font-bold text-xs shrink-0"
+                  className="min-h-[44px] px-4 rounded-xl bg-secondary border border-white/15 text-frost font-bold text-xs shrink-0"
                 >
                   Filter
                 </button>
@@ -879,10 +879,10 @@ export function MonitoringDashboard({
         {loadError && (
           <div
             role="alert"
-            className="rounded-xl bg-sosCrimson/10 border border-sosCrimson/35 p-4 flex items-center justify-between gap-3 text-xs text-frost"
+            className="rounded-xl bg-warning/10 border border-warning/35 p-4 flex items-center justify-between gap-3 text-xs text-frost"
           >
             <div className="flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 text-sosCrimson shrink-0" aria-hidden="true" />
+              <AlertCircle className="w-4 h-4 text-warningText shrink-0" aria-hidden="true" />
               <span>{loadError}</span>
             </div>
             <button
@@ -899,7 +899,7 @@ export function MonitoringDashboard({
         <div className="rounded-2xl bg-surface border border-white/10 overflow-hidden">
           {isLoading ? (
             <div className="p-10 text-center space-y-2" role="status" aria-live="polite">
-              <RefreshCw className="w-5 h-5 text-alpineTeal animate-spin mx-auto" aria-hidden="true" />
+              <RefreshCw className="w-5 h-5 text-alabaster animate-spin mx-auto" aria-hidden="true" />
               <p className="text-sm font-semibold text-frost">Memuat stream monitoring...</p>
             </div>
           ) : activeTab === 'events' ? (
@@ -947,7 +947,7 @@ export function MonitoringDashboard({
                           </div>
                         </td>
                         <td className="py-3.5 px-4 font-mono whitespace-nowrap">
-                          <div className="text-alpineTeal max-w-[220px] truncate">
+                          <div className="text-alabaster max-w-[220px] truncate">
                             {ev.http_method ? `${ev.http_method} ` : ''}
                             {ev.target_endpoint}
                           </div>
@@ -963,9 +963,9 @@ export function MonitoringDashboard({
                           <button
                             type="button"
                             onClick={(e) => openEventInspector(ev, e.currentTarget)}
-                            className="min-h-[44px] px-3 rounded-lg border border-white/15 bg-obsidian/70 hover:border-alpineTeal/40 text-xs font-semibold text-frost inline-flex items-center gap-1.5"
+                            className="min-h-[44px] px-3 rounded-lg border border-white/15 bg-obsidian/70 hover:border-alabaster/40 text-xs font-semibold text-frost inline-flex items-center gap-1.5"
                           >
-                            <Eye className="w-3.5 h-3.5 text-alpineTeal" aria-hidden="true" />
+                            <Eye className="w-3.5 h-3.5 text-alabaster" aria-hidden="true" />
                             <span>Detail &amp; Aksi</span>
                           </button>
                         </td>
@@ -1032,7 +1032,7 @@ export function MonitoringDashboard({
                               'px-2 py-0.5 rounded border text-[11px] font-mono uppercase',
                               errRow.resolved_at
                                 ? 'bg-emeraldCheck/15 text-emeraldCheck border-emeraldCheck/35'
-                                : 'bg-amber-400/15 text-amber-300 border-amber-400/35',
+                                : 'bg-zoneClimb/15 text-zoneClimb border-zoneClimb/35',
                             )}
                           >
                             {errRow.resolved_at ? 'Selesai' : 'Terbuka'}
@@ -1042,9 +1042,9 @@ export function MonitoringDashboard({
                           <button
                             type="button"
                             onClick={(e) => openErrorInspector(errRow, e.currentTarget)}
-                            className="min-h-[44px] px-3 rounded-lg border border-white/15 bg-obsidian/70 hover:border-alpineTeal/40 text-xs font-semibold text-frost inline-flex items-center gap-1.5"
+                            className="min-h-[44px] px-3 rounded-lg border border-white/15 bg-obsidian/70 hover:border-alabaster/40 text-xs font-semibold text-frost inline-flex items-center gap-1.5"
                           >
-                            <Eye className="w-3.5 h-3.5 text-alpineTeal" aria-hidden="true" />
+                            <Eye className="w-3.5 h-3.5 text-alabaster" aria-hidden="true" />
                             <span>Inspeksi</span>
                           </button>
                         </td>
@@ -1090,7 +1090,7 @@ export function MonitoringDashboard({
                           className={cn(
                             'px-2 py-0.5 rounded border text-[11px] font-mono uppercase',
                             blk.is_active
-                              ? 'bg-sosCrimson/15 text-sosCrimson border-sosCrimson/35'
+                              ? 'bg-warning/15 text-warningText border-warning/35'
                               : 'bg-white/5 text-slateMuted border-white/15',
                           )}
                         >
@@ -1103,7 +1103,7 @@ export function MonitoringDashboard({
                             type="button"
                             disabled={isMutating}
                             onClick={() => submitUnblockIp(blk.id)}
-                            className="min-h-[44px] px-3 rounded-lg border border-white/15 bg-obsidian text-xs font-semibold text-frost hover:border-alpineTeal/40 disabled:opacity-50"
+                            className="min-h-[44px] px-3 rounded-lg border border-white/15 bg-obsidian text-xs font-semibold text-frost hover:border-alabaster/40 disabled:opacity-50"
                           >
                             Cabut Blokir
                           </button>
@@ -1159,7 +1159,7 @@ export function MonitoringDashboard({
 
             <div className="p-5 space-y-5 flex-1">
               <div className="rounded-xl bg-obsidian/80 border border-white/10 p-4 space-y-2 text-xs">
-                <div className="font-mono uppercase text-[10px] text-alpineTeal">
+                <div className="font-mono uppercase text-[10px] text-slateMuted">
                   Ringkasan Bukti (Plain-Text Safe)
                 </div>
                 <p className="text-sm text-frost leading-relaxed whitespace-pre-wrap break-words">
@@ -1170,7 +1170,7 @@ export function MonitoringDashboard({
               <dl className="rounded-xl bg-obsidian/70 border border-white/10 divide-y divide-white/10 text-xs">
                 <div className="px-3.5 py-2.5 flex justify-between gap-2">
                   <dt className="text-slateMuted font-mono">Endpoint Target</dt>
-                  <dd className="font-mono text-alpineTeal text-right break-all">
+                  <dd className="font-mono text-alabaster text-right break-all">
                     {selectedEvent.http_method ? `${selectedEvent.http_method} ` : ''}
                     {selectedEvent.target_endpoint}
                   </dd>
@@ -1209,7 +1209,7 @@ export function MonitoringDashboard({
               {/* Quick Admin IR Actions */}
               {isAdmin && (selectedEvent.ip_address || selectedEvent.user_id) && (
                 <div className="space-y-2 pt-3 border-t border-white/10">
-                  <div className="text-xs font-mono uppercase text-sosCrimson">
+                  <div className="text-xs font-mono uppercase text-warningText">
                     Aksi Cepat Isolasi (Admin Only)
                   </div>
                   <div className="flex flex-wrap gap-2">
@@ -1220,7 +1220,7 @@ export function MonitoringDashboard({
                           setBlockModal({ ip: selectedEvent.ip_address!, eventId: selectedEvent.id });
                           setBlockReason(`Mitigasi insiden ${selectedEvent.event_type}`);
                         }}
-                        className="min-h-[44px] px-3.5 rounded-xl border border-sosCrimson/40 bg-sosCrimson/15 text-sosCrimson hover:bg-sosCrimson/25 text-xs font-bold inline-flex items-center gap-1.5"
+                        className="min-h-[44px] px-3.5 rounded-xl border border-warning/40 bg-warning/15 text-warningText hover:bg-warning/25 text-xs font-bold inline-flex items-center gap-1.5"
                       >
                         <Ban className="w-4 h-4" aria-hidden="true" />
                         <span>Blokir IP Sementara</span>
@@ -1239,7 +1239,7 @@ export function MonitoringDashboard({
                           });
                           setRevokeReason(`Mitigasi insiden ${selectedEvent.event_type}`);
                         }}
-                        className="min-h-[44px] px-3.5 rounded-xl border border-amber-400/40 bg-amber-400/15 text-amber-300 hover:bg-amber-400/25 text-xs font-bold inline-flex items-center gap-1.5"
+                        className="min-h-[44px] px-3.5 rounded-xl border border-zoneClimb/40 bg-zoneClimb/15 text-zoneClimb hover:bg-zoneClimb/25 text-xs font-bold inline-flex items-center gap-1.5"
                       >
                         <KeyRound className="w-4 h-4" aria-hidden="true" />
                         <span>Revoke Semua Sesi User</span>
@@ -1251,7 +1251,7 @@ export function MonitoringDashboard({
 
               {/* Mark Incident Handled Form */}
               <form onSubmit={submitHandleEvent} className="space-y-3 pt-3 border-t border-white/10">
-                <div className="text-xs font-mono uppercase text-alpineTeal">
+                <div className="text-xs font-mono uppercase text-slateMuted">
                   Tandai Insiden Ditangani
                 </div>
                 <div className="space-y-1">
@@ -1287,7 +1287,7 @@ export function MonitoringDashboard({
                 <button
                   type="submit"
                   disabled={isMutating}
-                  className="w-full min-h-[44px] px-4 rounded-xl bg-alpineTeal text-ctaInk font-bold text-sm disabled:opacity-50"
+                  className="w-full min-h-[44px] px-4 rounded-xl bg-alabaster text-ctaInk font-bold text-sm disabled:opacity-50"
                 >
                   {isMutating ? 'Menyimpan...' : 'Simpan Status Insiden'}
                 </button>
@@ -1329,7 +1329,7 @@ export function MonitoringDashboard({
 
             <div className="p-5 space-y-4 flex-1">
               <div className="rounded-xl bg-obsidian border border-white/10 p-4 space-y-1.5">
-                <div className="text-[10px] font-mono uppercase text-alpineTeal">Pesan (Escaped Text)</div>
+                <div className="text-[10px] font-mono uppercase text-slateMuted">Pesan (Escaped Text)</div>
                 <pre className="font-mono text-xs text-frost whitespace-pre-wrap break-words">
                   {selectedError.message}
                 </pre>
@@ -1376,7 +1376,7 @@ export function MonitoringDashboard({
                 type="button"
                 disabled={isMutating}
                 onClick={() => toggleResolveError(selectedError)}
-                className="w-full min-h-[44px] px-4 rounded-xl bg-alpineTeal text-ctaInk font-bold text-sm disabled:opacity-50"
+                className="w-full min-h-[44px] px-4 rounded-xl bg-alabaster text-ctaInk font-bold text-sm disabled:opacity-50"
               >
                 {selectedError.resolved_at ? 'Buka Kembali Error Ini' : 'Tandai Error Selesai'}
               </button>
@@ -1396,7 +1396,7 @@ export function MonitoringDashboard({
           <div className="fixed inset-0 bg-black/75" onClick={() => setBlockModal(null)} />
           <form
             onSubmit={submitBlockIp}
-            className="relative z-10 w-full max-w-md rounded-2xl bg-surface border border-sosCrimson/40 p-5 space-y-4"
+            className="relative z-10 w-full max-w-md rounded-2xl bg-surface border border-warning/40 p-5 space-y-4"
           >
             <div className="flex items-center justify-between">
               <h3 id="block-ip-title" className="text-base font-extrabold text-frost">
@@ -1472,7 +1472,7 @@ export function MonitoringDashboard({
               <button
                 type="submit"
                 disabled={isMutating || !blockModal.ip.trim() || blockReason.trim().length < 3}
-                className="min-h-[44px] px-4 rounded-xl bg-sosCrimson text-ctaInk font-bold text-xs disabled:opacity-40"
+                className="min-h-[44px] px-4 rounded-xl bg-warning text-ctaInk font-bold text-xs disabled:opacity-40"
               >
                 {isMutating ? 'Memblokir...' : 'Aktifkan Blokir IP'}
               </button>
@@ -1492,7 +1492,7 @@ export function MonitoringDashboard({
           <div className="fixed inset-0 bg-black/75" onClick={() => setRevokeModal(null)} />
           <form
             onSubmit={submitRevokeSessions}
-            className="relative z-10 w-full max-w-md rounded-2xl bg-surface border border-amber-400/40 p-5 space-y-4"
+            className="relative z-10 w-full max-w-md rounded-2xl bg-surface border border-zoneClimb/40 p-5 space-y-4"
           >
             <div className="flex items-center justify-between">
               <h3 id="revoke-sessions-title" className="text-base font-extrabold text-frost">
@@ -1541,7 +1541,7 @@ export function MonitoringDashboard({
               <button
                 type="submit"
                 disabled={isMutating || revokeReason.trim().length < 3}
-                className="min-h-[44px] px-4 rounded-xl bg-amber-300 text-ctaInk font-bold text-xs disabled:opacity-40"
+                className="min-h-[44px] px-4 rounded-xl bg-zoneClimb text-ctaInk font-bold text-xs disabled:opacity-40"
               >
                 {isMutating ? 'Mencabut...' : 'Revoke Semua Sesi'}
               </button>

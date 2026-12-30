@@ -534,7 +534,7 @@ export function DatabaseExplorer({
                 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs font-mono',
                 roleIsolation === 'dedicated_pool'
                   ? 'bg-emeraldCheck/15 text-emeraldCheck border-emeraldCheck/35'
-                  : 'bg-amber-400/15 text-amber-300 border-amber-400/35',
+                  : 'bg-zoneClimb/15 text-zoneClimb border-zoneClimb/35',
               )}
             >
               <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
@@ -543,7 +543,7 @@ export function DatabaseExplorer({
                 : 'Mode Fallback Pool (setel ADMIN_DATABASE_URL)'}
             </span>
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-white/10 bg-obsidian/70 text-xs font-mono text-slateMuted">
-              <Lock className="w-3.5 h-3.5 text-alpineTeal" aria-hidden="true" />
+              <Lock className="w-3.5 h-3.5 text-alabaster" aria-hidden="true" />
               Raw SQL Dinonaktifkan
             </span>
           </div>
@@ -552,7 +552,7 @@ export function DatabaseExplorer({
             type="button"
             onClick={() => setShowPolicyPanel((prev) => !prev)}
             aria-expanded={showPolicyPanel}
-            className="min-h-[44px] px-3.5 rounded-xl border border-white/15 bg-obsidian/60 hover:border-alpineTeal/40 text-xs font-semibold text-frost inline-flex items-center justify-between sm:justify-center gap-2"
+            className="min-h-[44px] px-3.5 rounded-xl border border-white/15 bg-obsidian/60 hover:border-alabaster/40 text-xs font-semibold text-frost inline-flex items-center justify-between sm:justify-center gap-2"
           >
             <span>Lihat {excludedTables.length} Tabel Terproteksi</span>
             {showPolicyPanel ? (
@@ -589,14 +589,14 @@ export function DatabaseExplorer({
             'rounded-xl border px-4 py-3 flex items-center justify-between gap-3 text-sm',
             toast.kind === 'ok'
               ? 'bg-emeraldCheck/10 border-emeraldCheck/35 text-frost'
-              : 'bg-sosCrimson/10 border-sosCrimson/35 text-frost',
+              : 'bg-warning/10 border-warning/35 text-frost',
           )}
         >
           <div className="flex items-center gap-2.5 min-w-0">
             {toast.kind === 'ok' ? (
               <CheckCircle2 className="w-4 h-4 text-emeraldCheck shrink-0" aria-hidden="true" />
             ) : (
-              <AlertCircle className="w-4 h-4 text-sosCrimson shrink-0" aria-hidden="true" />
+              <AlertCircle className="w-4 h-4 text-warningText shrink-0" aria-hidden="true" />
             )}
             <span className="truncate">{toast.text}</span>
           </div>
@@ -645,7 +645,7 @@ export function DatabaseExplorer({
             <span className="text-xs font-mono uppercase tracking-[0.08em] text-slateMuted">
               Allowlist Tabel
             </span>
-            <span className="text-xs font-mono text-alpineTeal">{tables.length}</span>
+            <span className="text-xs font-mono text-alabaster">{tables.length}</span>
           </div>
 
           <div className="space-y-4">
@@ -665,7 +665,7 @@ export function DatabaseExplorer({
                       className={cn(
                         'w-full min-h-[44px] px-3 py-2 rounded-xl text-left transition-colors border flex items-center justify-between gap-2',
                         isActive
-                          ? 'bg-alpineTeal/15 border-alpineTeal/35 text-alpineTeal'
+                          ? 'bg-alabaster/15 border-alabaster/35 text-alabaster'
                           : 'bg-transparent border-transparent text-frost hover:bg-white/5',
                       )}
                     >
@@ -678,7 +678,7 @@ export function DatabaseExplorer({
                       {tbl.sensitiveRead && (
                         <span
                           title="Akses baca dicatat ke admin_audit_logs"
-                          className="shrink-0 text-[10px] font-mono px-1.5 py-0.5 rounded bg-obsidian border border-white/10 text-amber-300"
+                          className="shrink-0 text-[10px] font-mono px-1.5 py-0.5 rounded bg-obsidian border border-white/10 text-zoneClimb"
                         >
                           Audit
                         </span>
@@ -697,13 +697,13 @@ export function DatabaseExplorer({
           <div className="rounded-2xl bg-surface border border-white/10 p-5 flex flex-col sm:flex-row sm:items-start justify-between gap-4">
             <div className="min-w-0 space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
-                <Database className="w-4 h-4 text-alpineTeal shrink-0" aria-hidden="true" />
+                <Database className="w-4 h-4 text-alabaster shrink-0" aria-hidden="true" />
                 <h2 className="text-lg font-extrabold text-frost">{selectedTable.label}</h2>
                 <span className="px-2 py-0.5 rounded bg-obsidian border border-white/10 text-[11px] font-mono text-slateMuted">
                   PK: {selectedTable.primaryKey}
                 </span>
                 {selectedTable.sensitiveRead && (
-                  <span className="px-2 py-0.5 rounded bg-amber-400/15 border border-amber-400/35 text-[11px] font-mono text-amber-300">
+                  <span className="px-2 py-0.5 rounded bg-zoneClimb/15 border border-zoneClimb/35 text-[11px] font-mono text-zoneClimb">
                     Baca Sensitif Teraudit
                   </span>
                 )}
@@ -718,7 +718,7 @@ export function DatabaseExplorer({
                 type="button"
                 onClick={() => applyCurrentQuery()}
                 disabled={isLoading}
-                className="min-h-[44px] px-3.5 rounded-xl border border-white/15 bg-obsidian/70 hover:border-alpineTeal/40 text-xs font-semibold text-frost inline-flex items-center gap-2 disabled:opacity-50"
+                className="min-h-[44px] px-3.5 rounded-xl border border-white/15 bg-obsidian/70 hover:border-alabaster/40 text-xs font-semibold text-frost inline-flex items-center gap-2 disabled:opacity-50"
               >
                 <RefreshCw className={cn('w-3.5 h-3.5', isLoading && 'animate-spin')} aria-hidden="true" />
                 <span>Muat Ulang</span>
@@ -727,7 +727,7 @@ export function DatabaseExplorer({
                 <button
                   type="button"
                   onClick={(e) => openCreateModal(e.currentTarget)}
-                  className="min-h-[44px] px-4 rounded-xl bg-alpineTeal text-ctaInk hover:bg-alpineTeal/90 text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
+                  className="min-h-[44px] px-4 rounded-xl bg-alabaster text-ctaInk hover:bg-alabaster/90 text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
                 >
                   <Plus className="w-4 h-4" aria-hidden="true" />
                   <span>Tambah Baris</span>
@@ -762,7 +762,7 @@ export function DatabaseExplorer({
                     placeholder={
                       searchableCols.length > 0 ? 'Ketik kata kunci...' : 'Gunakan filter kolom'
                     }
-                    className="w-full min-h-[44px] pl-9 pr-3 rounded-xl bg-obsidian border border-white/15 text-sm text-frost placeholder:text-slateMuted/60 disabled:opacity-50"
+                    className="w-full min-h-[44px] pl-9 pr-3 rounded-xl bg-obsidian border border-white/15 text-sm text-frost placeholder:text-slateMuted disabled:opacity-50"
                   />
                 </div>
               </div>
@@ -788,7 +788,7 @@ export function DatabaseExplorer({
                     type="button"
                     onClick={() => setSortDir((d) => (d === 'DESC' ? 'ASC' : 'DESC'))}
                     aria-label={`Ubah urutan, saat ini ${sortDir}`}
-                    className="min-h-[44px] px-3 rounded-xl bg-obsidian border border-white/15 text-xs font-mono text-alpineTeal hover:border-alpineTeal/40"
+                    className="min-h-[44px] px-3 rounded-xl bg-obsidian border border-white/15 text-xs font-mono text-alabaster hover:border-alabaster/40"
                   >
                     {sortDir}
                   </button>
@@ -900,7 +900,7 @@ export function DatabaseExplorer({
                         ? 'Tidak memerlukan nilai'
                         : 'Masukkan nilai parameter...'
                     }
-                    className="w-full min-h-[44px] px-3 rounded-xl bg-obsidian border border-white/15 text-xs text-frost placeholder:text-slateMuted/60 disabled:opacity-50"
+                    className="w-full min-h-[44px] px-3 rounded-xl bg-obsidian border border-white/15 text-xs text-frost placeholder:text-slateMuted disabled:opacity-50"
                   />
                 )}
               </div>
@@ -909,7 +909,7 @@ export function DatabaseExplorer({
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="min-h-[44px] px-4 rounded-xl bg-alpineTeal/15 border border-alpineTeal/40 text-alpineTeal hover:bg-alpineTeal/20 text-xs font-bold disabled:opacity-50"
+                  className="min-h-[44px] px-4 rounded-xl bg-secondary border border-white/15 text-frost hover:border-white/35 text-xs font-bold disabled:opacity-50"
                 >
                   Terapkan
                 </button>
@@ -930,10 +930,10 @@ export function DatabaseExplorer({
           {loadError && (
             <div
               role="alert"
-              className="rounded-xl bg-sosCrimson/10 border border-sosCrimson/35 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-frost"
+              className="rounded-xl bg-warning/10 border border-warning/35 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-frost"
             >
               <div className="flex items-start gap-2.5">
-                <AlertCircle className="w-4 h-4 text-sosCrimson shrink-0 mt-0.5" aria-hidden="true" />
+                <AlertCircle className="w-4 h-4 text-warningText shrink-0 mt-0.5" aria-hidden="true" />
                 <div>
                   <div className="font-bold">Gagal memuat data {selectedTable.name}</div>
                   <div className="font-mono text-slateMuted mt-0.5">{loadError}</div>
@@ -953,7 +953,7 @@ export function DatabaseExplorer({
           <div className="rounded-2xl bg-surface border border-white/10 overflow-hidden">
             {isLoading ? (
               <div className="p-10 text-center space-y-2" role="status" aria-live="polite">
-                <RefreshCw className="w-5 h-5 text-alpineTeal animate-spin mx-auto" aria-hidden="true" />
+                <RefreshCw className="w-5 h-5 text-alabaster animate-spin mx-auto" aria-hidden="true" />
                 <p className="text-sm font-semibold text-frost">
                   Memuat baris dari {selectedTable.name}...
                 </p>
@@ -979,7 +979,7 @@ export function DatabaseExplorer({
                   <button
                     type="button"
                     onClick={resetFilters}
-                    className="min-h-[44px] px-4 rounded-xl border border-alpineTeal/40 bg-alpineTeal/15 text-xs font-semibold text-alpineTeal"
+                    className="min-h-[44px] px-4 rounded-xl border border-white/15 bg-secondary text-xs font-semibold text-frost hover:border-white/35"
                   >
                     Reset Filter
                   </button>
@@ -1026,16 +1026,16 @@ export function DatabaseExplorer({
                             <button
                               type="button"
                               onClick={(e) => void openRowDetail(pkStr, e.currentTarget)}
-                              className="min-h-[44px] px-3 rounded-lg border border-white/15 bg-obsidian/70 hover:border-alpineTeal/40 text-xs font-semibold text-frost inline-flex items-center gap-1.5"
+                              className="min-h-[44px] px-3 rounded-lg border border-white/15 bg-obsidian/70 hover:border-alabaster/40 text-xs font-semibold text-frost inline-flex items-center gap-1.5"
                             >
                               {selectedTable.canUpdate ? (
                                 <>
-                                  <Pencil className="w-3.5 h-3.5 text-alpineTeal" aria-hidden="true" />
+                                  <Pencil className="w-3.5 h-3.5 text-alabaster" aria-hidden="true" />
                                   <span>Detail &amp; Edit</span>
                                 </>
                               ) : (
                                 <>
-                                  <Eye className="w-3.5 h-3.5 text-alpineTeal" aria-hidden="true" />
+                                  <Eye className="w-3.5 h-3.5 text-alabaster" aria-hidden="true" />
                                   <span>Detail</span>
                                 </>
                               )}
@@ -1060,7 +1060,7 @@ export function DatabaseExplorer({
                 type="button"
                 onClick={goPrevPage}
                 disabled={cursorStack.length <= 1 || isLoading}
-                className="min-h-[44px] px-3.5 rounded-xl border border-white/15 bg-obsidian/70 text-xs font-semibold text-frost hover:border-alpineTeal/40 inline-flex items-center gap-1.5 disabled:opacity-40"
+                className="min-h-[44px] px-3.5 rounded-xl border border-white/15 bg-obsidian/70 text-xs font-semibold text-frost hover:border-alabaster/40 inline-flex items-center gap-1.5 disabled:opacity-40"
               >
                 <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Sebelumnya</span>
@@ -1069,7 +1069,7 @@ export function DatabaseExplorer({
                 type="button"
                 onClick={goNextPage}
                 disabled={!hasMore || !nextCursor || isLoading}
-                className="min-h-[44px] px-3.5 rounded-xl border border-alpineTeal/35 bg-alpineTeal/15 text-xs font-semibold text-alpineTeal hover:bg-alpineTeal/20 inline-flex items-center gap-1.5 disabled:opacity-40"
+                className="min-h-[44px] px-3.5 rounded-xl border border-white/15 bg-secondary text-xs font-semibold text-frost hover:border-white/35 inline-flex items-center gap-1.5 disabled:opacity-40"
               >
                 <span>Berikutnya</span>
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1097,7 +1097,7 @@ export function DatabaseExplorer({
           <div className="relative z-10 w-full max-w-xl bg-surface border-l border-white/10 h-full overflow-y-auto flex flex-col">
             <div className="px-5 py-4 border-b border-white/10 flex items-center justify-between gap-3 sticky top-0 bg-surface z-10">
               <div className="min-w-0">
-                <p className="text-[11px] font-mono uppercase text-alpineTeal">
+                <p className="text-[11px] font-mono uppercase text-slateMuted">
                   {selectedTable.name}
                 </p>
                 <h3 id="db-editor-title" className="text-base font-extrabold text-frost truncate">
@@ -1120,7 +1120,7 @@ export function DatabaseExplorer({
             <div className="p-5 space-y-5 flex-1">
               {detailLoading ? (
                 <div className="py-12 text-center space-y-2" role="status">
-                  <RefreshCw className="w-5 h-5 text-alpineTeal animate-spin mx-auto" aria-hidden="true" />
+                  <RefreshCw className="w-5 h-5 text-alabaster animate-spin mx-auto" aria-hidden="true" />
                   <p className="text-xs text-slateMuted">Memuat snapshot baris...</p>
                 </div>
               ) : (
@@ -1128,9 +1128,9 @@ export function DatabaseExplorer({
                   {detailError && (
                     <div
                       role="alert"
-                      className="rounded-xl bg-sosCrimson/10 border border-sosCrimson/35 p-3.5 text-xs text-frost flex items-start gap-2"
+                      className="rounded-xl bg-warning/10 border border-warning/35 p-3.5 text-xs text-frost flex items-start gap-2"
                     >
-                      <AlertCircle className="w-4 h-4 text-sosCrimson shrink-0 mt-0.5" aria-hidden="true" />
+                      <AlertCircle className="w-4 h-4 text-warningText shrink-0 mt-0.5" aria-hidden="true" />
                       <span>{detailError}</span>
                     </div>
                   )}
@@ -1164,7 +1164,7 @@ export function DatabaseExplorer({
                       {/* Editable columns */}
                       {selectedTable.canUpdate && (
                         <form onSubmit={handleSaveEdit} className="space-y-4">
-                          <h4 className="text-xs font-mono uppercase text-alpineTeal">
+                          <h4 className="text-xs font-mono uppercase text-slateMuted">
                             Kolom Allowlist Dapat Diedit
                           </h4>
                           <div className="space-y-3">
@@ -1203,7 +1203,7 @@ export function DatabaseExplorer({
                                               [col.name]: e.target.checked,
                                             }))
                                           }
-                                          className="w-4 h-4 accent-alpineTeal"
+                                          className="w-4 h-4 accent-alabaster"
                                         />
                                         <span>{Boolean(val) ? 'Aktif (true)' : 'Nonaktif (false)'}</span>
                                       </label>
@@ -1248,7 +1248,7 @@ export function DatabaseExplorer({
                                               ? 'https://...'
                                               : ''
                                         }
-                                        className="w-full min-h-[44px] px-3 rounded-xl bg-obsidian border border-white/15 text-sm text-frost font-mono placeholder:text-slateMuted/60"
+                                        className="w-full min-h-[44px] px-3 rounded-xl bg-obsidian border border-white/15 text-sm text-frost font-mono placeholder:text-slateMuted"
                                       />
                                     )}
                                   </div>
@@ -1267,14 +1267,14 @@ export function DatabaseExplorer({
                               onChange={(e) => setEditReason(e.target.value)}
                               maxLength={500}
                               placeholder="Contoh: Koreksi tier langganan setelah verifikasi pembayaran"
-                              className="w-full min-h-[44px] px-3 rounded-xl bg-obsidian border border-white/15 text-xs text-frost placeholder:text-slateMuted/60"
+                              className="w-full min-h-[44px] px-3 rounded-xl bg-obsidian border border-white/15 text-xs text-frost placeholder:text-slateMuted"
                             />
                           </div>
 
                           <button
                             type="submit"
                             disabled={isMutating}
-                            className="w-full min-h-[44px] px-4 rounded-xl bg-alpineTeal text-ctaInk hover:bg-alpineTeal/90 text-sm font-bold disabled:opacity-50"
+                            className="w-full min-h-[44px] px-4 rounded-xl bg-alabaster text-ctaInk hover:bg-alabaster/90 text-sm font-bold disabled:opacity-50"
                           >
                             {isMutating ? 'Menyimpan...' : 'Simpan Perubahan (Teraudit)'}
                           </button>
@@ -1285,7 +1285,7 @@ export function DatabaseExplorer({
                       {selectedTable.deleteMode !== 'none' && (
                         <div className="pt-4 border-t border-white/10 space-y-3">
                           <div className="flex items-center justify-between gap-2">
-                            <h4 className="text-xs font-mono uppercase text-sosCrimson">
+                            <h4 className="text-xs font-mono uppercase text-warningText">
                               {selectedTable.deleteMode === 'soft'
                                 ? 'Hapus Lunak (Soft Delete)'
                                 : 'Hapus Permanen (Konfirmasi Ganda)'}
@@ -1294,7 +1294,7 @@ export function DatabaseExplorer({
                               <button
                                 type="button"
                                 onClick={() => setDeleteOpen(true)}
-                                className="min-h-[44px] px-3 rounded-xl border border-sosCrimson/40 bg-sosCrimson/10 text-xs font-semibold text-sosCrimson hover:bg-sosCrimson/20 inline-flex items-center gap-1.5"
+                                className="min-h-[44px] px-3 rounded-xl border border-warning/40 bg-warning/10 text-xs font-semibold text-warningText hover:bg-warning/20 inline-flex items-center gap-1.5"
                               >
                                 <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                                 <span>
@@ -1307,7 +1307,7 @@ export function DatabaseExplorer({
                           {deleteOpen && (
                             <form
                               onSubmit={handleDeleteSubmit}
-                              className="rounded-xl bg-sosCrimson/10 border border-sosCrimson/35 p-4 space-y-3"
+                              className="rounded-xl bg-warning/10 border border-warning/35 p-4 space-y-3"
                             >
                               <div className="space-y-1">
                                 <label htmlFor="delete-reason-input" className="block text-xs font-semibold text-frost">
@@ -1333,7 +1333,7 @@ export function DatabaseExplorer({
                                     className="block text-xs text-frost"
                                   >
                                     Ketik persis kalimat berikut untuk konfirmasi:{' '}
-                                    <code className="font-mono text-sosCrimson font-bold select-all">
+                                    <code className="font-mono text-warningText font-bold select-all">
                                       {expectedDeletePhrase}
                                     </code>
                                   </label>
@@ -1344,7 +1344,7 @@ export function DatabaseExplorer({
                                     value={deleteConfirmInput}
                                     onChange={(e) => setDeleteConfirmInput(e.target.value)}
                                     placeholder={expectedDeletePhrase}
-                                    className="w-full min-h-[44px] px-3 rounded-xl bg-obsidian border border-sosCrimson/40 text-xs font-mono text-frost"
+                                    className="w-full min-h-[44px] px-3 rounded-xl bg-obsidian border border-warning/40 text-xs font-mono text-frost"
                                   />
                                 </div>
                               )}
@@ -1358,7 +1358,7 @@ export function DatabaseExplorer({
                                     (selectedTable.deleteMode === 'typed_confirm' &&
                                       deleteConfirmInput.trim() !== expectedDeletePhrase)
                                   }
-                                  className="min-h-[44px] px-4 rounded-xl bg-sosCrimson text-ctaInk font-bold text-xs disabled:opacity-40"
+                                  className="min-h-[44px] px-4 rounded-xl bg-warning text-ctaInk font-bold text-xs disabled:opacity-40"
                                 >
                                   {isMutating
                                     ? 'Memproses...'
@@ -1399,7 +1399,7 @@ export function DatabaseExplorer({
           <div className="relative z-10 w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-surface border border-white/15 p-5 space-y-4">
             <div className="flex items-center justify-between gap-3">
               <div>
-                <p className="text-[11px] font-mono uppercase text-alpineTeal">{selectedTable.name}</p>
+                <p className="text-[11px] font-mono uppercase text-slateMuted">{selectedTable.name}</p>
                 <h3 id="db-create-title" className="text-lg font-extrabold text-frost">
                   Tambah Baris Baru
                 </h3>
@@ -1417,9 +1417,9 @@ export function DatabaseExplorer({
             {createError && (
               <div
                 role="alert"
-                className="rounded-xl bg-sosCrimson/10 border border-sosCrimson/35 p-3 text-xs text-frost flex items-start gap-2"
+                className="rounded-xl bg-warning/10 border border-warning/35 p-3 text-xs text-frost flex items-start gap-2"
               >
-                <AlertCircle className="w-4 h-4 text-sosCrimson shrink-0 mt-0.5" aria-hidden="true" />
+                <AlertCircle className="w-4 h-4 text-warningText shrink-0 mt-0.5" aria-hidden="true" />
                 <span>{createError}</span>
               </div>
             )}
@@ -1434,7 +1434,7 @@ export function DatabaseExplorer({
                     <div key={col.name} className="space-y-1">
                       <label htmlFor={inputId} className="block text-xs font-semibold text-frost">
                         {col.label}
-                        {col.requiredOnCreate && <span className="text-sosCrimson ml-1">*</span>}
+                        {col.requiredOnCreate && <span className="text-warningText ml-1">*</span>}
                         <span className="font-mono text-[11px] text-slateMuted ml-1.5">
                           ({col.name} · {col.type})
                         </span>
@@ -1449,7 +1449,7 @@ export function DatabaseExplorer({
                             onChange={(e) =>
                               setCreateDraft((prev) => ({ ...prev, [col.name]: e.target.checked }))
                             }
-                            className="w-4 h-4 accent-alpineTeal"
+                            className="w-4 h-4 accent-alabaster"
                           />
                           <span>{Boolean(val) ? 'Ya (true)' : 'Tidak (false)'}</span>
                         </label>
@@ -1513,7 +1513,7 @@ export function DatabaseExplorer({
                 <button
                   type="submit"
                   disabled={isMutating}
-                  className="min-h-[44px] px-5 rounded-xl bg-alpineTeal text-ctaInk font-bold text-xs disabled:opacity-50"
+                  className="min-h-[44px] px-5 rounded-xl bg-alabaster text-ctaInk font-bold text-xs disabled:opacity-50"
                 >
                   {isMutating ? 'Menyimpan...' : 'Simpan Baris'}
                 </button>

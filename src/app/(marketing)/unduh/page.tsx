@@ -55,9 +55,9 @@ export default function UnduhPage() {
         {apkUnavailable && (
           <div
             role="status"
-            className="rounded-2xl bg-safetyOrange/10 border border-safetyOrange/35 px-5 py-4 flex items-start gap-3 text-sm text-frost"
+            className="rounded-2xl bg-zoneClimb/10 border border-zoneClimb/35 px-5 py-4 flex items-start gap-3 text-sm text-frost"
           >
-            <AlertCircle className="w-5 h-5 text-safetyOrange shrink-0 mt-0.5" aria-hidden="true" />
+            <AlertCircle className="w-5 h-5 text-zoneClimb shrink-0 mt-0.5" aria-hidden="true" />
             <div>
               <p className="font-bold">Berkas APK rilis {SITE_CONFIG.androidApkVersion} belum ditautkan</p>
               <p className="mt-1 text-xs sm:text-sm text-slateMuted leading-relaxed">
@@ -70,7 +70,7 @@ export default function UnduhPage() {
         )}
 
         <div className="max-w-[700px]">
-          <span className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.22em] text-alpineTeal">
+          <span className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.22em] text-slateMuted">
             <Smartphone className="w-3.5 h-3.5" aria-hidden="true" />
             <span>APLIKASI PENDAMPING ANDROID &amp; IOS</span>
           </span>
@@ -88,7 +88,7 @@ export default function UnduhPage() {
           <div className="mt-6 flex flex-wrap items-center gap-3">
             <a
               href="/download/android"
-              className="min-h-[48px] px-6 rounded-full bg-emeraldBrand hover:bg-[#0EA572] text-obsidian font-bold text-sm inline-flex items-center gap-2 transition-colors"
+              className="min-h-[48px] px-6 rounded-full bg-alabaster hover:bg-alabaster/90 text-ctaInk font-bold text-sm inline-flex items-center gap-2 transition-colors"
             >
               <Download className="w-4 h-4" aria-hidden="true" />
               <span>Unduh Hiqeo untuk Android (.apk)</span>
@@ -102,7 +102,7 @@ export default function UnduhPage() {
           <div className="lg:col-span-7 rounded-[28px] bg-surface border border-white/12 p-6 sm:p-8 flex flex-col justify-between gap-6">
             <div>
               <div className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-slateMuted">
-                <Layers className="w-3.5 h-3.5 text-alpineTeal" aria-hidden="true" />
+                <Layers className="w-3.5 h-3.5 text-alabaster" aria-hidden="true" />
                 <span>ARSITEKTUR OFFLINE-FIRST</span>
               </div>
               <h2 className="mt-3 font-sans font-bold text-2xl tracking-tight text-frost">
@@ -152,7 +152,7 @@ export default function UnduhPage() {
                       : 'Masuk dengan Google atau Apple untuk menyiapkan akun sebelum menginstal aplikasi Hiqeo.',
                   )
                 }
-                className="min-h-[48px] px-6 rounded-full bg-alabaster text-ctaInk font-bold text-sm hover:bg-white transition-colors inline-flex items-center gap-2"
+                className="min-h-[48px] px-6 rounded-full bg-alabaster text-ctaInk font-bold text-sm hover:bg-alabaster/90 transition-colors inline-flex items-center gap-2"
               >
                 <span>{user ? 'Cek Status Akun' : 'Masuk Google & Apple'}</span>
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -167,7 +167,7 @@ export default function UnduhPage() {
           </div>
 
           <div className="lg:col-span-5 rounded-[28px] bg-surface border border-white/12 p-6 sm:p-8 space-y-5">
-            <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-alpineTeal">
+            <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-slateMuted">
               CHECKLIST PRA-PENDAKIAN
             </div>
             <div className="space-y-5">
@@ -178,7 +178,7 @@ export default function UnduhPage() {
                     key={item.title}
                     className="rounded-2xl bg-obsidian/70 border border-white/10 p-4 flex items-start gap-3.5"
                   >
-                    <Icon className="w-5 h-5 text-alpineTeal shrink-0 mt-0.5" aria-hidden="true" />
+                    <Icon className="w-5 h-5 text-alabaster shrink-0 mt-0.5" aria-hidden="true" />
                     <div>
                       <h2 className="text-sm font-bold text-frost">{item.title}</h2>
                       <p className="mt-1 text-xs text-slateMuted leading-relaxed">{item.detail}</p>
