@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   Activity,
+  ChartColumn,
   Database,
   ExternalLink,
   Flag,
@@ -42,6 +43,7 @@ const NAV_GROUPS: ReadonlyArray<{ label: string; items: readonly NavItemDef[] }>
     label: 'Operasional',
     items: [
       { href: '/admin', label: 'Overview', icon: LayoutDashboard, exact: true },
+      { href: '/admin/statistics', label: 'Statistik', icon: ChartColumn, exact: false, adminOnly: true },
       { href: '/admin/mountains', label: 'Info Gunung', icon: Mountain, exact: false },
       { href: '/admin/reports', label: 'Reports', icon: Flag, exact: false },
       { href: '/admin/verifications', label: 'Verifications', icon: GraduationCap, exact: false },

@@ -337,6 +337,45 @@ export function formatDurationMinutes(minutes: number | null | undefined): strin
   return `${mins} mnt`;
 }
 
+export type PlanCategory = 'ticket' | 'monthly' | 'student' | 'annual' | 'lifetime' | 'other';
+
+/** Respons `GET /v1/admin/stats`. Hari dan bulan mengikuti WIB; pembanding `null` berarti datanya belum cukup. */
+export interface AdminStats {
+  generatedAt: string;
+  active: {
+    dau: number;
+    wau: number;
+    mau: number;
+    total: number;
+    trackedSince: string | null;
+    yesterday: number | null;
+    dayBefore: number | null;
+    previousWau: number | null;
+    previousMau: number | null;
+    daily: Array<{ day: string; users: number }>;
+  };
+  subscribers: Array<{
+    category: PlanCategory;
+    active: number;
+    paid: number;
+    granted: number;
+    unrecorded: number;
+    buyers: number;
+    repeatBuyers: number;
+  }>;
+  revenue: {
+    currentMonth: string;
+    months: Array<{ month: string; amount: number; orders: number; refunded: number }>;
+    previousMonthToDate: number;
+    previousYearToDate: number;
+  };
+  mountains: {
+    items: Array<{ name: string; hikes: number; hikers: number; lastHikedAt: string | null }>;
+    tooShort: number;
+    unknownMountain: number;
+  };
+}
+
 export function formatAdminTimestamp(iso: string | null | undefined): string {
   if (!iso) return '-';
   const date = new Date(iso);

@@ -173,3 +173,13 @@ export function AdminTableSkeleton({ showStats = false }: { showStats?: boolean 
     </div>
   );
 }
+
+export function AdminStatisticsSkeleton() {
+  return (
+    <div role="status" aria-label="Menghitung statistik" className="space-y-6 animate-pulse">
+      <div className="h-[460px] rounded-2xl border border-white/10 bg-surface" />
+      <div className="h-[340px] rounded-2xl border border-white/10 bg-surface" />
+      <div className="h-[380px] rounded-2xl border border-white/10 bg-surface" />
+    </div>
+  );
+}
