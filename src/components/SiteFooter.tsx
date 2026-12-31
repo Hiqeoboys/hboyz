@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import Image from 'next/image';
 import { Instagram } from 'lucide-react';
 import { HiqeoBrandMark } from '@/components/HiqeoBrandMark';
 import { TransitionLink } from '@/components/BlockTransitionProvider';
@@ -8,10 +9,12 @@ import { SITE_CONFIG } from '@/config/site';
 import { cn } from '@/lib/utils';
 
 const PRODUCT_LINKS = [
-  { label: 'Fitur', href: '/#fitur' },
-  { label: 'Katalog Gunung', href: '/#gunung' },
-  { label: 'Harga', href: '/#harga' },
-  { label: 'Unduh APK', href: '/#unduh' },
+  { label: 'Fitur', href: '/fitur' },
+  { label: 'Daftar Gunung', href: '/gunung' },
+  { label: 'Peta Offline', href: '/peta-offline' },
+  { label: 'Protokol SOS', href: '/protokol-sos' },
+  { label: 'Harga', href: '/langganan' },
+  { label: 'Unduh APK', href: '/unduh' },
 ] as const;
 
 const COMPANY_LINKS = [
@@ -43,13 +46,12 @@ export function SiteFooter() {
   return (
     <footer className="relative w-full min-h-[640px] md:min-h-[84vh] overflow-hidden bg-obsidian flex flex-col justify-between">
       {/* Full-bleed atmospheric foothills & basecamp sunrise */}
-      <img
-        src="/images/footer-foothills.jpg"
-        alt="Edelweiss di Gunung Gede"
-        aria-hidden="true"
-        width={2752}
-        height={1536}
-        loading="lazy"
+      <Image
+        src="/images/footer-foothills.webp"
+        alt=""
+        width={1920}
+        height={1080}
+        sizes="(max-width: 767px) 80vh, 100vw"
         className="absolute inset-0 w-full h-full object-cover object-[60%_75%] md:object-[50%_65%] pointer-events-none select-none"
       />
 

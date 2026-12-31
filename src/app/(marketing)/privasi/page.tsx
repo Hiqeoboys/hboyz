@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { TransitionLink } from '@/components/BlockTransitionProvider';
+import { JsonLd } from '@/components/JsonLd';
 import { LegalLayout, type LegalTocItem } from '@/components/legal/LegalLayout';
 import {
   LegalCallout,
@@ -10,25 +11,17 @@ import {
   LegalTable,
 } from '@/components/legal/LegalPrimitives';
 import { LEGAL_CONFIG } from '@/lib/legal-config';
+import { pageMetadata } from '@/lib/seo';
 
 const PRIVACY_DESCRIPTION =
-  'Kebijakan Privasi resmi Hiqeo yang dikelola PT. SOL INVICTUS TERRA sesuai UU PDP Indonesia, mencakup lokasi GPS offline, mode anonim, verifikasi pelajar, SOS darurat, sub-prosesor, dan penghapusan akun.';
+  'Data apa yang dikumpulkan Hiqeo, termasuk lokasi GPS dan kontak darurat, untuk apa dipakai, siapa yang menerimanya, dan cara menghapus akun sesuai UU PDP.';
 
-export const metadata: Metadata = {
-  title: 'Kebijakan Privasi | Hiqeo',
+export const metadata: Metadata = pageMetadata({
+  title: 'Kebijakan Privasi',
   description: PRIVACY_DESCRIPTION,
-  alternates: {
-    canonical: `${LEGAL_CONFIG.websiteUrl}${LEGAL_CONFIG.routes.privacy}`,
-  },
-  openGraph: {
-    title: 'Kebijakan Privasi | Hiqeo',
-    description: PRIVACY_DESCRIPTION,
-    url: `${LEGAL_CONFIG.websiteUrl}${LEGAL_CONFIG.routes.privacy}`,
-    siteName: LEGAL_CONFIG.brandName,
-    locale: 'id_ID',
-    type: 'article',
-  },
-};
+  path: LEGAL_CONFIG.routes.privacy,
+  type: 'article',
+});
 
 const TOC: readonly LegalTocItem[] = [
   { id: 'pendahuluan', number: '01', title: 'Pendahuluan & Ruang Lingkup' },
@@ -49,7 +42,7 @@ const PROCESSING_MATRIX_ROWS = [
     'Pelaksanaan Perjanjian (Pasal 20 ayat (2) huruf b UU PDP)',
   ],
   [
-    'Menjalankan perekaman aktivitas mendaki, turun gunung, dan jogging, navigasi peta topografi offline, peringatan keluar jalur (> 50 m), fitur auto-complete jalur, serta penghitungan metrik (VAM, ACWR, elevasi, dan kalori).',
+    'Menjalankan perekaman aktivitas mendaki, turun gunung, dan jogging, navigasi peta topografi offline, peringatan keluar jalur (> 40 m), fitur auto-complete jalur, serta penghitungan metrik (VAM, ACWR, elevasi, dan kalori).',
     'Data Lokasi Presisi, Lokasi Latar Belakang (selama sesi aktif), dan Data Aktivitas atau Metrik (.gpx, .tcx, .fit).',
     'Persetujuan Eksplisit izin lokasi perangkat dan Pelaksanaan Perjanjian',
   ],
@@ -130,6 +123,8 @@ const SUBPROCESSOR_ROWS = [
 
 export default function PrivasiPage() {
   return (
+    <>
+    <JsonLd crumbs={[{ name: 'Kebijakan Privasi', path: '/privasi' }]} />
     <LegalLayout
       activeDoc="privacy"
       title="Kebijakan Privasi Hiqeo"
@@ -264,7 +259,7 @@ export default function PrivasiPage() {
                 aplikasi membaca koordinat GPS presisi (lintang, bujur, elevasi, kecepatan, dan
                 akurasi) ketika Anda menyalakan sesi perekaman mendaki, turun gunung, atau jogging,
                 memakai navigasi peta offline, mengaktifkan peringatan keluar jalur (jarak deviasi di
-                atas 50 meter), memakai fitur <span className="italic">auto-complete</span> jalur,
+                atas 40 meter), memakai fitur <span className="italic">auto-complete</span> jalur,
                 maupun memicu SOS Darurat. Titik perjalanan direkam terlebih dahulu ke basis data
                 SQLite di perangkat agar tetap bekerja saat ponsel berada di mode pesawat. Jika izin
                 lokasi latar belakang Anda aktifkan, perekaman tetap berjalan saat layar ponsel
@@ -710,5 +705,6 @@ export default function PrivasiPage() {
         </div>
       </LegalSection>
     </LegalLayout>
+    </>
   );
 }

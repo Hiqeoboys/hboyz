@@ -1,4 +1,5 @@
-import { GPX_CATALOG, type GpxCatalogItem } from '@/data/gpx-catalog';
+import type { GpxCatalogItem } from '@/data/gpx-catalog';
+import { TRAILS } from '@/lib/mountains';
 
 export interface PublicMountainTrail {
   trail_id: string;
@@ -13,6 +14,13 @@ export interface PublicMountainTrail {
   difficulty_level: string | null;
   verified_at: string | null;
   waypoint_names?: unknown;
+  trail_status_note?: string | null;
+  htm_note?: string | null;
+  booking_type?: string | null;
+  booking_url?: string | null;
+  booking_label?: string | null;
+  guide_policy?: string | null;
+  requirements?: unknown;
 }
 
 export interface PublicMountainCatalogResult {
@@ -100,7 +108,10 @@ export async function getPublicMountainCatalog(): Promise<PublicMountainCatalogR
     totalCount: rows.length,
     openCount: openRows.length,
     verifiedCount: rows.filter((item) => item.verified_at !== null).length,
-    featured,
+    featured: featured.map((row) => ({
+      ...row,
+      max_elevation_m: matchTrail(row)?.maxEleM ?? row.max_elevation_m,
+    })),
   };
 }
 
@@ -118,38 +129,44 @@ function normalizePairKey(mountain: string, route: string): string {
   return `${m}::${r}`;
 }
 
+const TRAIL_BY_FILE = new Map(TRAILS.map((trail) => [trail.fileName.toLowerCase(), trail]));
+const TRAIL_BY_PAIR = new Map(
+  TRAILS.map((trail) => [normalizePairKey(trail.mountain, trail.via), trail]),
+);
+
+export function matchTrail(row: PublicMountainTrail): GpxCatalogItem | undefined {
+  return (
+    TRAIL_BY_FILE.get((row.gpx_filename || '').trim().toLowerCase()) ??
+    TRAIL_BY_PAIR.get(normalizePairKey(row.mountain_name, row.route_name))
+  );
+}
+
+/** Info jalur dari backend per id katalog GPX. Kosong bila API tidak menjawab. */
+export async function getLiveTrailInfo(): Promise<ReadonlyMap<string, PublicMountainTrail>> {
+  const info = new Map<string, PublicMountainTrail>();
+  for (const row of (await fetchCatalogTrails()) ?? []) {
+    const trail = matchTrail(row);
+    if (trail) info.set(trail.id, row);
+  }
+  return info;
+}
+
 // Menggabungkan katalog statis GPX dengan baris live backend Hiqeo agar jalur baru tampil otomatis.
 export async function getPublicOfflineCatalogRoutes(): Promise<readonly GpxCatalogItem[]> {
   const rows = await fetchCatalogTrails();
   if (!rows) {
-    return GPX_CATALOG;
-  }
-
-  const staticByFile = new Map<string, GpxCatalogItem>();
-  const staticByPair = new Map<string, GpxCatalogItem>();
-  for (const item of GPX_CATALOG) {
-    staticByFile.set(item.fileName.toLowerCase(), item);
-    staticByPair.set(normalizePairKey(item.mountain, item.via), item);
+    return TRAILS;
   }
 
   const merged = new Map<string, GpxCatalogItem>();
-  for (const item of GPX_CATALOG) {
+  for (const item of TRAILS) {
     merged.set(normalizePairKey(item.mountain, item.via), item);
   }
 
   for (const row of rows) {
-    const fileKey = (row.gpx_filename || '').trim().toLowerCase();
+    // shortcut: angka jalur yang dikenal selalu dari GPX supaya sama di semua halaman; jalankan ulang ekstraktor bila GPX di server berubah.
+    if (matchTrail(row)) continue;
     const pairKey = normalizePairKey(row.mountain_name, row.route_name);
-    const matched = (fileKey ? staticByFile.get(fileKey) : undefined) ?? staticByPair.get(pairKey);
-    if (matched) {
-      merged.set(normalizePairKey(matched.mountain, matched.via), {
-        ...matched,
-        distanceKm: row.distance_km ?? matched.distanceKm,
-        maxEleM: row.max_elevation_m ?? matched.maxEleM,
-        gainM: row.elevation_gain_m ?? matched.gainM,
-      });
-      continue;
-    }
 
     const shortMountain = row.mountain_name
       .replace(/^(?:gunung|gn\.?|mt\.?)\s+/i, '')

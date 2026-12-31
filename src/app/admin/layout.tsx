@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Hiqeo Admin | Operational Control',
+  title: { absolute: 'Hiqeo Admin | Operational Control' },
   description: 'Panel operasional internal Hiqeo untuk moderasi, verifikasi mahasiswa, dan pemantauan SOS.',
   robots: {
     index: false,

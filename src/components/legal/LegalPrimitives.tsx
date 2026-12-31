@@ -147,9 +147,11 @@ export function LegalTable({
           </tbody>
         </table>
       </div>
-      <p className="md:hidden text-xs text-slateMuted">
-        Geser tabel ke samping untuk membaca seluruh kolom.
-      </p>
+      {minWidthClass !== 'min-w-0' && (
+        <p className="md:hidden text-xs text-slateMuted">
+          Geser tabel ke samping untuk membaca seluruh kolom.
+        </p>
+      )}
     </div>
   );
 }

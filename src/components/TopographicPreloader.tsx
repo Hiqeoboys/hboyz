@@ -15,6 +15,9 @@ const CONTOUR_LINES = [
   'M -40 240 Q 380 180 690 215 T 1060 165 T 1520 230',
 ];
 
+// Berjalan sebelum layar digambar, jadi kunjungan berikutnya tidak sempat menampilkan tirai.
+const SHOW_ONCE_SCRIPT = `try{if(!sessionStorage.getItem('hiqeo-intro')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){sessionStorage.setItem('hiqeo-intro','1');document.documentElement.dataset.intro=''}}catch(e){}`;
+
 export function TopographicPreloader() {
   const [visible, setVisible] = useState(true);
   const curtainRef = useRef<HTMLDivElement | null>(null);
@@ -24,8 +27,8 @@ export function TopographicPreloader() {
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
-    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReduced) {
+    const root = document.documentElement;
+    if (root.dataset.intro === undefined) {
       setVisible(false);
       return;
     }
@@ -40,6 +43,7 @@ export function TopographicPreloader() {
       const lines = pathsRef.current.filter((el): el is SVGPathElement => el !== null);
       const tl = gsap.timeline({
         onComplete: () => {
+          delete root.dataset.intro;
           setVisible(false);
         },
       });
@@ -86,38 +90,41 @@ export function TopographicPreloader() {
   if (!visible) return null;
 
   return (
-    <div
-      ref={curtainRef}
-      aria-hidden="true"
-      className="fixed inset-0 z-[9999] bg-obsidian opacity-100 flex items-center justify-center overflow-hidden pointer-events-none"
-    >
-      <svg
-        className="absolute inset-0 w-full h-full"
-        viewBox="0 0 1440 900"
-        preserveAspectRatio="xMidYMid slice"
-        fill="none"
+    <>
+      <script dangerouslySetInnerHTML={{ __html: SHOW_ONCE_SCRIPT }} />
+      <div
+        ref={curtainRef}
+        aria-hidden="true"
+        className="intro-curtain fixed inset-0 z-[9999] bg-obsidian opacity-100 items-center justify-center overflow-hidden pointer-events-none"
       >
-        {CONTOUR_LINES.map((d, idx) => (
-          <path
-            key={d}
-            ref={(el) => {
-              pathsRef.current[idx] = el;
-            }}
-            d={d}
-            stroke={idx === 3 ? PRISM.primary : PRISM.textPrimary}
-            strokeWidth={idx % 3 === 0 ? 1.6 : 1}
-            strokeOpacity={idx === 3 ? 0.65 : 0.35}
-            style={{ opacity: 0 }}
-          />
-        ))}
-      </svg>
+        <svg
+          className="absolute inset-0 w-full h-full"
+          viewBox="0 0 1440 900"
+          preserveAspectRatio="xMidYMid slice"
+          fill="none"
+        >
+          {CONTOUR_LINES.map((d, idx) => (
+            <path
+              key={d}
+              ref={(el) => {
+                pathsRef.current[idx] = el;
+              }}
+              d={d}
+              stroke={idx === 3 ? PRISM.primary : PRISM.textPrimary}
+              strokeWidth={idx % 3 === 0 ? 1.6 : 1}
+              strokeOpacity={idx === 3 ? 0.65 : 0.35}
+              style={{ opacity: 0 }}
+            />
+          ))}
+        </svg>
 
-      <div ref={brandRef} style={{ opacity: 0 }} className="relative z-10 flex flex-col items-center gap-3">
-        <HiqeoBrandMark size="md" />
-        <span className="font-mono text-[10px] tracking-[0.2em] uppercase text-slateMuted">
-          NAVIGASI GUNUNG OFFLINE
-        </span>
+        <div ref={brandRef} style={{ opacity: 0 }} className="relative z-10 flex flex-col items-center gap-3">
+          <HiqeoBrandMark size="md" />
+          <span className="font-mono text-[10px] tracking-[0.2em] uppercase text-slateMuted">
+            NAVIGASI GUNUNG OFFLINE
+          </span>
+        </div>
       </div>
-    </div>
+    </>
   );
 }

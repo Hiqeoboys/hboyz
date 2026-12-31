@@ -1,195 +1,146 @@
-'use client';
-
-import React, { useEffect, useState } from 'react';
-import {
-  AlertCircle,
-  ArrowRight,
-  Compass,
-  Download,
-  HardDriveDownload,
-  Layers,
-  ShieldCheck,
-  Smartphone,
-} from 'lucide-react';
-import { useHiqeoAuth } from '@/components/AuthProvider';
+import { Download } from 'lucide-react';
 import { TransitionLink } from '@/components/BlockTransitionProvider';
+import { AccountStatusButton, ApkUnavailableNotice } from '@/components/DownloadAccount';
+import { JsonLd } from '@/components/JsonLd';
+import { SiteFooter } from '@/components/SiteFooter';
 import { SITE_CONFIG } from '@/config/site';
 import { GPX_CATALOG } from '@/data/gpx-catalog';
+import { INSTALL_STEPS } from '@/data/install-steps';
+import { MOBILE_APP } from '@/lib/jsonld';
+import { pageMetadata } from '@/lib/seo';
 
-const READINESS_CHECKLIST = [
+export const metadata = pageMetadata({
+  title: 'Unduh APK Hiqeo untuk Android 8.0+',
+  description: `Unduh APK Hiqeo ${SITE_CONFIG.androidApkVersion} (${SITE_CONFIG.androidApkSize}) untuk Android 8.0 ke atas. Baca syarat perangkat, tiga langkah pemasangan, dan persiapan sebelum mendaki.`,
+  path: '/unduh',
+});
+
+const REQUIREMENTS = [
+  { label: 'Sistem', value: 'Android 8.0 ke atas' },
+  { label: 'Prosesor', value: 'arm64 (64-bit)' },
+  { label: 'Ukuran APK', value: SITE_CONFIG.androidApkSize },
+  { label: 'Ruang untuk peta', value: 'Bisa lebih dari 100 MB per gunung' },
+  { label: 'Akun', value: 'Wajib masuk, gratis dengan akun Google' },
+  { label: 'iPhone', value: 'Belum tersedia' },
+] as const;
+
+const BEFORE_HIKE = [
   {
-    icon: HardDriveDownload,
-    title: '1. Unduh Peta Jalur Sebelum Berangkat',
-    detail:
-      `Pilih gunung tujuan dari ${GPX_CATALOG.length} paket GPX resmi lalu unduh tile topografi Zoom 8 hingga 16 saat masih terhubung Wi-Fi.`,
+    title: 'Unduh peta gunung tujuan',
+    detail: `Pilih dari ${GPX_CATALOG.length} jalur lalu simpan petanya lewat Wi-Fi. Akun gratis bisa menyimpan 1 peta aktif.`,
   },
   {
-    icon: ShieldCheck,
-    title: '2. Masuk dengan Akun Google atau Apple',
-    detail:
-      'Gunakan akun yang sama di web dan ponsel agar status Hiqeo Plus serta kartu riwayat pendakian tersinkron otomatis.',
+    title: 'Izinkan akses lokasi',
+    detail: 'Hiqeo butuh lokasi untuk merekam jejak dan memberi peringatan saat Anda keluar jalur.',
   },
   {
-    icon: Compass,
-    title: '3. Siapkan Izin GPS & Kontak Darurat',
-    detail:
-      'Pastikan izin lokasi Always/When In Use dan kontak darurat aktif agar Backtracking, notifikasi 5 km, panggilan 112 / Basarnas 115, dan SMS GPS siap digunakan.',
+    title: 'Isi kontak darurat',
+    detail: 'Nomor ini menerima SMS berisi koordinat GPS dan elevasi saat Anda memakai SOS.',
   },
 ] as const;
 
 export default function UnduhPage() {
-  const { user, openAuthModal } = useHiqeoAuth();
-  const [apkUnavailable, setApkUnavailable] = useState(false);
-
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    setApkUnavailable(params.get('apk') === 'belum-tersedia');
-  }, []);
-
   return (
-    <section
-      aria-labelledby="download-page-title"
-      className="min-h-screen bg-obsidian micro-dot-grid pt-28 pb-20 sm:pt-32 sm:pb-24 px-5 sm:px-8"
-    >
-      <div className="max-w-[1040px] mx-auto space-y-10">
-        {apkUnavailable && (
-          <div
-            role="status"
-            className="rounded-2xl bg-zoneClimb/10 border border-zoneClimb/35 px-5 py-4 flex items-start gap-3 text-sm text-frost"
-          >
-            <AlertCircle className="w-5 h-5 text-zoneClimb shrink-0 mt-0.5" aria-hidden="true" />
-            <div>
-              <p className="font-bold">Berkas APK rilis {SITE_CONFIG.androidApkVersion} belum ditautkan</p>
-              <p className="mt-1 text-xs sm:text-sm text-slateMuted leading-relaxed">
-                Tautan unduhan langsung sedang diperbarui dari server distribusi. Sementara menunggu,
-                Anda tetap dapat menyiapkan akun Hiqeo dan meninjau daftar peta jalur offline di
-                bawah ini.
-              </p>
-            </div>
-          </div>
-        )}
+    <main className="min-h-screen bg-obsidian flex flex-col justify-between">
+      <JsonLd crumbs={[{ name: 'Unduh', path: '/unduh' }]} nodes={[MOBILE_APP]} />
+      <div className="w-full max-w-[1040px] mx-auto px-5 sm:px-8 pt-28 pb-20 sm:pt-32 sm:pb-24 space-y-14">
+        <ApkUnavailableNotice />
 
-        <div className="max-w-[700px]">
-          <span className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.22em] text-slateMuted">
-            <Smartphone className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>APLIKASI PENDAMPING ANDROID &amp; IOS</span>
-          </span>
-          <h1
-            id="download-page-title"
-            className="mt-3 font-sans font-extrabold text-[34px] sm:text-[48px] leading-[1.08] tracking-[-0.03em] text-frost"
-          >
-            Siapkan Hiqeo di Ponsel Sebelum Naik Gunung
+        <header className="max-w-[700px]">
+          <h1 className="font-sans font-extrabold text-[34px] sm:text-[48px] leading-[1.08] tracking-[-0.03em] text-frost">
+            Unduh Hiqeo untuk Android
           </h1>
           <p className="mt-4 text-sm sm:text-base text-slateMuted leading-relaxed">
-            Seluruh peta offline Mapbox v11, rekaman trek GPS di SQLite lokal, kompas
-            backtracking, serta SOS Hybrid radius 5 km, 112 / 115, dan SMS koordinat GPS berjalan
-            native di aplikasi mobile Hiqeo 2.0.
+            Hiqeo {SITE_CONFIG.androidApkVersion} gratis dan berjalan di ponsel Android 8.0 ke atas.
+            Aplikasinya belum ada di Play Store, jadi pasang lewat berkas APK resmi di bawah ini.
+            Siapkan saat masih ada internet, karena akun dan peta harus diunduh sebelum naik.
           </p>
-          <div className="mt-6 flex flex-wrap items-center gap-3">
+          <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-3">
             <a
               href="/download/android"
-              className="min-h-[48px] px-6 rounded-full bg-alabaster hover:bg-alabaster/90 text-ctaInk font-bold text-sm inline-flex items-center gap-2 transition-colors"
+              className="min-h-[52px] px-7 rounded-full bg-alabaster hover:bg-alabaster/90 text-ctaInk font-bold text-sm sm:text-[15px] inline-flex items-center gap-2.5 transition-colors"
             >
-              <Download className="w-4 h-4" aria-hidden="true" />
+              <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>Unduh Hiqeo untuk Android (.apk)</span>
             </a>
-            <span className="font-mono text-xs text-slateMuted">{SITE_CONFIG.androidMeta}</span>
+            <span className="text-sm text-slateMuted">
+              {SITE_CONFIG.androidApkVersion}, {SITE_CONFIG.androidApkSize}
+            </span>
           </div>
-        </div>
+        </header>
 
-        {/* Platform & Sync Card */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-7 rounded-[28px] bg-surface border border-white/12 p-6 sm:p-8 flex flex-col justify-between gap-6">
-            <div>
-              <div className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-slateMuted">
-                <Layers className="w-3.5 h-3.5 text-alabaster" aria-hidden="true" />
-                <span>ARSITEKTUR OFFLINE-FIRST</span>
-              </div>
-              <h2 className="mt-3 font-sans font-bold text-2xl tracking-tight text-frost">
-                Sinkron Akun &amp; Persiapan Lapangan
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
+          <section aria-labelledby="pasang-apk-title" className="lg:col-span-7">
+            <h2
+              id="pasang-apk-title"
+              className="font-sans font-bold text-2xl tracking-tight text-frost"
+            >
+              Cara memasang APK Hiqeo
+            </h2>
+            <ol className="mt-4">
+              {INSTALL_STEPS.map((item) => (
+                <li key={item.step} className="py-5 border-t border-white/10 flex gap-5">
+                  <span aria-hidden="true" className="font-mono text-sm font-bold text-alabaster pt-0.5">
+                    {item.step}
+                  </span>
+                  <div>
+                    <h3 className="text-base font-bold text-frost">{item.title}</h3>
+                    <p className="mt-1 text-sm text-slateMuted leading-relaxed">{item.detail}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+            <p className="py-5 border-t border-white/10 text-sm text-slateMuted leading-relaxed">
+              Pasang hanya APK dari hiqeo.com. Setelah selesai, matikan lagi izin sumber tidak
+              dikenal di pengaturan browser.
+            </p>
+          </section>
+
+          <section aria-labelledby="syarat-perangkat-title" className="lg:col-span-5">
+            <div className="rounded-[24px] bg-surface p-6 sm:p-7">
+              <h2 id="syarat-perangkat-title" className="font-sans font-bold text-xl text-frost">
+                Syarat perangkat
               </h2>
-              <p className="mt-2.5 text-sm text-slateMuted leading-relaxed">
-                Aplikasi mobile membaca profil akun Google atau Apple langsung dari basis data
-                Hiqeo. Masuk sekarang dari web untuk memverifikasi status Hiqeo Plus Anda sebelum
-                rilis publik Play Store dan App Store.
-              </p>
-
-              <div className="mt-6 grid grid-cols-2 gap-3">
-                <div className="rounded-2xl bg-obsidian/70 border border-white/10 p-4">
-                  <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-slateMuted">
-                    ANDROID MINIMUM
+              <dl className="mt-4 space-y-3.5">
+                {REQUIREMENTS.map((item) => (
+                  <div key={item.label} className="flex justify-between gap-6 text-sm">
+                    <dt className="text-slateMuted shrink-0">{item.label}</dt>
+                    <dd className="text-right font-semibold text-frost">{item.value}</dd>
                   </div>
-                  <div className="mt-1 font-mono text-lg font-bold text-frost">Android 10+</div>
-                </div>
-                <div className="rounded-2xl bg-obsidian/70 border border-white/10 p-4">
-                  <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-slateMuted">
-                    IOS MINIMUM
-                  </div>
-                  <div className="mt-1 font-mono text-lg font-bold text-frost">iOS 15+</div>
-                </div>
-                <div className="rounded-2xl bg-obsidian/70 border border-white/10 p-4">
-                  <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-slateMuted">
-                    DATABASE LOKAL
-                  </div>
-                  <div className="mt-1 font-mono text-lg font-bold text-frost">SQLite Offline</div>
-                </div>
-                <div className="rounded-2xl bg-obsidian/70 border border-white/10 p-4">
-                  <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-slateMuted">
-                    KARTU PENDAKIAN
-                  </div>
-                  <div className="mt-1 font-mono text-lg font-bold text-frost">PNG 1080x1350</div>
-                </div>
-              </div>
+                ))}
+              </dl>
             </div>
-
-            <div className="pt-4 border-t border-white/10 flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                onClick={() =>
-                  openAuthModal(
-                    user
-                      ? 'Akun Anda sudah terhubung dengan web Hiqeo dan siap disinkronkan di aplikasi mobile.'
-                      : 'Masuk dengan Google atau Apple untuk menyiapkan akun sebelum menginstal aplikasi Hiqeo.',
-                  )
-                }
-                className="min-h-[48px] px-6 rounded-full bg-alabaster text-ctaInk font-bold text-sm hover:bg-alabaster/90 transition-colors inline-flex items-center gap-2"
-              >
-                <span>{user ? 'Cek Status Akun' : 'Masuk Google & Apple'}</span>
-                <ArrowRight className="w-4 h-4" aria-hidden="true" />
-              </button>
-              <TransitionLink
-                href="/peta-offline"
-                className="min-h-[48px] px-5 rounded-full border border-white/15 hover:border-white/35 text-sm font-semibold text-frost transition-colors inline-flex items-center"
-              >
-                <span>Telusuri {GPX_CATALOG.length} Rute GPX</span>
-              </TransitionLink>
-            </div>
-          </div>
-
-          <div className="lg:col-span-5 rounded-[28px] bg-surface border border-white/12 p-6 sm:p-8 space-y-5">
-            <div className="font-mono text-[11px] uppercase tracking-[0.18em] text-slateMuted">
-              CHECKLIST PRA-PENDAKIAN
-            </div>
-            <div className="space-y-5">
-              {READINESS_CHECKLIST.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <div
-                    key={item.title}
-                    className="rounded-2xl bg-obsidian/70 border border-white/10 p-4 flex items-start gap-3.5"
-                  >
-                    <Icon className="w-5 h-5 text-alabaster shrink-0 mt-0.5" aria-hidden="true" />
-                    <div>
-                      <h2 className="text-sm font-bold text-frost">{item.title}</h2>
-                      <p className="mt-1 text-xs text-slateMuted leading-relaxed">{item.detail}</p>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
+          </section>
         </div>
+
+        <section aria-labelledby="sebelum-berangkat-title">
+          <h2
+            id="sebelum-berangkat-title"
+            className="font-sans font-bold text-2xl tracking-tight text-frost"
+          >
+            Sebelum berangkat
+          </h2>
+          <ul className="mt-5 grid grid-cols-1 md:grid-cols-3 gap-x-10 gap-y-6">
+            {BEFORE_HIKE.map((item) => (
+              <li key={item.title}>
+                <h3 className="text-base font-bold text-frost">{item.title}</h3>
+                <p className="mt-1.5 text-sm text-slateMuted leading-relaxed">{item.detail}</p>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-8 flex flex-wrap items-center gap-3">
+            <TransitionLink
+              href="/gunung"
+              className="min-h-[48px] px-6 rounded-full border border-white/15 hover:border-white/35 text-frost font-semibold text-sm inline-flex items-center transition-colors"
+            >
+              Lihat Daftar Gunung
+            </TransitionLink>
+            <AccountStatusButton />
+          </div>
+        </section>
       </div>
-    </section>
+
+      <SiteFooter />
+    </main>
   );
 }

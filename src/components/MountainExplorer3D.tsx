@@ -507,13 +507,6 @@ export default function MountainExplorer3D() {
       aria-label="Eksplorasi Fitur 3D Gunung Rinjani"
       className="relative w-full min-h-screen bg-obsidian overflow-hidden flex flex-col lg:block"
     >
-      {/* Top-left section cue */}
-      <div className="px-6 pt-20 pb-2 lg:p-0 lg:absolute lg:left-16 lg:top-[38px] z-20 flex items-center justify-between lg:block">
-        <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-slateMuted">
-          FITUR UTAMA · DEM RINJANI 3.726 MDPL
-        </span>
-      </div>
-
       {/* 3D Topographic Rinjani Canvas + Projected Pin Overlay */}
       <div className="relative z-10 isolate w-full h-[52vh] min-h-[360px] lg:h-screen lg:min-h-[700px] lg:inset-0">
         <Canvas
@@ -665,7 +658,7 @@ export default function MountainExplorer3D() {
                     aria-label={`Pilih fitur ${pin.id}: ${pin.shortTitle}`}
                     aria-pressed={selected}
                     onClick={() => handleSelect(idx)}
-                    className="p-1 -m-1 min-w-[20px] min-h-[28px] flex items-center justify-center"
+                    className="p-1 -m-1 min-w-[28px] min-h-[44px] flex items-center justify-center"
                   >
                     <span
                       className={cn(

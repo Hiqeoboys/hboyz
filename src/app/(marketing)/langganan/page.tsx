@@ -1,12 +1,20 @@
-import type { Metadata } from 'next';
+import { JsonLd } from '@/components/JsonLd';
 import { PricingExperience } from '@/components/PricingExperience';
+import { MOBILE_APP } from '@/lib/jsonld';
+import { pageMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = {
-  title: 'Langganan Hiqeo Plus',
+export const metadata = pageMetadata({
+  title: 'Harga Hiqeo Plus dan Paket Pelajar',
   description:
-    'Bandingkan paket Hiqeo Free, Starter 3 Hari, Pelajar, dan Tahunan dengan sinkronisasi akun Google dan Apple.',
-};
+    'Gratis Rp 0, Starter Rp 7.900 untuk 3 hari, Pelajar Rp 79.000 per tahun, dan Tahunan Rp 149.000 per tahun. Bandingkan isi setiap paket Hiqeo.',
+  path: '/langganan',
+});
 
 export default function LanggananPage() {
-  return <PricingExperience />;
+  return (
+    <main>
+      <JsonLd crumbs={[{ name: 'Harga', path: '/langganan' }]} nodes={[MOBILE_APP]} />
+      <PricingExperience />
+    </main>
+  );
 }

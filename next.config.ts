@@ -23,11 +23,14 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   productionBrowserSourceMaps: false,
   transpilePackages: ['three'],
-  images: {
-    unoptimized: true,
-  },
   async redirects() {
     return [
+      {
+        source: '/:path*',
+        has: [{ type: 'host', value: 'www.hiqeo.com' }],
+        destination: 'https://hiqeo.com/:path*',
+        permanent: true,
+      },
       {
         source: '/privacy',
         destination: '/privasi',
@@ -99,6 +102,10 @@ const nextConfig: NextConfig = {
           },
           { key: 'Content-Security-Policy', value: contentSecurityPolicy },
         ],
+      },
+      {
+        source: '/:section(admin|api|auth|download)/:path*',
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }],
       },
     ];
   },

@@ -38,6 +38,22 @@
   }
 }
 
+/* Tirai pembuka beranda: tersembunyi tanpa skripnya, dan hilang sendiri bila animasinya gagal jalan. */
+.intro-curtain {
+  display: none;
+}
+
+html[data-intro] .intro-curtain {
+  display: flex;
+  animation: intro-timeout 1ms linear 5s forwards;
+}
+
+@keyframes intro-timeout {
+  to {
+    visibility: hidden;
+  }
+}
+
 .micro-dot-grid {
   background-image: radial-gradient(rgba(245, 247, 250, 0.1) 1.5px, transparent 1.5px);
   background-size: 18px 18px;

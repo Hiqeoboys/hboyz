@@ -1,32 +1,13 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import Image from 'next/image';
 import { Check, Copy, Download, ShieldCheck, Smartphone, X } from 'lucide-react';
 import { SITE_CONFIG } from '@/config/site';
+import { INSTALL_STEPS } from '@/data/install-steps';
 import { cn } from '@/lib/utils';
 
 type WaitlistPlatform = 'App Store (iOS)' | 'Google Play (Android)' | 'iOS & Android';
-
-const INSTALL_STEPS = [
-  {
-    step: '01',
-    title: 'Unduh berkas APK resmi',
-    detail:
-      'Ketuk tombol "Unduh Hiqeo untuk Android (.apk)" di halaman ini hingga berkas selesai tersimpan di folder Download perangkat.',
-  },
-  {
-    step: '02',
-    title: 'Izinkan pemasangan dari browser',
-    detail:
-      'Buka berkas APK. Jika Android menampilkan peringatan keamanan browser, ketuk Setelan lalu aktifkan "Izinkan dari sumber ini".',
-  },
-  {
-    step: '03',
-    title: 'Pasang & unduh peta sebelum naik',
-    detail:
-      'Selesaikan instalasi, masuk dengan akun Google jika ingin sinkronisasi riwayat, lalu unduh peta gunung tujuan saat masih terhubung Wi-Fi.',
-  },
-] as const;
 
 export function AppShowcaseSection() {
   const [guideOpen, setGuideOpen] = useState(false);
@@ -103,12 +84,13 @@ export function AppShowcaseSection() {
             aria-hidden="true"
             className="pointer-events-none absolute w-[260px] h-[420px] sm:w-[300px] sm:h-[480px] rounded-full bg-alabaster/15 blur-3xl"
           />
-          <img
+          <Image
             data-app-mockup
             src="/images/hiqeo-app-mockup.png"
             alt="Antarmuka aplikasi mobile Hiqeo yang menampilkan ringkasan elevasi puncak, jarak pendakian, dan panduan pemula"
             width={720}
             height={1280}
+            sizes="(max-width: 639px) 270px, 330px"
             className="relative w-full max-w-[270px] sm:max-w-[310px] lg:max-w-[330px] h-auto drop-shadow-[0_28px_64px_rgba(0,0,0,0.8)] select-none"
           />
         </div>
@@ -293,9 +275,8 @@ export function AppShowcaseSection() {
             </div>
 
             <p className="text-xs sm:text-sm text-slateMuted leading-relaxed">
-              Pendaftaran publik di Google Play Store dan Apple App Store sedang dalam tahap
-              peninjauan rilis. Pengguna Android sudah dapat mengunduh APK Beta hari ini melalui
-              tautan resmi di halaman utama.
+              Hiqeo belum tersedia di Google Play Store maupun Apple App Store. Pengguna Android
+              sudah bisa memasang APK Beta dari tautan resmi di halaman ini.
             </p>
 
             <form onSubmit={handleWaitlistSubmit} className="space-y-4">

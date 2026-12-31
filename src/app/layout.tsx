@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Plus_Jakarta_Sans, Space_Mono } from 'next/font/google';
+import { SITE_URL } from '@/lib/seo';
 import './globals.css';
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -17,9 +18,13 @@ const spaceMono = Space_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'Hiqeo',
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: 'Hiqeo: Aplikasi Navigasi Gunung Offline untuk Android',
+    template: '%s | Hiqeo',
+  },
   description:
-    'Peta topografi offline gunung Indonesia, pelacakan GPS hemat daya, prakiraan cuaca per pos, dan SOS Hybrid tanpa sinyal.',
+    'Aplikasi Android untuk mendaki gunung di Indonesia: peta jalur offline, rekam GPS, panduan kembali ke jalur, dan SOS.',
   manifest: '/manifest.json',
   icons: {
     icon: [
@@ -38,7 +43,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="id" className={`dark ${plusJakarta.variable} ${spaceMono.variable}`}>
+    // Skrip pembuka beranda menulis `data-intro` di sini sebelum React berjalan.
+    <html lang="id" suppressHydrationWarning className={`dark ${plusJakarta.variable} ${spaceMono.variable}`}>
       <body className="font-sans bg-obsidian text-frost min-h-screen antialiased selection:bg-alabaster selection:text-obsidian">
         <a
           href="#main-content"

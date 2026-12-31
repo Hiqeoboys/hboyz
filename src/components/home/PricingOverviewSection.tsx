@@ -1,13 +1,13 @@
 import React from 'react';
 import { ArrowRight, Check } from 'lucide-react';
 import { TransitionLink } from '@/components/BlockTransitionProvider';
+import { HIQEO_PLANS, type HiqeoPlanId } from '@/data/hiqeo-content';
 import { cn } from '@/lib/utils';
 
 interface TierSummary {
-  id: string;
+  id: HiqeoPlanId;
   badge: string;
   name: string;
-  price: string;
   period: string;
   description: string;
   bullets: readonly string[];
@@ -18,30 +18,28 @@ interface TierSummary {
 
 const HOME_PRICING_TIERS: readonly TierSummary[] = [
   {
-    id: 'gratis',
+    id: 'free',
     badge: 'DASAR',
     name: 'Gratis',
-    price: 'Rp 0',
     period: '/ selamanya',
     description: 'Semua fitur keselamatan dan navigasi inti tetap terbuka tanpa langganan.',
     bullets: [
-      'Peta kontur & jalur GPX offline',
+      '1 peta offline aktif',
       'Tracking Hiking & Jogging tanpa kuota',
       'Kembali ke Jalur (backtracking 1 ketukan)',
       'SOS Hybrid 5 km, 112/115 & SMS GPS',
     ],
     ctaLabel: 'Unduh Gratis',
-    href: '/#unduh',
+    href: '/unduh',
   },
   {
     id: 'starter',
     badge: 'TRIP SINGKAT',
     name: 'Starter',
-    price: 'Rp 7.900',
     period: '/ 3 hari (sekali bayar)',
     description: 'Aktif penuh 72 jam untuk satu pendakian akhir pekan tanpa perpanjangan otomatis.',
     bullets: [
-      'Akses penuh Hiqeo Plus selama 72 jam',
+      'Peta offline tanpa batas selama 72 jam',
       'Prakiraan cuaca tiap pos & puncak offline',
       'Estimasi durasi Naismith & kebutuhan air',
       'Tanpa tagihan berulang otomatis',
@@ -50,26 +48,25 @@ const HOME_PRICING_TIERS: readonly TierSummary[] = [
     href: '/langganan',
   },
   {
-    id: 'mahasiswa',
+    id: 'pelajar',
     badge: 'KHUSUS PELAJAR',
-    name: 'Paket Mahasiswa',
-    price: 'Rp 79.000',
+    name: 'Paket Pelajar',
     period: '/ tahun',
-    description: 'Potongan tarif tahunan dengan verifikasi email kampus .ac.id/.edu atau KTM aktif.',
+    description:
+      'Potongan tarif tahunan dengan verifikasi email sekolah atau kampus, atau foto kartu pelajar.',
     bullets: [
       'Seluruh fitur Hiqeo Plus selama 12 bulan',
       'Cuaca per pos & estimasi logistik lengkap',
       'Analitik tanjakan VAM & beban ACWR',
       'Komunitas pendaki & rekap tahunan',
     ],
-    ctaLabel: 'Verifikasi Mahasiswa',
+    ctaLabel: 'Lihat Paket Pelajar',
     href: '/langganan',
   },
   {
     id: 'tahunan',
     badge: 'LENGKAP',
     name: 'Paket Tahunan',
-    price: 'Rp 149.000',
     period: '/ tahun',
     description: 'Akses penuh seluruh fitur cuaca, perencanaan rute, dan analitik pendakian setahun.',
     bullets: [
@@ -125,9 +122,9 @@ export function PricingOverviewSection() {
                   <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-slateMuted">
                     {tier.badge}
                   </span>
-                  {tier.id === 'mahasiswa' && (
+                  {tier.id === 'pelajar' && (
                     <span className="font-mono text-[10px] uppercase text-slateMuted">
-                      .AC.ID / .EDU
+                      .AC.ID / .SCH.ID
                     </span>
                   )}
                 </div>
@@ -135,7 +132,9 @@ export function PricingOverviewSection() {
                 <h3 className="mt-2 font-sans font-extrabold text-xl text-frost">{tier.name}</h3>
 
                 <div className="mt-4 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                  <span className="font-mono text-3xl font-bold text-frost">{tier.price}</span>
+                  <span className="font-mono text-3xl font-bold text-frost">
+                    Rp {HIQEO_PLANS.find((plan) => plan.id === tier.id)?.priceDisplay}
+                  </span>
                   <span className="font-mono text-xs text-slateMuted">{tier.period}</span>
                 </div>
 

@@ -1,21 +1,22 @@
-import type { Metadata } from 'next';
 import {
   ArrowRight,
   BellRing,
   LocateFixed,
   MessageSquare,
   PhoneCall,
-  ShieldAlert,
   SlidersHorizontal,
 } from 'lucide-react';
 import { TransitionLink } from '@/components/BlockTransitionProvider';
+import { JsonLd } from '@/components/JsonLd';
 import { GPX_CATALOG } from '@/data/gpx-catalog';
+import { pageMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = {
-  title: 'Protokol SOS Hybrid 5 km & 112',
+export const metadata = pageMetadata({
+  title: 'SOS Pendaki: 112, 115, SMS, dan Radius 5 km',
   description:
-    'Rincian alur aktivasi geser slider SOS untuk notifikasi radius 5 km dan kontak darurat saat online, serta panggilan 112, Basarnas 115, dan SMS koordinat GPS saat offline.',
-};
+    'Cara kerja SOS Hiqeo: siaran ke pendaki dalam radius 5 km saat online, serta panggilan 112, Basarnas 115, dan SMS koordinat GPS tanpa internet.',
+  path: '/protokol-sos',
+});
 
 const ACTIVATION_STEPS = [
   {
@@ -54,20 +55,16 @@ const ACTIVATION_STEPS = [
 
 export default function ProtokolSosPage() {
   return (
-    <section
+    <main
       aria-labelledby="sos-page-title"
       className="min-h-screen bg-obsidian micro-dot-grid pt-28 pb-20 sm:pt-32 sm:pb-24 px-5 sm:px-8"
     >
+      <JsonLd crumbs={[{ name: 'Protokol SOS', path: '/protokol-sos' }]} />
       <div className="max-w-[1120px] mx-auto space-y-12">
         <div className="max-w-[740px]">
-          <div className="inline-flex items-center gap-2 rounded-full border border-warning/40 bg-warning/10 px-3.5 py-1 font-mono text-[11px] uppercase tracking-[0.2em] text-warningText">
-            <ShieldAlert className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>PROTOKOL KESELAMATAN HIQEO</span>
-          </div>
-
           <h1
             id="sos-page-title"
-            className="mt-4 font-sans font-extrabold text-[34px] sm:text-[50px] leading-[1.06] tracking-[-0.03em] text-frost"
+            className="font-sans font-extrabold text-[34px] sm:text-[50px] leading-[1.06] tracking-[-0.03em] text-frost"
           >
             SOS Hybrid Radius 5 km, 112 &amp; SMS GPS
           </h1>
@@ -159,10 +156,10 @@ export default function ProtokolSosPage() {
 
           <div className="flex flex-wrap items-center gap-3 shrink-0">
             <TransitionLink
-              href="/peta-offline"
+              href="/gunung"
               className="min-h-[48px] px-6 rounded-full bg-alabaster text-ctaInk font-bold text-sm hover:bg-alabaster/90 transition-colors inline-flex items-center gap-2"
             >
-              <span>Lihat {GPX_CATALOG.length} Peta Jalur</span>
+              <span>Lihat {GPX_CATALOG.length} Jalur Gunung</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </TransitionLink>
             <TransitionLink
@@ -174,6 +171,6 @@ export default function ProtokolSosPage() {
           </div>
         </div>
       </div>
-    </section>
+    </main>
   );
 }

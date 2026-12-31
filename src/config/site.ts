@@ -1,3 +1,5 @@
+import { LEGAL_CONFIG } from '@/lib/legal-config';
+
 const rawApkUrl = (process.env.NEXT_PUBLIC_ANDROID_APK_URL ?? '').trim();
 const rawApkVersion = (process.env.NEXT_PUBLIC_ANDROID_APK_VERSION ?? '').trim() || 'v1.0';
 const minorMatch = rawApkVersion.match(/^v?\d+\.\d+/i);
@@ -12,11 +14,13 @@ export const SITE_CONFIG = {
   androidApkVersion: rawApkVersion,
   androidReleaseBadge: `Rilis Publik Beta · ${shortVersion}`,
   androidMeta: `${rawApkVersion} · Android 8.0+ · arm64`,
-  contactEmail: (process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? '').trim() || 'halo@hiqeo.id',
+  // shortcut: ukuran APK v1.0 ditulis tangan, perbarui bersama NEXT_PUBLIC_ANDROID_APK_VERSION.
+  androidApkSize: '139,8 MB',
+  contactEmail: (process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? '').trim() || LEGAL_CONFIG.supportEmail,
   social: {
     instagram:
       (process.env.NEXT_PUBLIC_SOCIAL_INSTAGRAM_URL ?? '').trim() ||
-      'https://instagram.com/hiqeo.id',
+      'https://instagram.com/hiqeo.official',
     threads:
       (process.env.NEXT_PUBLIC_SOCIAL_THREADS_URL ?? '').trim() ||
       'https://www.threads.net/@hiqeo',

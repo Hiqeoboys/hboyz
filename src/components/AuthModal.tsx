@@ -76,7 +76,7 @@ export function AuthModal() {
         <p className="mt-2 text-sm text-slateMuted leading-relaxed">
           {authModalContext ||
             (user
-              ? 'Status Hiqeo Plus dan data akun tersinkron langsung dengan aplikasi Android & iOS.'
+              ? 'Status Hiqeo Plus dan data akun tersinkron langsung dengan aplikasi Android.'
               : 'Gunakan akun Google atau Apple yang sama dengan aplikasi mobile untuk menyinkronkan langganan Hiqeo Plus.')}
         </p>
 

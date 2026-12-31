@@ -1,16 +1,19 @@
-import type { Metadata } from 'next';
+import { JsonLd } from '@/components/JsonLd';
 import { ShowcaseMultiTab } from '@/components/ShowcaseMultiTab';
 import { SiteFooter } from '@/components/SiteFooter';
+import { pageMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = {
-  title: 'Eksplorasi Modul Hiqeo | Navigasi, Telemetri, SOS & Kartu Riwayat',
+export const metadata = pageMetadata({
+  title: 'Cara Kerja Peta, Pelacakan GPS, dan SOS Offline',
   description:
-    'Jelajahi simulasi interaktif peta jalur GPX offline, telemetri tanjakan VAM dan ACWR, protokol SOS hybrid, dan studio kartu riwayat 4:5 Hiqeo.',
-};
+    'Coba simulasi peta jalur offline, rekaman tanjakan dan pace, protokol SOS tanpa internet, dan Kartu Pendakian Hiqeo langsung di browser.',
+  path: '/eksplorasi',
+});
 
 export default function EksplorasiPage() {
   return (
     <main className="min-h-screen bg-obsidian flex flex-col justify-between">
+      <JsonLd crumbs={[{ name: 'Eksplorasi', path: '/eksplorasi' }]} />
       <ShowcaseMultiTab />
       <SiteFooter />
     </main>

@@ -1,18 +1,23 @@
-import type { Metadata } from 'next';
 import { ArrowRight, Compass, Mail, ShieldCheck } from 'lucide-react';
 import { TransitionLink } from '@/components/BlockTransitionProvider';
+import { JsonLd } from '@/components/JsonLd';
 import { SiteFooter } from '@/components/SiteFooter';
+import { LegalTable } from '@/components/legal/LegalPrimitives';
 import { SITE_CONFIG } from '@/config/site';
+import { APP_COMPARISON, COMPARISON_CHECKED_ON, COVERAGE_NOTE } from '@/data/comparison';
+import { pageMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = {
-  title: 'Tentang Hiqeo | Navigasi Gunung Offline Indonesia',
+export const metadata = pageMetadata({
+  title: 'Tentang Hiqeo, Navigasi Gunung Offline Indonesia',
   description:
-    'Mengenal prinsip offline-first Hiqeo untuk menjaga arah perjalanan, data elevasi, dan keselamatan inti pendaki di Indonesia.',
-};
+    'Hiqeo adalah aplikasi Android untuk mendaki tanpa sinyal: peta jalur, rekam GPS, panduan kembali ke jalur, dan SOS yang tetap gratis untuk semua akun.',
+  path: '/tentang',
+});
 
 export default function TentangPage() {
   return (
     <main className="min-h-screen bg-obsidian flex flex-col justify-between">
+      <JsonLd crumbs={[{ name: 'Tentang', path: '/tentang' }]} />
       <section
         aria-labelledby="tentang-title"
         className="bg-obsidian micro-dot-grid pt-28 pb-20 sm:pt-32 sm:pb-24 px-5 sm:px-8"
@@ -46,7 +51,7 @@ export default function TentangPage() {
                 Fitur inti gratis selamanya
               </h2>
               <p className="text-sm text-slateMuted leading-relaxed">
-                Akses peta offline dasar, perekaman GPS, fitur Kembali ke Jalur, serta SOS Hybrid
+                Satu peta offline aktif, perekaman GPS, fitur Kembali ke Jalur, serta SOS Hybrid
                 radius 5 km dan panggilan 112/Basarnas 115 tidak pernah dikunci di balik langganan.
               </p>
             </article>
@@ -57,7 +62,7 @@ export default function TentangPage() {
                 <span>KURASI JALUR INDONESIA</span>
               </div>
               <h2 className="font-sans font-bold text-xl text-frost">
-                Data lapangan yang terverifikasi
+                Info jalur dengan tanggal cek
               </h2>
               <p className="text-sm text-slateMuted leading-relaxed">
                 Setiap informasi jalur mulai dari elevasi pos, perkiraan HTM, kebijakan guide,
@@ -65,6 +70,46 @@ export default function TentangPage() {
               </p>
             </article>
           </div>
+
+          <section aria-labelledby="perbandingan-title" className="pt-6">
+            <h2
+              id="perbandingan-title"
+              className="font-sans font-bold text-2xl tracking-tight text-frost"
+            >
+              Hiqeo dibandingkan AllTrails, Gaia GPS, dan Strava
+            </h2>
+            <p className="mt-3 mb-5 max-w-[700px] text-sm sm:text-base text-slateMuted leading-relaxed">
+              {COVERAGE_NOTE} Bedanya yang lain ada pada syarat memakai peta tanpa internet, dicek{' '}
+              {COMPARISON_CHECKED_ON} di halaman bantuan masing-masing.
+            </p>
+            <LegalTable
+              caption="Syarat memakai peta offline di empat aplikasi"
+              headers={['Aplikasi', 'Peta atau rute offline', 'Sumber']}
+              rows={APP_COMPARISON.map(({ app, offline, source }) => [
+                app,
+                offline,
+                source ? (
+                  <a
+                    key={app}
+                    href={source.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-frost underline underline-offset-4"
+                  >
+                    {source.label}
+                  </a>
+                ) : (
+                  <TransitionLink
+                    key={app}
+                    href="/langganan"
+                    className="text-frost underline underline-offset-4"
+                  >
+                    Harga Hiqeo
+                  </TransitionLink>
+                ),
+              ])}
+            />
+          </section>
 
           <div className="rounded-[24px] bg-surface border border-white/12 p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
             <div className="space-y-1.5">
@@ -85,7 +130,7 @@ export default function TentangPage() {
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </a>
               <TransitionLink
-                href="/#unduh"
+                href="/unduh"
                 className="min-h-[46px] px-5 rounded-full border border-white/15 hover:border-white/30 text-sm font-semibold text-frost inline-flex items-center transition-colors"
               >
                 <span>Unduh Aplikasi</span>

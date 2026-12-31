@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { TransitionLink } from '@/components/BlockTransitionProvider';
+import { JsonLd } from '@/components/JsonLd';
 import { LegalLayout, type LegalTocItem } from '@/components/legal/LegalLayout';
 import {
   LegalCallout,
@@ -10,25 +11,17 @@ import {
   LegalTable,
 } from '@/components/legal/LegalPrimitives';
 import { LEGAL_CONFIG } from '@/lib/legal-config';
+import { pageMetadata } from '@/lib/seo';
 
 const COOKIE_DESCRIPTION =
-  'Kebijakan Cookie resmi situs hiqeo.com yang dikelola PT. SOL INVICTUS TERRA: daftar cookie sesi (hiqeo_access_token, hiqeo_refresh_token), diagnostik Sentry, ketiadaan pelacak iklan pihak ketiga, serta cara mengelolanya.';
+  'Cookie dan penyimpanan browser yang dipakai hiqeo.com, tanpa pelacak iklan pihak ketiga, beserta cara menghapus atau memblokirnya.';
 
-export const metadata: Metadata = {
-  title: 'Kebijakan Cookie | Hiqeo',
+export const metadata: Metadata = pageMetadata({
+  title: 'Kebijakan Cookie',
   description: COOKIE_DESCRIPTION,
-  alternates: {
-    canonical: `${LEGAL_CONFIG.websiteUrl}${LEGAL_CONFIG.routes.cookies}`,
-  },
-  openGraph: {
-    title: 'Kebijakan Cookie | Hiqeo',
-    description: COOKIE_DESCRIPTION,
-    url: `${LEGAL_CONFIG.websiteUrl}${LEGAL_CONFIG.routes.cookies}`,
-    siteName: LEGAL_CONFIG.brandName,
-    locale: 'id_ID',
-    type: 'article',
-  },
-};
+  path: LEGAL_CONFIG.routes.cookies,
+  type: 'article',
+});
 
 const TOC: readonly LegalTocItem[] = [
   { id: 'apa-itu-cookie', number: '01', title: 'Pengertian Cookie & Penyimpanan' },
@@ -79,6 +72,8 @@ const COOKIE_INVENTORY_ROWS = [
 
 export default function CookiePage() {
   return (
+    <>
+    <JsonLd crumbs={[{ name: 'Kebijakan Cookie', path: '/cookie' }]} />
     <LegalLayout
       activeDoc="cookies"
       title="Kebijakan Cookie Hiqeo"
@@ -281,5 +276,6 @@ export default function CookiePage() {
         </LegalParagraph>
       </LegalSection>
     </LegalLayout>
+    </>
   );
 }

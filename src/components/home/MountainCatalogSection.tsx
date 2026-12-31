@@ -1,7 +1,8 @@
 import React from 'react';
 import { ArrowRight, CheckCircle2, Mountain } from 'lucide-react';
 import { TransitionLink } from '@/components/BlockTransitionProvider';
-import type { PublicMountainCatalogResult } from '@/lib/mountains-public';
+import { mountainSlug } from '@/lib/mountains';
+import { matchTrail, type PublicMountainCatalogResult } from '@/lib/mountains-public';
 
 const intFmt = new Intl.NumberFormat('id-ID');
 const decFmt = new Intl.NumberFormat('id-ID', {
@@ -13,6 +14,20 @@ function formatRouteLabel(routeName: string): string {
   const clean = routeName.trim();
   if (!clean) return '-';
   return /^via\s/i.test(clean) ? clean : `Via ${clean}`;
+}
+
+/** Jalur yang belum ada di katalog GPX belum punya halaman sendiri. */
+function MountainName({ trail }: { trail: PublicMountainCatalogResult['featured'][number] }) {
+  const match = matchTrail(trail);
+  if (!match) return trail.mountain_name;
+  return (
+    <TransitionLink
+      href={`/gunung/${mountainSlug(match.mountain)}`}
+      className="hover:underline underline-offset-4"
+    >
+      {trail.mountain_name}
+    </TransitionLink>
+  );
 }
 
 export function MountainCatalogSection({
@@ -82,15 +97,15 @@ export function MountainCatalogSection({
                 <span>SINKRONISASI KATALOG</span>
               </div>
               <p className="text-sm text-slateMuted leading-relaxed">
-                Daftar status jalur live sedang disinkronkan. Buka katalog peta offline untuk
-                melihat seluruh paket rute GPX gunung Indonesia.
+                Status jalur sedang tidak bisa dibaca. Jarak, tanjakan, dan pos setiap gunung tetap
+                tersedia di daftar gunung.
               </p>
             </div>
             <TransitionLink
-              href="/peta-offline"
+              href="/gunung"
               className="min-h-[46px] px-5 rounded-full bg-alabaster hover:bg-alabaster/90 text-ctaInk text-xs sm:text-sm font-bold inline-flex items-center gap-2 shrink-0 transition-colors"
             >
-              <span>Buka Katalog Rute</span>
+              <span>Buka Daftar Gunung</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </TransitionLink>
           </div>
@@ -104,7 +119,7 @@ export function MountainCatalogSection({
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <h3 className="font-sans font-extrabold text-lg text-frost truncate">
-                      {trail.mountain_name}
+                      <MountainName trail={trail} />
                     </h3>
                     <p className="mt-0.5 text-xs sm:text-sm text-slateMuted truncate">
                       {formatRouteLabel(trail.route_name)}
@@ -173,10 +188,10 @@ export function MountainCatalogSection({
             Diperbarui otomatis berkala dari tabel rute terkurasi Hiqeo.
           </p>
           <TransitionLink
-            href="/peta-offline"
+            href="/gunung"
             className="min-h-[44px] inline-flex items-center gap-2 text-sm font-bold text-frost hover:text-slateMuted transition-colors"
           >
-            <span>Lihat Seluruh Paket Peta Offline</span>
+            <span>Lihat Semua Gunung dan Jalur</span>
             <ArrowRight className="w-4 h-4" aria-hidden="true" />
           </TransitionLink>
         </div>

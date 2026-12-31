@@ -203,7 +203,13 @@ export function OfflineCatalogView({
               Peta Offline Nusantara
             </h1>
             <p className="mt-1 text-xs text-slateMuted tabular-nums">
-              {routes.length} rute gunung Indonesia siap diunduh di aplikasi Hiqeo.
+              {routes.length} jalur gunung Indonesia siap diunduh di aplikasi Hiqeo.{' '}
+              <TransitionLink
+                href="/gunung"
+                className="font-semibold text-frost underline underline-offset-4 hover:text-slateMuted transition-colors"
+              >
+                Lihat tabel semua jalur
+              </TransitionLink>
             </p>
           </div>
 

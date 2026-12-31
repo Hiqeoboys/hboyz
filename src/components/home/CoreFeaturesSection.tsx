@@ -55,7 +55,7 @@ export function CoreFeaturesSection() {
             <div className="pt-5 border-t border-white/10 flex flex-wrap items-center justify-between gap-4">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="rounded-lg bg-zoneClimb/12 border border-zoneClimb/35 px-2.5 py-1 font-mono text-[11px] text-zoneClimb">
-                  Alert Keluar Jalur &gt; 50 m
+                  Peringatan keluar jalur &gt; 40 m
                 </span>
                 <span className="rounded-lg bg-obsidian/80 border border-white/10 px-2.5 py-1 font-mono text-[11px] text-frost/85">
                   SOS Hybrid 112 / 115 &amp; SMS GPS
@@ -80,7 +80,7 @@ export function CoreFeaturesSection() {
                   <Layers className="w-4 h-4 text-alabaster" aria-hidden="true" />
                   <span>02 · TOPOGRAFI LOKAL</span>
                 </span>
-                <span className="font-mono text-[11px] text-slateMuted">ZOOM 8-16</span>
+                <span className="font-mono text-[11px] text-slateMuted">ZOOM 10-15</span>
               </div>
 
               <h3 className="font-sans font-extrabold text-2xl sm:text-[26px] tracking-tight text-frost">
@@ -88,7 +88,7 @@ export function CoreFeaturesSection() {
               </h3>
 
               <p className="text-sm sm:text-[15px] text-slateMuted leading-relaxed">
-                Unduh kontur elevasi, lokasi pos pendakian, dan titik mata air ke penyimpanan HP
+                Unduh kontur elevasi, citra satelit, dan lokasi pos pendakian ke penyimpanan HP
                 sebelum berangkat. Seluruh lapisan peta tetap bisa digeser dan diputar penuh saat
                 perangkat berada dalam mode pesawat.
               </p>
@@ -96,7 +96,7 @@ export function CoreFeaturesSection() {
 
             <div className="pt-5 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
               <span className="font-mono text-xs text-slateMuted">
-                Simpan per gunung hingga 250 km2
+                1 peta gratis, tanpa batas dengan Plus
               </span>
               <TransitionLink
                 href="/fitur"

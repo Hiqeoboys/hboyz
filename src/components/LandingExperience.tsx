@@ -1,41 +1,26 @@
 'use client';
 
 import React, { useEffect, useRef } from 'react';
+import Image from 'next/image';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { AppShowcaseSection } from '@/components/home/AppShowcaseSection';
 import { CoreFeaturesSection } from '@/components/home/CoreFeaturesSection';
-import { HikerFaqSection } from '@/components/home/HikerFaqSection';
-import { PricingOverviewSection } from '@/components/home/PricingOverviewSection';
 import { SiteFooter } from '@/components/SiteFooter';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 
 gsap.registerPlugin(ScrollTrigger);
 
-export function LandingExperience({
-  trailCount,
-  mountainCatalogSlot,
-}: {
-  trailCount: number;
-  mountainCatalogSlot: React.ReactNode;
-}) {
+/** `children` dirender di server supaya data katalog tidak ikut ke JavaScript beranda. */
+export function LandingExperience({ children }: { children: React.ReactNode }) {
   const reducedMotion = usePrefersReducedMotion();
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const heroRef = useRef<HTMLElement | null>(null);
-  const heroTextRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (reducedMotion) return;
 
     const ctx = gsap.context(() => {
-      if (heroTextRef.current) {
-        gsap.fromTo(
-          heroTextRef.current,
-          { y: 24, opacity: 0 },
-          { y: 0, opacity: 1, duration: 0.9, delay: 0.15, ease: 'power3.out' }
-        );
-      }
-
       if (heroRef.current) {
         ScrollTrigger.create({
           trigger: heroRef.current,
@@ -77,12 +62,15 @@ export function LandingExperience({
         aria-label="Beranda Hiqeo"
         className="relative w-full h-[100svh] min-h-[640px] max-h-[1080px] overflow-hidden bg-obsidian"
       >
-        <img
-          src="/images/hero-mountain.jpg"
+        {/* Di ponsel foto dipotong menurut tinggi layar, jadi ukurannya mengikuti vh. */}
+        <Image
+          src="/images/hero-mountain.webp"
           alt="Gunung Merbabu"
-          width={1376}
-          height={768}
+          width={1920}
+          height={1080}
+          priority
           fetchPriority="high"
+          sizes="(max-width: 767px) 80vh, 100vw"
           className="absolute inset-0 w-full h-full object-cover object-[39%_35%] md:object-center pointer-events-none select-none"
         />
 
@@ -108,12 +96,14 @@ export function LandingExperience({
 
         {/* Bottom-left monumental editorial headline */}
         <div
-          ref={heroTextRef}
           className="absolute left-6 right-6 bottom-10 md:left-16 md:right-auto md:bottom-16 max-w-[680px] z-10"
         >
           <h1 className="font-sans font-extrabold text-[44px] sm:text-[62px] lg:text-[84px] leading-[0.98] tracking-[-0.035em] text-frost flex flex-col">
-            <span>Jelajahi</span>
-            <span>Setiap Puncak</span>
+            <span className="mb-3 md:mb-4 text-base sm:text-lg font-bold leading-snug tracking-normal">
+              Aplikasi navigasi gunung offline
+            </span>{' '}
+            <span>Jelajahi</span>{' '}
+            <span>Setiap Puncak</span>{' '}
             <span>Dengan Aman.</span>
           </h1>
         </div>
@@ -123,9 +113,7 @@ export function LandingExperience({
       <div className="relative z-20 bg-obsidian shadow-[0_-32px_80px_rgba(8,11,18,0.95)]">
         <AppShowcaseSection />
         <CoreFeaturesSection />
-        {mountainCatalogSlot}
-        <PricingOverviewSection />
-        <HikerFaqSection />
+        {children}
         <SiteFooter />
       </div>
     </div>

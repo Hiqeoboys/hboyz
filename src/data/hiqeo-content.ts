@@ -29,8 +29,8 @@ export const HIQEO_PLANS: readonly HiqeoPlanDefinition[] = [
     note: 'Gratis selamanya untuk keselamatan dasar',
     benefits: [
       {
-        title: 'Peta jalur offline per gunung',
-        subtitle: 'Unduh paket kontur topografi dan jalur GPX resmi sebelum naik',
+        title: '1 peta offline aktif',
+        subtitle: 'Unduh kontur topografi dan jalur GPX satu gunung sebelum naik',
       },
       {
         title: 'Tracking Hiking & Jogging',
@@ -59,6 +59,10 @@ export const HIQEO_PLANS: readonly HiqeoPlanDefinition[] = [
       {
         title: 'Durasi Hiqeo Plus 3 Hari',
         subtitle: 'Akses langsung aktif selama 72 jam penuh tanpa perpanjangan otomatis',
+      },
+      {
+        title: 'Peta offline tanpa batas',
+        subtitle: 'Simpan lebih dari satu gunung selama paket aktif',
       },
       {
         title: 'Cuaca rute per pos & puncak',
@@ -142,6 +146,11 @@ export const HIQEO_PLANS: readonly HiqeoPlanDefinition[] = [
   },
 ];
 
+/** Harga satu kalimat untuk JSON-LD dan llms.txt, misalnya "Rp 79.000, per tahun". */
+export function planPriceText(plan: HiqeoPlanDefinition): string {
+  return `Rp ${plan.priceDisplay}, ${plan.periodLabel.replace('/ tahun', 'per tahun').replace('/ ', '')}`;
+}
+
 export interface MountainFeatureSpec {
   label: string;
   value: string;
@@ -154,6 +163,7 @@ export interface MountainFeaturePin {
   indexLabel: string;
   category: string;
   title: string;
+  access: string;
   description: string;
   specs: readonly [MountainFeatureSpec, MountainFeatureSpec, MountainFeatureSpec];
   sparklinePath: string;
@@ -167,12 +177,13 @@ export const MOUNTAIN_FEATURE_PINS: readonly MountainFeaturePin[] = [
     indexLabel: '01 / 05',
     category: 'NAVIGASI OFFLINE',
     title: 'Peta Offline & 3D Terrain',
+    access: 'Gratis untuk 1 peta aktif, tanpa batas dengan Hiqeo Plus',
     description:
       'Unduh paket peta topografi dan jalur GPX ke memori HP sebelum pendakian. Kompas dan peringatan keluar jalur tetap aktif saat sinyal hilang.',
     specs: [
       { label: 'JALUR GPX', value: `${GPX_CATALOG.length} Rute` },
-      { label: 'ZOOM PETA', value: 'Zoom 8–16' },
-      { label: 'OFF-TRAIL', value: '> 50 m', highlight: true },
+      { label: 'ZOOM PETA', value: '10-15' },
+      { label: 'KELUAR JALUR', value: '> 40 m', highlight: true },
     ],
     sparklinePath: 'M0 34 C 36 30, 72 22, 114 24 C 154 26, 186 10, 224 14 C 266 18, 300 6, 340 10',
     cameraOffset: [0.7, 5.1, 11.4],
@@ -183,6 +194,7 @@ export const MOUNTAIN_FEATURE_PINS: readonly MountainFeaturePin[] = [
     indexLabel: '02 / 05',
     category: 'TELEMETRI CUACA',
     title: 'Cuaca Rute Per Pos',
+    access: 'Hiqeo Plus',
     description:
       'Prakiraan suhu per elevasi dengan laju atmosfer -0,65 C tiap 100 m kenaikan, kecepatan angin puncak, serta peringatan risiko hipotermia.',
     specs: [
@@ -199,6 +211,7 @@ export const MOUNTAIN_FEATURE_PINS: readonly MountainFeaturePin[] = [
     indexLabel: '03 / 05',
     category: 'PERENCANAAN',
     title: 'Estimasi & Logistik',
+    access: 'Hiqeo Plus',
     description:
       'Hitung waktu tiba tiap pos menggunakan Naismith Rule dan fungsi kemiringan Tobler, disesuaikan dengan beban carrier serta kebutuhan air dan kalori.',
     specs: [
@@ -215,6 +228,7 @@ export const MOUNTAIN_FEATURE_PINS: readonly MountainFeaturePin[] = [
     indexLabel: '04 / 05',
     category: 'REKAM JEJAK',
     title: 'Tracking & Backtracking',
+    access: 'Gratis',
     description:
       'Rekam rute Hiking dan Jogging langsung ke SQLite perangkat tanpa ketergantungan jaringan, lengkap dengan profil daya dan navigasi balik jejak.',
     specs: [
@@ -231,6 +245,7 @@ export const MOUNTAIN_FEATURE_PINS: readonly MountainFeaturePin[] = [
     indexLabel: '05 / 05',
     category: 'KESELAMATAN DARURAT',
     title: 'SOS Hybrid 5 km & 112',
+    access: 'Gratis',
     description:
       'Geser slider SOS untuk mengirim notifikasi darurat ke pengguna Hiqeo radius 5 km dan kontak darurat saat online. Saat tanpa internet, langsung akses panggilan bebas pulsa 112 / Basarnas 115 serta opsi SMS koordinat GPS.',
     specs: [

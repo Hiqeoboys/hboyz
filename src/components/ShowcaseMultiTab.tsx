@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import Image from 'next/image';
 import gsap from 'gsap';
-import { ArrowRight, BatteryCharging, EyeOff, Lock, MapPin, PhoneCall, Radio, ShieldAlert } from 'lucide-react';
+import { ArrowRight, BatteryCharging, MapPin, PhoneCall, Radio, ShieldAlert } from 'lucide-react';
 import { TransitionLink } from '@/components/BlockTransitionProvider';
 import { GPX_CATALOG } from '@/data/gpx-catalog';
 import { RINJANI_GPX_DATA } from '@/data/rinjani-gpx';
@@ -42,11 +43,11 @@ const SHOWCASE_TABS: readonly ShowcaseTab[] = [
     tabLabel: 'Peta Jalur GPX',
     categoryLabel: 'Navigasi offline',
     headline: 'Peta jalur siap dipakai di tengah kabut',
-    body: `Simpan kontur topografi dan ${ROUTE_COUNT} jalur GPX resmi ke ponsel sebelum berangkat. Posisi ketinggian, arah puncak, dan peringatan keluar jalur tetap aktif tanpa jaringan seluler.`,
+    body: `Simpan kontur topografi dan ${ROUTE_COUNT} jalur GPX ke ponsel sebelum berangkat. Posisi ketinggian, arah puncak, dan peringatan keluar jalur tetap aktif tanpa jaringan seluler.`,
     primaryCtaLabel: `Jelajahi ${ROUTE_COUNT} Peta Offline`,
     primaryCtaHref: '/peta-offline',
-    secondaryCtaLabel: 'Lihat Protokol SOS',
-    secondaryCtaHref: '/protokol-sos',
+    secondaryCtaLabel: 'Bandingkan Semua Jalur',
+    secondaryCtaHref: '/gunung',
     specs: [
       {
         label: 'Koleksi rute',
@@ -60,13 +61,13 @@ const SHOWCASE_TABS: readonly ShowcaseTab[] = [
       },
       {
         label: 'Penjaga jalur',
-        value: 'Batas 50 m',
-        detail: 'Peringatan otomatis saat melenceng',
+        value: 'Batas 40 m',
+        detail: 'Atau 2 kali akurasi GPS, setelah 5 detik',
       },
       {
         label: 'Data rute',
-        value: 'GPX terverifikasi',
-        detail: 'Lengkap dengan pos dan titik sumber air',
+        value: 'Pos per pos',
+        detail: 'Nama, jarak, dan ketinggian tiap pos',
       },
     ],
   },
@@ -141,7 +142,7 @@ const SHOWCASE_TABS: readonly ShowcaseTab[] = [
     tabLabel: 'Kartu Riwayat',
     categoryLabel: 'Dokumentasi perjalanan',
     headline: 'Ringkas perjalanan jadi kartu siap bagikan',
-    body: 'Ubah catatan pendakian menjadi kartu visual rasio 4:5 dengan tiga pilihan tata letak. Aktifkan penyamaran titik awal dan akhir untuk menjaga privasi lokasi basecamp sebelum mengunggah ke media sosial.',
+    body: 'Ubah catatan pendakian menjadi gambar siap unggah. Kartu Pendakian punya enam preset dan tujuh rasio, bisa memakai foto Anda sendiri sebagai latar, lalu disimpan ke galeri atau langsung dibagikan.',
     primaryCtaLabel: 'Unduh Aplikasi Hiqeo',
     primaryCtaHref: '/unduh',
     secondaryCtaLabel: 'Buka Peta Offline',
@@ -149,23 +150,23 @@ const SHOWCASE_TABS: readonly ShowcaseTab[] = [
     specs: [
       {
         label: 'Rasio kanvas',
-        value: 'Potret 4:5',
-        detail: 'Siap unggah dengan detail tajam',
+        value: '7 pilihan',
+        detail: '4:5, 9:16, 3:4, 1:1, 4:3, 16:9, dan asli',
       },
       {
         label: 'Pilihan gaya',
-        value: '3 tata letak',
-        detail: 'Profil elevasi, fokus metrik, dan peta rute',
+        value: '6 preset',
+        detail: 'Carrier, Run, Ridgeline, Compass, Story, Struk',
       },
       {
-        label: 'Privasi basecamp',
-        value: 'Samarkan ujung rute',
-        detail: 'Menjaga lokasi awal dan titik pulang',
+        label: 'Foto latar',
+        value: 'Dari galeri',
+        detail: 'Geser dan perbesar foto di dalam kartu',
       },
       {
         label: 'Simpan cepat',
         value: 'Langsung ke galeri',
-        detail: 'Siap pakai tanpa penyuntingan tambahan',
+        detail: 'Berupa gambar PNG',
       },
     ],
   },
@@ -493,7 +494,7 @@ function GpxMapShowcaseVisual() {
               aria-pressed={isSelected}
               onClick={() => setSelectedName(wpt.name)}
               className={cn(
-                'min-h-[34px] px-2.5 py-1 rounded-lg border text-[11.5px] font-medium whitespace-nowrap tabular-nums transition-colors',
+                'min-h-[44px] lg:min-h-[34px] px-2.5 py-1 rounded-lg border text-[11.5px] font-medium whitespace-nowrap tabular-nums transition-colors',
                 isSelected
                   ? 'bg-alabaster/[0.15] border-alabaster/60 text-frost'
                   : 'bg-surface border-white/10 text-slateMuted'
@@ -583,9 +584,8 @@ interface PowerProfileSpec {
   id: PowerProfileId;
   label: string;
   gpsInterval: string;
-  syncInterval: string;
-  enduranceLabel: string;
-  endurancePct: number;
+  batteryLabel: string;
+  batteryPct: number;
   note: string;
 }
 
@@ -594,28 +594,25 @@ const POWER_PROFILES: readonly PowerProfileSpec[] = [
     id: 'normal',
     label: 'Normal',
     gpsInterval: '1 detik',
-    syncInterval: '60 detik',
-    enduranceLabel: '~10 jam',
-    endurancePct: 46,
-    note: 'Presisi penuh untuk navigasi jalur teknis',
+    batteryLabel: '40% ke atas',
+    batteryPct: 100,
+    note: 'GPS dan semua efek tampilan berjalan penuh',
   },
   {
     id: 'hemat',
     label: 'Hemat',
     gpsInterval: '1 detik',
-    syncInterval: '3 menit',
-    enduranceLabel: '~14 jam',
-    endurancePct: 68,
-    note: 'Akurasi rute terjaga dengan efisiensi sinkronisasi',
+    batteryLabel: '20% sampai 39%',
+    batteryPct: 39,
+    note: 'Akurasi rute tetap, animasi latar dimatikan',
   },
   {
     id: 'kritis',
     label: 'Kritis',
     gpsInterval: '5 detik',
-    syncInterval: '10 menit',
-    enduranceLabel: '~22 jam',
-    endurancePct: 94,
-    note: 'Prioritas daya tahan baterai di sisa di bawah 20%',
+    batteryLabel: 'Di bawah 20%',
+    batteryPct: 19,
+    note: 'GPS dibaca lebih jarang dan efek kaca dimatikan',
   },
 ];
 
@@ -715,7 +712,7 @@ function TrackingShowcaseVisual() {
                 aria-pressed={zoneIdx === idx}
                 onClick={() => setZoneIdx(idx)}
                 className={cn(
-                  'min-h-[28px] px-2.5 rounded-md text-[11px] font-medium transition-colors',
+                  'min-h-[44px] lg:min-h-[28px] px-2.5 rounded-md text-[11px] font-medium transition-colors',
                   zoneIdx === idx
                     ? 'bg-white/10 text-frost'
                     : 'text-slateMuted hover:text-frost'
@@ -869,7 +866,7 @@ function TrackingShowcaseVisual() {
                   aria-checked={selected}
                   onClick={() => setPowerId(profile.id)}
                   className={cn(
-                    'min-h-[34px] px-3 rounded-full text-xs font-semibold transition-colors',
+                    'min-h-[44px] lg:min-h-[34px] px-3 rounded-full text-xs font-semibold transition-colors',
                     selected
                       ? profile.id === 'kritis'
                         ? 'bg-warning/20 text-warningText'
@@ -884,18 +881,14 @@ function TrackingShowcaseVisual() {
           </div>
         </div>
 
-        <div className="grid grid-cols-3 gap-2 text-xs tabular-nums">
+        <div className="grid grid-cols-2 gap-2 text-xs tabular-nums">
           <div>
             <div className="text-[11px] text-slateMuted">Sampling GPS</div>
             <div className="font-mono font-bold text-frost">{activePower.gpsInterval}</div>
           </div>
-          <div>
-            <div className="text-[11px] text-slateMuted">Interval sinkron</div>
-            <div className="font-mono font-bold text-frost">{activePower.syncInterval}</div>
-          </div>
           <div className="text-right">
-            <div className="text-[11px] text-slateMuted">Estimasi tahan</div>
-            <div className="font-mono font-bold text-alabaster">{activePower.enduranceLabel}</div>
+            <div className="text-[11px] text-slateMuted">Aktif saat baterai</div>
+            <div className="font-mono font-bold text-alabaster">{activePower.batteryLabel}</div>
           </div>
         </div>
 
@@ -906,7 +899,7 @@ function TrackingShowcaseVisual() {
                 'h-full rounded-full transition-all duration-300',
                 activePower.id === 'kritis' ? 'bg-zoneClimb' : 'bg-alabaster'
               )}
-              style={{ width: `${activePower.endurancePct}%` }}
+              style={{ width: `${activePower.batteryPct}%` }}
             />
           </div>
           <p className="text-[11px] text-slateMuted">{activePower.note}</p>
@@ -982,7 +975,7 @@ function SosShowcaseVisual() {
             aria-checked={sosMode === 'online'}
             onClick={() => setSosMode('online')}
             className={cn(
-              'min-h-[34px] px-3 rounded-full text-xs font-semibold transition-colors',
+              'min-h-[44px] lg:min-h-[34px] px-3 rounded-full text-xs font-semibold transition-colors',
               sosMode === 'online' ? 'bg-alabaster/20 text-alabaster' : 'text-slateMuted hover:text-frost'
             )}
           >
@@ -994,7 +987,7 @@ function SosShowcaseVisual() {
             aria-checked={sosMode === 'offline'}
             onClick={() => setSosMode('offline')}
             className={cn(
-              'min-h-[34px] px-3 rounded-full text-xs font-semibold transition-colors',
+              'min-h-[44px] lg:min-h-[34px] px-3 rounded-full text-xs font-semibold transition-colors',
               sosMode === 'offline' ? 'bg-warning/20 text-warningText' : 'text-slateMuted hover:text-frost'
             )}
           >
@@ -1134,7 +1127,6 @@ const KARTU_LAYOUT_OPTIONS: readonly { id: KartuLayoutId; label: string; hint: s
 
 function KartuShowcaseVisual() {
   const [layout, setLayout] = useState<KartuLayoutId>('profil');
-  const [hideEndpoints, setHideEndpoints] = useState<boolean>(false);
 
   // Real Rinjani 2D coordinates scaled nicely inside 180x140 canvas for Kartu 'Peta Rute'
   const miniRoute = useMemo(() => {
@@ -1154,21 +1146,10 @@ function KartuShowcaseVisual() {
       return [Number(mx.toFixed(1)), Number(my.toFixed(1))] as const;
     });
 
-    const startTrim = Math.floor(mapped.length * 0.16);
-    const endTrim = Math.ceil(mapped.length * 0.86);
-    const fullStr = mapped.map((p) => `${p[0]},${p[1]}`).join(' ');
-    const safeStr = mapped
-      .slice(startTrim, endTrim)
-      .map((p) => `${p[0]},${p[1]}`)
-      .join(' ');
-
     return {
-      fullStr,
-      safeStr,
+      points: mapped.map((p) => `${p[0]},${p[1]}`).join(' '),
       startPt: mapped[0],
       endPt: mapped[mapped.length - 1],
-      safeStartPt: mapped[startTrim],
-      safeEndPt: mapped[endTrim - 1],
     };
   }, []);
 
@@ -1177,11 +1158,12 @@ function KartuShowcaseVisual() {
       <div className="flex flex-col sm:flex-row items-center gap-6">
         {/* Centerpiece Live 4:5 Shareable Card */}
         <div className="relative w-[224px] sm:w-[238px] aspect-[4/5] rounded-[18px] overflow-hidden border border-white/20 shadow-[0_22px_50px_rgba(0,0,0,0.65)] shrink-0 bg-obsidian">
-          <img
-            src="/images/hero-mountain.jpg"
+          <Image
+            src="/images/hero-mountain.webp"
             alt="Latar puncak gunung pada kartu riwayat Hiqeo"
-            width={1376}
-            height={768}
+            width={1920}
+            height={1080}
+            sizes="540px"
             className="absolute inset-0 w-full h-full object-cover object-center opacity-55 scale-105"
           />
           <div
@@ -1206,9 +1188,7 @@ function KartuShowcaseVisual() {
             <div className="flex items-start justify-between gap-2">
               <div>
                 <div className="text-[11px] font-semibold text-alabaster">Gunung Rinjani</div>
-                <div className="text-[10.5px] text-frost/80">
-                  {hideEndpoints ? 'Jalur disamarkan' : 'Via Sembalun'}
-                </div>
+                <div className="text-[10.5px] text-frost/80">Via Sembalun</div>
               </div>
               <span className="text-[11px] font-bold tracking-[0.06em] text-frost/90">Hiqeo</span>
             </div>
@@ -1221,30 +1201,15 @@ function KartuShowcaseVisual() {
                     <path
                       d="M 8,66 L 34,62 L 62,55 L 92,48 L 120,38 L 148,26 L 172,18 L 192,10"
                       fill="none"
-                      stroke={hideEndpoints ? 'rgba(245,247,250,0.22)' : PRISM.primary}
+                      stroke={PRISM.primary}
                       strokeWidth="2.4"
                       strokeLinecap="round"
-                      strokeDasharray={hideEndpoints ? '4 4' : undefined}
                     />
-                    {hideEndpoints && (
-                      <path
-                        d="M 42,60 L 62,55 L 92,48 L 120,38 L 148,26 L 164,20"
-                        fill="none"
-                        stroke={PRISM.primary}
-                        strokeWidth="2.8"
-                        strokeLinecap="round"
-                      />
-                    )}
-                    <circle
-                      cx={hideEndpoints ? 164 : 192}
-                      cy={hideEndpoints ? 20 : 10}
-                      r="3.5"
-                      fill={PRISM.primary}
-                    />
+                    <circle cx={192} cy={10} r="3.5" fill={PRISM.primary} />
                   </svg>
                   <div className="text-[10px] font-mono text-frost/75 tabular-nums flex justify-between">
-                    <span>{hideEndpoints ? 'Awal tersembunyi' : '1.060 m'}</span>
-                    <span>{hideEndpoints ? 'Akhir tersembunyi' : '3.726 m'}</span>
+                    <span>1.060 m</span>
+                    <span>3.726 m</span>
                   </div>
                 </div>
               )}
@@ -1264,17 +1229,8 @@ function KartuShowcaseVisual() {
               {layout === 'peta' && (
                 <div className="rounded-xl bg-obsidian/75 border border-white/10 p-2">
                   <svg viewBox="0 0 180 130" className="w-full h-[108px]" aria-hidden="true">
-                    {hideEndpoints && (
-                      <polyline
-                        points={miniRoute.fullStr}
-                        fill="none"
-                        stroke="rgba(245,247,250,0.2)"
-                        strokeWidth="2"
-                        strokeDasharray="3 4"
-                      />
-                    )}
                     <polyline
-                      points={hideEndpoints ? miniRoute.safeStr : miniRoute.fullStr}
+                      points={miniRoute.points}
                       fill="none"
                       stroke={PRISM.primary}
                       strokeWidth="2.6"
@@ -1282,14 +1238,14 @@ function KartuShowcaseVisual() {
                       strokeLinejoin="round"
                     />
                     <circle
-                      cx={hideEndpoints ? miniRoute.safeStartPt[0] : miniRoute.startPt[0]}
-                      cy={hideEndpoints ? miniRoute.safeStartPt[1] : miniRoute.startPt[1]}
+                      cx={miniRoute.startPt[0]}
+                      cy={miniRoute.startPt[1]}
                       r="3.5"
                       fill={PRISM.textPrimary}
                     />
                     <circle
-                      cx={hideEndpoints ? miniRoute.safeEndPt[0] : miniRoute.endPt[0]}
-                      cy={hideEndpoints ? miniRoute.safeEndPt[1] : miniRoute.endPt[1]}
+                      cx={miniRoute.endPt[0]}
+                      cy={miniRoute.endPt[1]}
                       r="4"
                       fill={PRISM.primary}
                     />
@@ -1314,12 +1270,7 @@ function KartuShowcaseVisual() {
                   <div className="text-xs font-bold text-alabaster">3.726 m</div>
                 </div>
               </div>
-              {hideEndpoints && (
-                <div className="flex items-center gap-1.5 text-[10px] text-alabaster">
-                  <Lock className="w-3 h-3 shrink-0" aria-hidden="true" />
-                  <span>Titik awal &amp; akhir disamarkan</span>
-                </div>
-              )}
+
             </div>
           </div>
         </div>
@@ -1327,10 +1278,10 @@ function KartuShowcaseVisual() {
         {/* Studio Controls Panel */}
         <div className="flex-1 w-full space-y-5">
           <div className="space-y-2.5">
-            <div className="text-xs font-semibold text-frost">Pilih tata letak kartu</div>
+            <div className="text-xs font-semibold text-frost">Ganti isi contoh kartu</div>
             <div
               role="radiogroup"
-              aria-label="Tata letak kartu riwayat"
+              aria-label="Isi contoh kartu"
               className="grid grid-cols-1 gap-2"
             >
               {KARTU_LAYOUT_OPTIONS.map((opt) => {
@@ -1357,45 +1308,21 @@ function KartuShowcaseVisual() {
             </div>
           </div>
 
-          <div className="pt-1 border-t border-white/[0.08] space-y-3">
-            <button
-              type="button"
-              role="switch"
-              aria-checked={hideEndpoints}
-              onClick={() => setHideEndpoints((prev) => !prev)}
-              className="w-full min-h-[44px] flex items-center justify-between gap-3 rounded-xl bg-obsidian border border-white/[0.08] hover:border-white/20 px-3.5 py-2.5 text-left transition-colors"
-            >
-              <div className="flex items-start gap-2.5 min-w-0">
-                <EyeOff className="w-4 h-4 text-alabaster shrink-0 mt-0.5" aria-hidden="true" />
-                <div>
-                  <div className="text-xs font-semibold text-frost">
-                    Sembunyikan titik awal &amp; akhir
-                  </div>
-                  <div className="text-[11px] text-slateMuted">
-                    Melindungi koordinat basecamp saat dibagikan
-                  </div>
-                </div>
-              </div>
-              <span
-                aria-hidden="true"
-                className={cn(
-                  'w-10 h-6 rounded-full p-0.5 transition-colors shrink-0 flex items-center',
-                  hideEndpoints ? 'bg-alabaster justify-end' : 'bg-white/15 justify-start'
-                )}
-              >
-                <span className="w-5 h-5 rounded-full bg-obsidian shadow" />
-              </span>
-            </button>
-
-            <p className="text-[11px] text-slateMuted tabular-nums">
-              Pratinjau langsung kanvas potret 4:5 (1080 x 1350 piksel).
-            </p>
-          </div>
+          <p className="pt-3 border-t border-white/[0.08] text-[11px] text-slateMuted leading-relaxed">
+            Contoh sederhana dengan rasio 4:5. Desain preset yang sebenarnya ada di aplikasi.
+          </p>
         </div>
       </div>
     </div>
   );
 }
+
+const SHOWCASE_VISUALS: Record<ShowcaseTabId, React.ComponentType> = {
+  gpx: GpxMapShowcaseVisual,
+  tracking: TrackingShowcaseVisual,
+  sos: SosShowcaseVisual,
+  kartu: KartuShowcaseVisual,
+};
 
 export function ShowcaseMultiTab() {
   const reducedMotion = usePrefersReducedMotion();
@@ -1404,9 +1331,6 @@ export function ShowcaseMultiTab() {
   const textColRef = useRef<HTMLDivElement | null>(null);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const firstRenderRef = useRef(true);
-
-  const activeIndex = SHOWCASE_TABS.findIndex((t) => t.id === activeTabId);
-  const activeTab = SHOWCASE_TABS[activeIndex] ?? SHOWCASE_TABS[0];
 
   useEffect(() => {
     if (firstRenderRef.current) {
@@ -1458,9 +1382,13 @@ export function ShowcaseMultiTab() {
 
   return (
     <section
-      aria-label="Eksplorasi Modul Hiqeo"
+      aria-labelledby="eksplorasi-title"
       className="w-full max-w-[1400px] mx-auto px-5 sm:px-8 md:px-14 pt-24 md:pt-28 pb-10 md:pb-12 lg:min-h-[calc(100svh-1px)] flex flex-col justify-between gap-7 lg:gap-8"
     >
+      <h1 id="eksplorasi-title" className="text-[15px] sm:text-base font-semibold text-slateMuted">
+        Coba peta, pelacakan GPS, SOS, dan Kartu Pendakian Hiqeo
+      </h1>
+
       {/* Editorial Horizontal Tabs (wraps cleanly on narrow mobile so no tab label clips) */}
       <div
         role="tablist"
@@ -1500,78 +1428,89 @@ export function ShowcaseMultiTab() {
         })}
       </div>
 
-      {/* Main Split Layout (43% Left Copy / 57% Right Interactive Stage) */}
-      <div
-        id={`showcase-panel-${activeTab.id}`}
-        role="tabpanel"
-        aria-labelledby={`showcase-tab-${activeTab.id}`}
-        className="grid grid-cols-1 lg:grid-cols-[43%_57%] gap-7 lg:gap-12 items-center my-auto"
-      >
-        <div ref={textColRef} className="flex flex-col justify-center gap-4 lg:pr-4">
-          <div data-stagger className="text-[13px] font-medium text-alabaster">
-            {activeTab.categoryLabel}
-          </div>
-
-          <h1
-            data-stagger
-            className="font-sans font-extrabold text-[30px] sm:text-[38px] md:text-[42px] leading-[1.07] tracking-[-0.028em] text-frost"
+      {/* Teks semua tab selalu ada di HTML; panggung interaktif hanya dipasang untuk tab aktif */}
+      {SHOWCASE_TABS.map((tab) => {
+        const selected = tab.id === activeTabId;
+        const Visual = SHOWCASE_VISUALS[tab.id];
+        return (
+          <div
+            key={tab.id}
+            id={`showcase-panel-${tab.id}`}
+            role="tabpanel"
+            aria-labelledby={`showcase-tab-${tab.id}`}
+            hidden={!selected}
+            className={cn(selected && 'flex-1 flex flex-col justify-between gap-7 lg:gap-8')}
           >
-            {activeTab.headline}
-          </h1>
+            {/* Main Split Layout (43% Left Copy / 57% Right Interactive Stage) */}
+            <div className="grid grid-cols-1 lg:grid-cols-[43%_57%] gap-7 lg:gap-12 items-center my-auto">
+              <div
+                ref={selected ? textColRef : undefined}
+                className="flex flex-col justify-center gap-4 lg:pr-4"
+              >
+                <div data-stagger className="text-[13px] font-medium text-alabaster">
+                  {tab.categoryLabel}
+                </div>
 
-          <p data-stagger className="text-[15px] leading-[1.6] text-slateMuted max-w-[50ch]">
-            {activeTab.body}
-          </p>
+                <h2
+                  data-stagger
+                  className="font-sans font-extrabold text-[30px] sm:text-[38px] md:text-[42px] leading-[1.07] tracking-[-0.028em] text-frost"
+                >
+                  {tab.headline}
+                </h2>
 
-          <div data-stagger className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
-            <TransitionLink
-              href={activeTab.primaryCtaHref}
-              className="min-h-[46px] px-6 rounded-full bg-alabaster hover:bg-alabaster/90 text-ctaInk font-bold text-[14px] inline-flex items-center justify-center gap-2 transition-colors"
-            >
-              <span>{activeTab.primaryCtaLabel}</span>
-              <ArrowRight className="w-4 h-4" aria-hidden="true" />
-            </TransitionLink>
+                <p data-stagger className="text-[15px] leading-[1.6] text-slateMuted max-w-[50ch]">
+                  {tab.body}
+                </p>
 
-            <TransitionLink
-              href={activeTab.secondaryCtaHref}
-              className="min-h-[46px] px-6 rounded-full bg-transparent hover:bg-white/[0.05] text-frost font-medium text-[14px] border border-white/[0.20] hover:border-white/[0.38] inline-flex items-center justify-center transition-colors"
-            >
-              <span>{activeTab.secondaryCtaLabel}</span>
-            </TransitionLink>
-          </div>
-        </div>
+                <div data-stagger className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
+                  <TransitionLink
+                    href={tab.primaryCtaHref}
+                    className="min-h-[46px] px-6 rounded-full bg-alabaster hover:bg-alabaster/90 text-ctaInk font-bold text-[14px] inline-flex items-center justify-center gap-2 transition-colors"
+                  >
+                    <span>{tab.primaryCtaLabel}</span>
+                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                  </TransitionLink>
 
-        {/* Interactive Stage */}
-        <div ref={visualRef} className="w-full">
-          {activeTabId === 'gpx' && <GpxMapShowcaseVisual />}
-          {activeTabId === 'tracking' && <TrackingShowcaseVisual />}
-          {activeTabId === 'sos' && <SosShowcaseVisual />}
-          {activeTabId === 'kartu' && <KartuShowcaseVisual />}
-        </div>
-      </div>
+                  <TransitionLink
+                    href={tab.secondaryCtaHref}
+                    className="min-h-[46px] px-6 rounded-full bg-transparent hover:bg-white/[0.05] text-frost font-medium text-[14px] border border-white/[0.20] hover:border-white/[0.38] inline-flex items-center justify-center transition-colors"
+                  >
+                    <span>{tab.secondaryCtaLabel}</span>
+                  </TransitionLink>
+                </div>
+              </div>
 
-      {/* Minimalist Editorial Specification Row */}
-      <div className="w-full border-t border-white/[0.10] pt-5">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-5 lg:gap-y-0 lg:divide-x lg:divide-white/[0.10]">
-          {activeTab.specs.map((spec, idx) => (
-            <div
-              key={spec.label}
-              className={cn(
-                'flex flex-col justify-between gap-1',
-                idx === 0 ? 'lg:pr-6' : idx === 3 ? 'lg:pl-6' : 'lg:px-6'
-              )}
-            >
-              <span className="text-[12px] font-medium text-slateMuted">
-                {spec.label}
-              </span>
-              <span className="font-sans font-bold text-[19px] sm:text-[22px] tracking-tight text-frost leading-tight tabular-nums">
-                {spec.value}
-              </span>
-              <span className="text-[12px] text-slateMuted/85">{spec.detail}</span>
+              {/* Interactive Stage */}
+              <div ref={selected ? visualRef : undefined} className="w-full">
+                {selected && <Visual />}
+              </div>
             </div>
-          ))}
-        </div>
-      </div>
+
+            {/* Minimalist Editorial Specification Row */}
+            <div className="w-full border-t border-white/[0.10] pt-5">
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-5 lg:gap-y-0 lg:divide-x lg:divide-white/[0.10]">
+                {tab.specs.map((spec, idx) => (
+                  <div
+                    key={spec.label}
+                    className={cn(
+                      'flex flex-col justify-between gap-1',
+                      idx === 0 ? 'lg:pr-6' : idx === 3 ? 'lg:pl-6' : 'lg:px-6'
+                    )}
+                  >
+                    <span className="text-[12px] font-medium text-slateMuted">
+                      {spec.label}
+                    </span>
+                    <span className="font-sans font-bold text-[19px] sm:text-[22px] tracking-tight text-frost leading-tight tabular-nums">
+                      {spec.value}
+                    </span>
+                    <span className="text-[12px] text-slateMuted/85">{spec.detail}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        );
+      })}
     </section>
   );
 }

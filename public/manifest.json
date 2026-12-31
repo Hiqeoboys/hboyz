@@ -1,7 +1,7 @@
 {
   "name": "Hiqeo",
   "short_name": "Hiqeo",
-  "description": "Peta topografi offline gunung Indonesia, pelacakan GPS hemat daya, prakiraan cuaca per pos, dan SOS Hybrid tanpa sinyal.",
+  "description": "Navigasi gunung offline untuk Android: peta jalur, rekam GPS, panduan kembali ke jalur, dan SOS.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#080B12",

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { TransitionLink } from '@/components/BlockTransitionProvider';
+import { JsonLd } from '@/components/JsonLd';
 import { LegalLayout, type LegalTocItem } from '@/components/legal/LegalLayout';
 import {
   LegalCallout,
@@ -10,25 +11,17 @@ import {
   LegalTable,
 } from '@/components/legal/LegalPrimitives';
 import { LEGAL_CONFIG } from '@/lib/legal-config';
+import { pageMetadata } from '@/lib/seo';
 
 const TERMS_DESCRIPTION =
-  'Syarat & Ketentuan resmi Hiqeo dari PT. SOL INVICTUS TERRA: kelayakan usia, mode anonim, peringatan keselamatan pendakian dan batasan SOS Hybrid, paket Hiqeo Plus, integritas Leaderboard, serta hukum Republik Indonesia.';
+  'Syarat memakai Hiqeo: batas usia, risiko pendakian, batasan SOS, kuota dan harga paket Hiqeo Plus, aturan komunitas, serta hukum yang berlaku.';
 
-export const metadata: Metadata = {
-  title: 'Syarat & Ketentuan | Hiqeo',
+export const metadata: Metadata = pageMetadata({
+  title: 'Syarat & Ketentuan',
   description: TERMS_DESCRIPTION,
-  alternates: {
-    canonical: `${LEGAL_CONFIG.websiteUrl}${LEGAL_CONFIG.routes.terms}`,
-  },
-  openGraph: {
-    title: 'Syarat & Ketentuan | Hiqeo',
-    description: TERMS_DESCRIPTION,
-    url: `${LEGAL_CONFIG.websiteUrl}${LEGAL_CONFIG.routes.terms}`,
-    siteName: LEGAL_CONFIG.brandName,
-    locale: 'id_ID',
-    type: 'article',
-  },
-};
+  path: LEGAL_CONFIG.routes.terms,
+  type: 'article',
+});
 
 const TOC: readonly LegalTocItem[] = [
   { id: 'penerimaan-syarat', number: '01', title: 'Penerimaan Syarat & Kelayakan Usia' },
@@ -77,6 +70,8 @@ const PLAN_QUOTA_ROWS = [
 
 export default function SyaratPage() {
   return (
+    <>
+    <JsonLd crumbs={[{ name: 'Syarat dan Ketentuan', path: '/syarat' }]} />
     <LegalLayout
       activeDoc="terms"
       title="Syarat & Ketentuan Penggunaan Hiqeo"
@@ -515,5 +510,6 @@ export default function SyaratPage() {
         </LegalParagraph>
       </LegalSection>
     </LegalLayout>
+    </>
   );
 }

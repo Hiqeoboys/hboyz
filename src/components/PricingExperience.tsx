@@ -238,8 +238,8 @@ export function PricingExperience() {
               Pilih Paket Pendakian
             </h1>
             <p className="mt-2 text-sm text-slateMuted leading-relaxed">
-              Peta offline, tracking GPS, dan SOS Hybrid tetap gratis selamanya. Hiqeo Plus menambah
-              prakiraan cuaca per pos dan analitik medan lengkap.
+              Rekam GPS, SOS, dan 1 peta offline tetap gratis selamanya. Semua paket Hiqeo Plus membuka
+              peta offline tanpa batas dan cuaca rute per pos.
             </p>
           </div>
 
