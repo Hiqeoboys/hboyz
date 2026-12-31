@@ -23,6 +23,8 @@ const DAY_MS = 86_400_000;
 const MAX_AMOUNT = 100_000_000;
 const MAX_DAYS = 3650;
 const EXTEND_PRESETS = [7, 30, 90, 365];
+/** Tidak dijual lagi, jadi tidak ada di `plans`, tetapi pelanggan lama masih memakainya. */
+const RETIRED_PLAN_TITLES: Record<string, string> = { alam_monthly: 'Hiqeo Alam Bulanan' };
 
 const ACTION_LABELS: Record<Action, string> = {
   activate: 'Aktifkan atau ubah paket',
@@ -104,7 +106,9 @@ export function SubscriptionDrawer({
     setTouched(true);
   };
   const planTitle = (id: string | null) =>
-    !id || id === 'free' ? 'Gratis' : (data?.plans.find((plan) => plan.id === id)?.title ?? id);
+    !id || id === 'free'
+      ? 'Gratis'
+      : (data?.plans.find((plan) => plan.id === id)?.title ?? RETIRED_PLAN_TITLES[id] ?? id);
   const plan = data?.plans.find((p) => p.id === form.planId) ?? null;
   const profile = data?.profile;
   const handle = profile?.username ? `@${profile.username}` : userId;
